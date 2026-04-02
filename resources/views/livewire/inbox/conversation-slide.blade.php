@@ -45,6 +45,14 @@
 
     </div>
 
+    {{-- Botón agendar cita --}}
+    <div class="px-4 pt-2 border-t bg-white">
+        <livewire:inbox.appointment-modal
+            :conversation-id="$conversation->id"
+            :key="'appt-'.$conversation->id"
+        />
+    </div>
+
     {{-- Input para responder --}}
     <div class="border-t bg-white px-4 py-3 shrink-0">
         <form wire:submit="sendMessage" class="flex gap-2">

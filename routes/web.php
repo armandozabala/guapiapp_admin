@@ -1,5 +1,6 @@
 <?php
 
+use App\Livewire\Calendar\CalendarView;
 use App\Livewire\Clients\ClientList;
 use App\Livewire\Inbox\InboxPanel;
 use App\Livewire\Users\UserList;
@@ -26,6 +27,7 @@ Route::view('profile', 'profile')
 
 Route::middleware(['auth'])->group(function () {
     Route::get('/bandeja', InboxPanel::class)->name('inbox');
+    Route::get('/agenda', CalendarView::class)->name('calendar');
 });
 
 Route::middleware(['auth', \App\Http\Middleware\AdminOnly::class])->group(function () {
