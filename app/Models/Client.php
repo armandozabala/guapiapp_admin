@@ -42,4 +42,14 @@ class Client extends Model
     {
         return $this->hasMany(Service::class)->where('active', true);
     }
+
+    public function conversations(): HasMany
+    {
+        return $this->hasMany(Conversation::class);
+    }
+
+    public function contacts(): HasMany
+    {
+        return $this->hasMany(Contact::class);
+    }
 }
