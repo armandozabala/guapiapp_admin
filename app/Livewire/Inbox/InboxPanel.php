@@ -31,6 +31,12 @@ class InboxPanel extends Component
         // Re-render automático al recibir mensaje vía Reverb
     }
 
+    #[On('close-conversation')]
+    public function onCloseConversation(): void
+    {
+        $this->activeConversationId = null;
+    }
+
     public function setFilter(string $filter): void
     {
         $this->filter = $filter;

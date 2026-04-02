@@ -93,7 +93,7 @@
     </div>
 
     {{-- Panel slide-in de conversación (disponible a partir de T6) --}}
-    @if($activeConversationId && class_exists(\App\Livewire\Inbox\ConversationSlide::class))
+    @if($activeConversationId)
         <div class="w-full md:w-96 lg:w-[480px] border-l bg-white flex flex-col shadow-xl shrink-0"
              style="animation: slideInRight 0.2s ease-out;">
             <livewire:inbox.conversation-slide
