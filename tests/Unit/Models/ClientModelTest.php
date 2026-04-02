@@ -21,7 +21,7 @@ class ClientModelTest extends TestCase
         ]);
 
         $this->assertNotNull($client->portal_token);
-        $this->assertEquals(36, strlen($client->portal_token));
+        $this->assertTrue(\Illuminate\Support\Str::isUuid($client->portal_token));
     }
 
     public function test_client_has_services(): void

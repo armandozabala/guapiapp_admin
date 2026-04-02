@@ -24,7 +24,7 @@ class Client extends Model
     protected static function booted(): void
     {
         static::creating(function (Client $client) {
-            $client->portal_token = (string) Str::uuid();
+            $client->portal_token ??= (string) Str::uuid();
         });
     }
 
