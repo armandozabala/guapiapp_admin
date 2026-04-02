@@ -1,6 +1,7 @@
 <?php
 
 use App\Livewire\Clients\ClientList;
+use App\Livewire\Users\UserList;
 use Illuminate\Support\Facades\Route;
 
 Route::view('/', 'welcome');
@@ -15,6 +16,10 @@ Route::view('profile', 'profile')
 
 Route::middleware(['auth', \App\Http\Middleware\AdminOnly::class])->group(function () {
     Route::get('/negocios', ClientList::class)->name('clients.index');
+    Route::get('/negocios/{client}/servicios', function (App\Models\Client $client) {
+        return view('clients.show', ['client' => $client]);
+    })->name('clients.services');
+    Route::get('/usuarios', UserList::class)->name('users.index');
 });
 
 require __DIR__.'/auth.php';
