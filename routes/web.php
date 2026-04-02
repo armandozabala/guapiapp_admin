@@ -1,6 +1,7 @@
 <?php
 
 use App\Livewire\Clients\ClientList;
+use App\Livewire\Inbox\InboxPanel;
 use App\Livewire\Users\UserList;
 use Illuminate\Support\Facades\Route;
 
@@ -22,6 +23,10 @@ Route::view('dashboard', 'dashboard')
 Route::view('profile', 'profile')
     ->middleware(['auth'])
     ->name('profile');
+
+Route::middleware(['auth'])->group(function () {
+    Route::get('/bandeja', InboxPanel::class)->name('inbox');
+});
 
 Route::middleware(['auth', \App\Http\Middleware\AdminOnly::class])->group(function () {
     Route::get('/negocios', ClientList::class)->name('clients.index');
