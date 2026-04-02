@@ -1,0 +1,33 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+
+class Service extends Model
+{
+    use HasFactory;
+    protected $fillable = ['client_id', 'name', 'duration_minutes', 'active'];
+
+    protected $casts = [
+        'active' => 'boolean',
+        'duration_minutes' => 'integer',
+    ];
+
+    public function client(): BelongsTo
+    {
+        return $this->belongsTo(Client::class);
+    }
+
+    public function getDurationLabelAttribute(): string
+    {
+        if ($this->duration_minutes < 60) {
+            return $this->duration_minutes . ' min';
+        }
+        $hours = intdiv($this->duration_minutes, 60);
+        $mins = $this->duration_minutes % 60;
+        return $mins > 0 ? "{$hours}h {$mins}min" : "{$hours}h";
+    }
+}
