@@ -1,0 +1,42 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+
+class Appointment extends Model
+{
+    use HasFactory;
+
+    protected $fillable = [
+        'client_id', 'contact_id', 'service_id',
+        'title', 'scheduled_at', 'ends_at',
+        'status', 'notes', 'google_event_id',
+    ];
+
+    protected $casts = [
+        'scheduled_at' => 'datetime',
+        'ends_at' => 'datetime',
+    ];
+
+    public function client(): BelongsTo
+    {
+        return $this->belongsTo(Client::class);
+    }
+
+    public function contact(): BelongsTo
+    {
+        return $this->belongsTo(Contact::class);
+    }
+
+    public function service(): BelongsTo
+    {
+        return $this->belongsTo(Service::class);
+    }
+
+    public function isPending(): bool { return $this->status === 'pending'; }
+    public function isConfirmed(): bool { return $this->status === 'confirmed'; }
+    public function isCancelled(): bool { return $this->status === 'cancelled'; }
+}
