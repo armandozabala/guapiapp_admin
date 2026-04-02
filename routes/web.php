@@ -15,6 +15,9 @@ Route::prefix('webhook/whatsapp/{client}')
             ->name('receive');
     });
 
+Route::get('/portal/{token}', [App\Http\Controllers\ClientPortalController::class, 'show'])
+    ->name('portal.agenda');
+
 Route::view('/', 'welcome');
 
 Route::view('dashboard', 'dashboard')

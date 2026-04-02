@@ -30,6 +30,11 @@
                     </div>
                 </div>
                 <div class="flex gap-2">
+                    <a href="{{ route('portal.agenda', $client->portal_token) }}"
+                       target="_blank"
+                       class="text-sm px-3 py-1 border rounded hover:bg-gray-50 text-blue-600">
+                        Ver portal
+                    </a>
                     <button wire:click="openEdit({{ $client->id }})"
                         class="text-sm px-3 py-1 border rounded hover:bg-gray-50">
                         Editar
