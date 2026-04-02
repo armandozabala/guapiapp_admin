@@ -4,6 +4,15 @@ use App\Livewire\Clients\ClientList;
 use App\Livewire\Users\UserList;
 use Illuminate\Support\Facades\Route;
 
+Route::prefix('webhook/whatsapp/{client}')
+    ->name('webhook.whatsapp.')
+    ->group(function () {
+        Route::get('/', [\App\Http\Controllers\WhatsAppWebhookController::class, 'verify'])
+            ->name('verify');
+        Route::post('/', [\App\Http\Controllers\WhatsAppWebhookController::class, 'receive'])
+            ->name('receive');
+    });
+
 Route::view('/', 'welcome');
 
 Route::view('dashboard', 'dashboard')
