@@ -11,6 +11,7 @@
 
         <div class="max-w-2xl">
             <livewire:services.service-list :client="$client" />
+            <livewire:clients.schedule-editor :client="$client" />
         </div>
     </div>
 </x-app-layout>
