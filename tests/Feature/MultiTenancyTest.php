@@ -37,4 +37,38 @@ class MultiTenancyTest extends TestCase
         $user = User::factory()->create(['role' => 'superadmin', 'tenant_id' => null]);
         $this->assertEquals('superadmin', $user->fresh()->role);
     }
+
+    public function test_inactive_tenant_user_gets_403(): void
+    {
+        $tenant = Tenant::factory()->create(['active' => false]);
+        $user = User::factory()->create(['role' => 'admin', 'tenant_id' => $tenant->id]);
+
+        $response = $this->actingAs($user)->get('/agenda');
+        $response->assertStatus(403);
+    }
+
+    public function test_superadmin_can_access_without_tenant(): void
+    {
+        $superadmin = User::factory()->create(['role' => 'superadmin', 'tenant_id' => null]);
+
+        $response = $this->actingAs($superadmin)->get('/agenda');
+        $response->assertStatus(200);
+    }
+
+    public function test_non_superadmin_cannot_access_superadmin_panel(): void
+    {
+        $tenant = Tenant::factory()->create();
+        $admin = User::factory()->create(['role' => 'admin', 'tenant_id' => $tenant->id]);
+
+        $response = $this->actingAs($admin)->get('/superadmin/tenants');
+        $response->assertStatus(403);
+    }
+
+    public function test_superadmin_can_access_superadmin_panel(): void
+    {
+        $superadmin = User::factory()->create(['role' => 'superadmin', 'tenant_id' => null]);
+
+        $response = $this->actingAs($superadmin)->get('/superadmin/tenants');
+        $response->assertStatus(200);
+    }
 }
