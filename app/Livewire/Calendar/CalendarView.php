@@ -15,7 +15,7 @@ use Livewire\Component;
 
 class CalendarView extends Component
 {
-    public string $view = 'week';
+    public string $view = '4days';
     public string $currentDate;
     public ?int $filterClientId = null;
     public bool $showConfirm = false;
@@ -72,9 +72,10 @@ class CalendarView extends Component
     {
         $this->currentDate = Carbon::parse($this->currentDate)
             ->sub(match($this->view) {
-                'day'   => '1 day',
-                'week'  => '1 week',
-                'month' => '1 month',
+                'day'    => '1 day',
+                '4days'  => '4 days',
+                'week'   => '1 week',
+                'month'  => '1 month',
             })
             ->format('Y-m-d');
     }
@@ -83,9 +84,10 @@ class CalendarView extends Component
     {
         $this->currentDate = Carbon::parse($this->currentDate)
             ->add(match($this->view) {
-                'day'   => '1 day',
-                'week'  => '1 week',
-                'month' => '1 month',
+                'day'    => '1 day',
+                '4days'  => '4 days',
+                'week'   => '1 week',
+                'month'  => '1 month',
             })
             ->format('Y-m-d');
     }
@@ -106,9 +108,10 @@ class CalendarView extends Component
     {
         $this->reset(['createClientId', 'createContactId', 'createServiceId', 'createNotes', 'createContactPhone', 'createEndsAt']);
         $this->createContactType = 'existing';
-        $this->createDate = $date ?? $this->currentDate;
-        $this->createTime = $time ?? '09:00';
-        $this->showCreate = true;
+        $this->createDate     = $date ?? $this->currentDate;
+        $this->createTime     = $time ?? '09:00';
+        $this->createClientId = $this->filterClientId;
+        $this->showCreate     = true;
     }
 
     public function updatedCreateClientId(): void
@@ -167,7 +170,10 @@ class CalendarView extends Component
         $scheduledAt = Carbon::parse("{$this->createDate} {$this->createTime}");
         $endsAt      = $scheduledAt->copy()->addMinutes($service->duration_minutes);
 
-        $conflict = AgendaBlock::active()->overlapping($scheduledAt, $endsAt)->first();
+        $conflict = AgendaBlock::active()
+            ->where('client_id', $this->createClientId)
+            ->overlapping($scheduledAt, $endsAt)
+            ->first();
         if ($conflict) {
             $this->addError('createDate', "Ese horario está bloqueado: {$conflict->reason}");
             return;
@@ -211,10 +217,25 @@ class CalendarView extends Component
 
     public function saveEdit(): void
     {
-        $this->validate([
+        $rules = [
             'editDate'      => 'required|date',
             'editTime'      => 'required',
             'editServiceId' => 'required|exists:services,id',
+        ];
+
+        // Si hay datos de pago cargados, validarlos también
+        $savingPayment = $this->paymentAppointmentId && $this->paymentAmount;
+        if ($savingPayment) {
+            $rules['paymentAmount'] = 'required|numeric|min:1';
+            $rules['paymentMethod'] = 'required|in:efectivo,transferencia,tarjeta,otro';
+            $rules['paymentDate']   = 'required|date';
+        }
+
+        $this->validate($rules, [
+            'paymentAmount.required' => 'El monto es requerido.',
+            'paymentAmount.min'      => 'El monto debe ser mayor a cero.',
+            'paymentMethod.required' => 'El medio de pago es requerido.',
+            'paymentDate.required'   => 'La fecha es requerida.',
         ]);
 
         $appt    = Appointment::findOrFail($this->editId);
@@ -227,6 +248,17 @@ class CalendarView extends Component
             'service_id'   => $this->editServiceId,
             'notes'        => $this->editNotes ?: null,
         ]);
+
+        if ($savingPayment) {
+            AppointmentPayment::create([
+                'appointment_id' => $this->paymentAppointmentId,
+                'type'           => $this->paymentType,
+                'amount'         => $this->paymentAmount,
+                'method'         => $this->paymentMethod,
+                'paid_at'        => Carbon::parse($this->paymentDate),
+                'notes'          => $this->paymentNotes ?: null,
+            ]);
+        }
 
         $this->showEdit = false;
     }
@@ -338,7 +370,7 @@ class CalendarView extends Component
         $this->authorize('access-client', $appt->client);
 
         $this->validate([
-            'paymentAmount' => 'required|numeric|min:0.01',
+            'paymentAmount' => 'required|numeric|min:1',
             'paymentMethod' => 'required|in:efectivo,transferencia,tarjeta,otro',
             'paymentDate'   => 'required|date',
         ], [
@@ -366,9 +398,10 @@ class CalendarView extends Component
         $date = Carbon::parse($this->currentDate);
 
         [$start, $end] = match($this->view) {
-            'week'  => [$date->copy()->startOfWeek(), $date->copy()->endOfWeek()],
-            'month' => [$date->copy()->startOfMonth()->startOfWeek(), $date->copy()->endOfMonth()->endOfWeek()],
-            default => [$date->copy()->startOfDay(), $date->copy()->endOfDay()],
+            'week'   => [$date->copy()->startOfWeek(), $date->copy()->endOfWeek()],
+            '4days'  => [$date->copy()->startOfDay(), $date->copy()->addDays(3)->endOfDay()],
+            'month'  => [$date->copy()->startOfMonth()->startOfWeek(), $date->copy()->endOfMonth()->endOfWeek()],
+            default  => [$date->copy()->startOfDay(), $date->copy()->endOfDay()],
         };
 
         $clientIds = $user->isAdmin()
@@ -392,9 +425,10 @@ class CalendarView extends Component
 
         $date = Carbon::parse($this->currentDate);
         $dateLabel = match($this->view) {
-            'week'  => $date->copy()->startOfWeek()->isoFormat('D MMM') . ' – ' . $date->copy()->endOfWeek()->isoFormat('D MMM YYYY'),
-            'month' => $date->isoFormat('MMMM YYYY'),
-            default => $date->isoFormat('dddd D [de] MMMM YYYY'),
+            'week'   => $date->copy()->startOfWeek()->isoFormat('D MMM') . ' – ' . $date->copy()->endOfWeek()->isoFormat('D MMM YYYY'),
+            '4days'  => $date->isoFormat('D MMM') . ' – ' . $date->copy()->addDays(3)->isoFormat('D MMM YYYY'),
+            'month'  => $date->isoFormat('MMMM YYYY'),
+            default  => $date->isoFormat('dddd D [de] MMMM YYYY'),
         };
 
         $editServices = $this->editClientId

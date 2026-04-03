@@ -2,7 +2,7 @@
     $hourStart    = 7;   // 7am
     $hourEnd      = 21;  // 9pm
     $hours        = range($hourStart, $hourEnd - 1);
-    $pxPerHour    = 72;
+    $pxPerHour    = 100;
     $totalHeight  = count($hours) * $pxPerHour;
 
     $palettes = [
@@ -26,6 +26,8 @@
 
     if ($view === 'week') {
         $days = collect(range(0, 6))->map(fn($d) => $date->copy()->startOfWeek()->addDays($d));
+    } elseif ($view === '4days') {
+        $days = collect(range(0, 3))->map(fn($d) => $date->copy()->addDays($d));
     } else {
         $days = collect([$date->copy()]);
     }
@@ -147,6 +149,11 @@
                             {{ $view === 'day' ? 'bg-gray-900 text-white' : 'text-gray-500 hover:bg-gray-50' }}">
                         Día
                     </button>
+                    <button wire:click="$set('view','4days')"
+                        class="px-3 py-2 border-l border-gray-200 transition
+                            {{ $view === '4days' ? 'bg-gray-900 text-white' : 'text-gray-500 hover:bg-gray-50' }}">
+                        4 días
+                    </button>
                     <button wire:click="$set('view','week')"
                         class="px-3 py-2 border-l border-gray-200 transition
                             {{ $view === 'week' ? 'bg-gray-900 text-white' : 'text-gray-500 hover:bg-gray-50' }}">
@@ -168,8 +175,8 @@
             <span class="text-xs text-gray-400">{{ $appointments->count() }} {{ $appointments->count() === 1 ? 'cita' : 'citas' }}</span>
         </div>
 
-        {{-- Day headers (week view) --}}
-        @if($view === 'week')
+        {{-- Day headers (week / 3days view) --}}
+        @if($view === 'week' || $view === '4days')
         <div class="flex border-t border-gray-100">
             <div class="w-16 shrink-0 border-r border-gray-100"></div>
             @foreach($days as $day)
@@ -370,22 +377,50 @@
                             $top    = $apptTop($appt);
                             $height = $apptHeight($appt);
                             $color  = $clientColor[$appt->client_id] ?? '#4285F4';
+
+                            // Payment data
+                            $ps           = $appt->payment_status;
+                            $abonoPayment = $appt->payments->where('type', 'abono')->first();
+                            $finalPayment = $appt->payments->where('type', 'final')->first();
+                            $servicePrice = $appt->service?->price;
+
+                            if ($ps === 'paid') {
+                                $payBg    = '#16a34a'; // green-600
+                                $payLabel = 'Pagado';
+                                $payIcon  = '✓';
+                                $totalPaid = ($finalPayment?->amount ?? 0) + ($abonoPayment?->amount ?? 0);
+                                $payAmount = $totalPaid > 0 ? '$'.number_format($totalPaid, 0, ',', '.') : '';
+                                $payExtra  = '';
+                            } elseif ($ps === 'partial') {
+                                $payBg     = '#d97706'; // amber-600
+                                $payLabel  = 'Abono';
+                                $payIcon   = '½';
+                                $abonoAmt  = $abonoPayment?->amount ?? 0;
+                                $payAmount = $abonoAmt > 0 ? '$'.number_format($abonoAmt, 0, ',', '.') : '';
+                                $pending   = $servicePrice ? max(0, $servicePrice - $abonoAmt) : null;
+                                $payExtra  = $pending > 0 ? 'Resta $'.number_format($pending, 0, ',', '.') : '';
+                            } else {
+                                $payBg     = '#dc2626'; // red-600
+                                $payLabel  = 'Sin pago';
+                                $payIcon   = '$';
+                                $payAmount = $servicePrice ? '$'.number_format($servicePrice, 0, ',', '.') : '';
+                                $payExtra  = '';
+                            }
                         @endphp
                         <div class="absolute left-1.5 right-1.5 rounded-xl overflow-hidden shadow-sm
                                     border-l-[3px] z-10 group/appt cursor-pointer
-                                    hover:shadow-md hover:brightness-95 transition-all"
+                                    hover:shadow-md hover:brightness-95 transition-all flex"
                              style="top: {{ $top + 12 }}px;
                                     height: {{ $height - 2 }}px;
                                     background: linear-gradient(135deg, {{ $color }}22 0%, {{ $color }}15 100%);
                                     border-left-color: {{ $color }};"
                              wire:click="openEdit({{ $appt->id }})">
 
-                            <div class="px-2 pt-1 pb-1 h-full flex flex-col justify-start">
-                                {{-- Hora + nombre siempre visibles --}}
-                                <div class="flex items-start justify-between gap-1">
+                            {{-- ── Contenido principal ── --}}
+                            <div class="flex-1 min-w-0 px-2 pt-1 pb-1 flex flex-col justify-start">
+                                <div class="flex items-start gap-1">
                                     <div class="min-w-0 flex-1">
                                         @if($height < 38)
-                                            {{-- Bloque pequeño: todo en una línea --}}
                                             <div class="text-xs font-bold leading-tight truncate"
                                                  style="color: {{ $color }}">
                                                 {{ $appt->scheduled_at->format('H:i') }}
@@ -393,7 +428,6 @@
                                                 <span style="opacity:0.7"> · {{ $appt->service->name }}</span>
                                             </div>
                                         @else
-                                            {{-- Bloque normal: varias líneas --}}
                                             <div class="text-xs font-bold leading-tight truncate"
                                                  style="color: {{ $color }}">
                                                 {{ $appt->scheduled_at->format('H:i') }}
@@ -423,22 +457,39 @@
                                         </svg>
                                     </button>
                                 </div>
+
+                                {{-- Pending dot --}}
+                                @if($appt->isPending())
+                                    <div class="mt-auto flex items-center gap-1">
+                                        <span class="w-1.5 h-1.5 rounded-full bg-amber-400 shrink-0"></span>
+                                        @if($height >= 50)
+                                            <span class="text-[9px] text-amber-600 font-medium leading-none">Pendiente</span>
+                                        @endif
+                                    </div>
+                                @endif
                             </div>
 
-                            {{-- Payment badge --}}
-                            @php $ps = $appt->payment_status; @endphp
-                            @if($ps === 'paid')
-                                <div class="absolute top-1 right-6 bg-green-500 text-white text-[10px] font-bold px-1.5 py-0.5 rounded-full leading-none">✓</div>
-                            @elseif($ps === 'partial')
-                                <div class="absolute top-1 right-6 bg-yellow-400 text-white text-[10px] font-bold px-1.5 py-0.5 rounded-full leading-none">$</div>
-                            @else
-                                <div class="absolute top-1 right-6 bg-red-400 text-white text-[10px] font-bold px-1.5 py-0.5 rounded-full leading-none">!</div>
-                            @endif
+                            {{-- ── Tira lateral de pago ── --}}
+                            <div class="shrink-0 w-20 flex flex-col items-center justify-center gap-1 rounded-r-xl px-1"
+                                 style="background-color: {{ $payBg }};">
+                                {{-- Icono / símbolo --}}
+                                <span class="text-white font-black leading-none"
+                                      style="font-size: {{ $height < 40 ? '13px' : '18px' }}">{{ $payIcon }}</span>
+                                @if($height >= 40)
+                                    {{-- Etiqueta --}}
+                                    <span class="text-white font-semibold leading-none text-center"
+                                          style="font-size:10px; opacity:0.9">{{ $payLabel }}</span>
+                                    @if($payAmount)
+                                        <span class="text-white font-bold leading-none text-center truncate w-full text-center"
+                                              style="font-size:11px">{{ $payAmount }}</span>
+                                    @endif
+                                    @if($payExtra && $height >= 60)
+                                        <span class="leading-none text-center truncate w-full text-center"
+                                              style="font-size:9px; color: rgba(255,255,255,0.85)">{{ $payExtra }}</span>
+                                    @endif
+                                @endif
+                            </div>
 
-                            {{-- Pending dot --}}
-                            @if($appt->isPending())
-                                <div class="absolute bottom-1.5 right-1.5 w-2 h-2 rounded-full bg-amber-400 shadow-sm"></div>
-                            @endif
                         </div>
                     @endforeach
 
@@ -558,19 +609,29 @@
             <form wire:submit="saveCreate" class="flex-1 overflow-y-auto px-6 py-5 space-y-5">
 
                 {{-- Negocio --}}
-                <div>
-                    <label class="block text-sm font-medium text-gray-700 mb-1.5">
-                        Negocio <span class="text-red-500">*</span>
-                    </label>
-                    <select wire:model.live="createClientId"
-                        class="w-full border border-gray-300 rounded-lg px-3 py-2.5 text-sm focus:ring-2 focus:ring-blue-500 focus:border-transparent bg-white">
-                        <option value="">Selecciona un negocio...</option>
-                        @foreach($clients as $client)
-                            <option value="{{ $client->id }}">{{ $client->name }}</option>
-                        @endforeach
-                    </select>
-                    @error('createClientId') <p class="text-red-500 text-xs mt-1">{{ $message }}</p> @enderror
-                </div>
+                @if($filterClientId)
+                    {{-- Ya hay negocio filtrado: solo mostramos el nombre --}}
+                    <div class="flex items-center gap-2 text-sm text-gray-600 bg-gray-50 border border-gray-200 rounded-lg px-3 py-2.5">
+                        <svg class="w-4 h-4 text-gray-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-2 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"/>
+                        </svg>
+                        <span class="font-medium">{{ $clients->firstWhere('id', $filterClientId)?->name }}</span>
+                    </div>
+                @else
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1.5">
+                            Negocio <span class="text-red-500">*</span>
+                        </label>
+                        <select wire:model.live="createClientId"
+                            class="w-full border border-gray-300 rounded-lg px-3 py-2.5 text-sm focus:ring-2 focus:ring-blue-500 focus:border-transparent bg-white">
+                            <option value="">Selecciona un negocio...</option>
+                            @foreach($clients as $client)
+                                <option value="{{ $client->id }}">{{ $client->name }}</option>
+                            @endforeach
+                        </select>
+                        @error('createClientId') <p class="text-red-500 text-xs mt-1">{{ $message }}</p> @enderror
+                    </div>
+                @endif
 
                 {{-- Servicio --}}
                 @if($createClientId)
@@ -860,7 +921,7 @@
                                             <label class="block text-xs font-medium text-gray-600 mb-1.5">Monto <span class="text-red-500">*</span></label>
                                             <div class="relative">
                                                 <span class="absolute left-2.5 top-2 text-xs text-gray-400">$</span>
-                                                <input wire:model="paymentAmount" type="number" min="0.01" step="100" placeholder="0"
+                                                <input wire:model="paymentAmount" type="number" min="1" step="1" placeholder="0"
                                                     class="w-full border border-gray-300 rounded-lg pl-6 pr-2 py-2 text-sm focus:ring-2 focus:ring-green-500 focus:border-transparent">
                                             </div>
                                             @error('paymentAmount') <p class="text-red-500 text-xs mt-0.5">{{ $message }}</p> @enderror
@@ -890,17 +951,10 @@
                                             class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-green-500 focus:border-transparent">
                                     </div>
 
-                                    {{-- Acciones --}}
-                                    <div class="flex items-center justify-end gap-2 pt-1">
-                                        <button type="button" @click="payOpen = false"
-                                            class="px-4 border border-gray-300 text-gray-600 py-2 rounded-lg text-sm hover:bg-gray-100 transition">
-                                            Cancelar
-                                        </button>
-                                        <button type="button" wire:click="savePayment"
-                                            class="px-6 bg-green-500 hover:bg-green-600 text-white py-2 rounded-lg text-sm font-semibold transition">
-                                            Guardar pago
-                                        </button>
-                                    </div>
+                                    {{-- Aviso --}}
+                                    <p class="text-xs text-gray-400 text-right pt-1">
+                                        El pago se guardará al hacer clic en <strong>Guardar cambios</strong>.
+                                    </p>
                                 </div>
                             @endif
                         </div>

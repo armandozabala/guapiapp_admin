@@ -3,6 +3,7 @@
 namespace App\Livewire\Clients;
 
 use App\Models\Client;
+use Livewire\Attributes\On;
 use Livewire\Component;
 use Livewire\WithPagination;
 
@@ -50,6 +51,21 @@ class ClientList extends Component
             $this->showConfirm = false;
             $this->confirmId = null;
         }
+    }
+
+    #[On('client-saved')]
+    public function onClientSaved(string $message = ''): void
+    {
+        $this->closeForm();
+        if ($message) {
+            $this->dispatch('toast', message: $message);
+        }
+    }
+
+    #[On('client-cancelled')]
+    public function onClientCancelled(): void
+    {
+        $this->closeForm();
     }
 
     public function closeForm(): void
