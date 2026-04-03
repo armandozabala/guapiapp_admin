@@ -78,7 +78,8 @@ class AppointmentTest extends TestCase
 
         Livewire::actingAs($admin)
             ->test(CalendarView::class)
-            ->call('cancel', $appointment->id);
+            ->call('askCancel', $appointment->id)
+            ->call('cancel');
 
         $this->assertEquals('cancelled', $appointment->fresh()->status);
     }
