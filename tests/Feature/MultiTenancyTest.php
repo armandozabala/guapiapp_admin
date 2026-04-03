@@ -100,4 +100,23 @@ class MultiTenancyTest extends TestCase
         $this->assertNotNull($newUser);
         $this->assertEquals($tenant->id, $newUser->tenant_id);
     }
+
+    public function test_registration_creates_tenant_and_admin_user(): void
+    {
+        \Livewire\Livewire::test('pages.auth.register')
+            ->set('organizationName', 'Nueva Empresa')
+            ->set('name', 'María López')
+            ->set('email', 'maria@nuevaempresa.com')
+            ->set('password', 'password123')
+            ->set('password_confirmation', 'password123')
+            ->call('register');
+
+        $tenant = \App\Models\Tenant::where('name', 'Nueva Empresa')->first();
+        $this->assertNotNull($tenant);
+
+        $user = User::withoutGlobalScopes()->where('email', 'maria@nuevaempresa.com')->first();
+        $this->assertNotNull($user);
+        $this->assertEquals('admin', $user->role);
+        $this->assertEquals($tenant->id, $user->tenant_id);
+    }
 }
