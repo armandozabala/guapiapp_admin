@@ -11,7 +11,7 @@ class Contact extends Model
 {
     use HasFactory;
 
-    protected $fillable = ['client_id', 'phone', 'name', 'last_seen_at'];
+    protected $fillable = ['client_id', 'phone', 'name', 'email', 'last_seen_at'];
 
     protected $casts = ['last_seen_at' => 'datetime'];
 

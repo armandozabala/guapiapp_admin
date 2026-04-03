@@ -12,8 +12,9 @@ class Client extends Model
 {
     use HasFactory;
     protected $fillable = [
-        'name', 'phone_number_id', 'wa_access_token',
-        'google_calendar_id', 'portal_token', 'active',
+        'name', 'email', 'logo_path', 'description', 'address',
+        'phone_number_id', 'wa_access_token',
+        'google_calendar_id', 'portal_token', 'active', 'booking_email',
     ];
 
     protected $casts = [
@@ -41,6 +42,11 @@ class Client extends Model
     public function activeServices(): HasMany
     {
         return $this->hasMany(Service::class)->where('active', true);
+    }
+
+    public function schedules(): HasMany
+    {
+        return $this->hasMany(ClientSchedule::class)->orderBy('day_of_week');
     }
 
     public function conversations(): HasMany
