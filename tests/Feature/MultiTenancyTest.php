@@ -119,4 +119,45 @@ class MultiTenancyTest extends TestCase
         $this->assertEquals('admin', $user->role);
         $this->assertEquals($tenant->id, $user->tenant_id);
     }
+
+    public function test_superadmin_sees_all_tenants_in_panel(): void
+    {
+        $t1 = \App\Models\Tenant::factory()->create(['name' => 'Empresa Alfa']);
+        $t2 = \App\Models\Tenant::factory()->create(['name' => 'Empresa Beta']);
+        $superadmin = User::factory()->create(['role' => 'superadmin', 'tenant_id' => null]);
+
+        \Livewire\Livewire::actingAs($superadmin)
+            ->test(\App\Livewire\SuperAdmin\TenantList::class)
+            ->assertSee('Empresa Alfa')
+            ->assertSee('Empresa Beta');
+    }
+
+    public function test_superadmin_can_toggle_tenant_active(): void
+    {
+        $tenant = \App\Models\Tenant::factory()->create(['active' => true]);
+        $superadmin = User::factory()->create(['role' => 'superadmin', 'tenant_id' => null]);
+
+        \Livewire\Livewire::actingAs($superadmin)
+            ->test(\App\Livewire\SuperAdmin\TenantList::class)
+            ->call('toggleActive', $tenant->id);
+
+        $this->assertFalse($tenant->fresh()->active);
+    }
+
+    public function test_superadmin_can_create_tenant_with_admin_user(): void
+    {
+        $superadmin = User::factory()->create(['role' => 'superadmin', 'tenant_id' => null]);
+
+        \Livewire\Livewire::actingAs($superadmin)
+            ->test(\App\Livewire\SuperAdmin\TenantList::class)
+            ->set('newOrgName', 'Nueva Org')
+            ->set('newAdminName', 'José García')
+            ->set('newAdminEmail', 'jose@nuevaorg.com')
+            ->call('createTenant');
+
+        $this->assertDatabaseHas('tenants', ['name' => 'Nueva Org']);
+        $user = User::withoutGlobalScopes()->where('email', 'jose@nuevaorg.com')->first();
+        $this->assertNotNull($user);
+        $this->assertEquals('admin', $user->role);
+    }
 }
