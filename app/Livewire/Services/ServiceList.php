@@ -44,6 +44,10 @@ class ServiceList extends Component
         $this->authorize('manage-clients');
         $validated = $this->validate();
 
+        if (isset($validated['price']) && $validated['price'] === '') {
+            $validated['price'] = null;
+        }
+
         if ($this->editingId) {
             Service::findOrFail($this->editingId)->update($validated);
         } else {
