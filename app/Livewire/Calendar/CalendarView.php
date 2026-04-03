@@ -3,6 +3,7 @@
 namespace App\Livewire\Calendar;
 
 use App\Actions\SyncGoogleCalendar;
+use App\Models\AgendaBlock;
 use App\Models\Appointment;
 use App\Models\Client;
 use Carbon\Carbon;
@@ -13,6 +14,18 @@ class CalendarView extends Component
     public string $view = 'day';
     public string $currentDate;
     public ?int $filterClientId = null;
+
+    public bool $showShare = false;
+
+    // Block modal
+    public bool $showBlock = false;
+    public string $blockDate = '';
+    public string $blockStartTime = '08:00';
+    public string $blockEndTime = '18:00';
+    public bool $blockAllDay = false;
+    public string $blockReason = '';
+    public ?int $confirmBlockId = null;
+    public bool $showConfirmBlock = false;
 
     public function mount(): void
     {
@@ -53,6 +66,68 @@ class CalendarView extends Component
         app(SyncGoogleCalendar::class)->delete($appointment);
     }
 
+    public function openBlock(): void
+    {
+        $this->reset(['blockDate', 'blockStartTime', 'blockEndTime', 'blockAllDay', 'blockReason']);
+        $this->blockDate      = $this->currentDate;
+        $this->blockStartTime = '08:00';
+        $this->blockEndTime   = '18:00';
+        $this->showBlock = true;
+    }
+
+    public function saveBlock(): void
+    {
+        $this->authorize('manage-clients');
+
+        $this->validate([
+            'blockDate'   => 'required|date',
+            'blockReason' => 'required|string|max:255',
+        ], [
+            'blockDate.required'   => 'La fecha es requerida.',
+            'blockReason.required' => 'El motivo es requerido.',
+        ]);
+
+        if (!$this->blockAllDay) {
+            $this->validate([
+                'blockStartTime' => 'required',
+                'blockEndTime'   => 'required',
+            ]);
+            if ($this->blockEndTime <= $this->blockStartTime) {
+                $this->addError('blockEndTime', 'La hora fin debe ser posterior a la hora inicio.');
+                return;
+            }
+            $starts = \Carbon\Carbon::parse("{$this->blockDate} {$this->blockStartTime}");
+            $ends   = \Carbon\Carbon::parse("{$this->blockDate} {$this->blockEndTime}");
+        } else {
+            $starts = \Carbon\Carbon::parse($this->blockDate)->startOfDay();
+            $ends   = \Carbon\Carbon::parse($this->blockDate)->endOfDay();
+        }
+
+        AgendaBlock::create([
+            'starts_at' => $starts,
+            'ends_at'   => $ends,
+            'all_day'   => $this->blockAllDay,
+            'reason'    => $this->blockReason,
+        ]);
+
+        $this->showBlock = false;
+    }
+
+    public function askDeleteBlock(int $id): void
+    {
+        $this->confirmBlockId   = $id;
+        $this->showConfirmBlock = true;
+    }
+
+    public function deleteBlock(): void
+    {
+        if (!$this->confirmBlockId) return;
+        $this->authorize('manage-clients');
+        AgendaBlock::findOrFail($this->confirmBlockId)->delete();
+        $this->showConfirmBlock = false;
+        $this->confirmBlockId   = null;
+    }
+
     public function render()
     {
         $user = auth()->user();
@@ -86,10 +161,24 @@ class CalendarView extends Component
             ? $date->copy()->startOfWeek()->isoFormat('D MMM') . ' – ' . $date->copy()->endOfWeek()->isoFormat('D MMM YYYY')
             : $date->isoFormat('dddd D [de] MMMM YYYY');
 
+        $blocks = AgendaBlock::overlapping($start, $end)->get();
+
+        $blocksByDay = [];
+        foreach ($blocks as $block) {
+            $cursor = $block->starts_at->copy()->startOfDay();
+            $endDay = $block->ends_at->copy()->startOfDay();
+            while ($cursor->lte($endDay)) {
+                $blocksByDay[$cursor->format('Y-m-d')][] = $block;
+                $cursor->addDay();
+            }
+        }
+
         return view('livewire.calendar.calendar-view', [
             'appointments' => $query->get(),
-            'clients' => $clients,
-            'dateLabel' => $dateLabel,
+            'clients'      => $clients,
+            'dateLabel'    => $dateLabel,
+            'blocks'       => $blocks,
+            'blocksByDay'  => $blocksByDay,
         ]);
     }
 }
