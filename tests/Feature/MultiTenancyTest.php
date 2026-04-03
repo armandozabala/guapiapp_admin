@@ -80,4 +80,24 @@ class MultiTenancyTest extends TestCase
         $this->assertTrue($superadmin->can('manage-clients'));
         $this->assertTrue($superadmin->can('access-client', $client));
     }
+
+    public function test_admin_creates_user_in_their_own_tenant(): void
+    {
+        $tenant = Tenant::factory()->create();
+        $admin = User::factory()->create(['role' => 'admin', 'tenant_id' => $tenant->id]);
+        app()->instance('currentTenant', $tenant);
+
+        \Livewire\Livewire::actingAs($admin)
+            ->test(\App\Livewire\Users\UserList::class)
+            ->call('openCreate')
+            ->set('name', 'Nuevo Agente')
+            ->set('email', 'nuevo@test.com')
+            ->set('password', 'password123')
+            ->set('role', 'agent')
+            ->call('save');
+
+        $newUser = User::withoutGlobalScopes()->where('email', 'nuevo@test.com')->first();
+        $this->assertNotNull($newUser);
+        $this->assertEquals($tenant->id, $newUser->tenant_id);
+    }
 }

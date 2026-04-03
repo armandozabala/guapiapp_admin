@@ -65,10 +65,11 @@ class UserList extends Component
             $user->update($data);
         } else {
             $user = User::create([
-                'name' => $validated['name'],
-                'email' => $validated['email'],
-                'password' => Hash::make($validated['password']),
-                'role' => $validated['role'],
+                'name'      => $validated['name'],
+                'email'     => $validated['email'],
+                'password'  => Hash::make($validated['password']),
+                'role'      => $validated['role'],
+                'tenant_id' => auth()->user()->tenant_id,
             ]);
         }
 

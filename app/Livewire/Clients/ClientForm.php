@@ -41,7 +41,10 @@ class ClientForm extends Component
         if ($this->clientId) {
             Client::findOrFail($this->clientId)->update($validated);
         } else {
-            Client::create($validated);
+            Client::create([
+                ...$validated,
+                'tenant_id' => auth()->user()->tenant_id,
+            ]);
         }
 
         $this->dispatch('client-saved');
