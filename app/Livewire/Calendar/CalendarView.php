@@ -5,6 +5,7 @@ namespace App\Livewire\Calendar;
 use App\Actions\SyncGoogleCalendar;
 use App\Models\AgendaBlock;
 use App\Models\Appointment;
+use App\Models\AppointmentPayment;
 use App\Models\Client;
 use App\Models\Contact;
 use App\Models\Service;
@@ -30,6 +31,15 @@ class CalendarView extends Component
     public string $blockReason = '';
     public ?int $confirmBlockId = null;
     public bool $showConfirmBlock = false;
+
+    // Payment modal
+    public bool $showPayment = false;
+    public ?int $paymentAppointmentId = null;
+    public string $paymentType = 'abono';
+    public string $paymentAmount = '';
+    public string $paymentMethod = 'efectivo';
+    public string $paymentDate = '';
+    public string $paymentNotes = '';
 
     // Edit modal
     public bool $showEdit = false;
@@ -300,6 +310,51 @@ class CalendarView extends Component
         $this->confirmBlockId   = null;
     }
 
+    public function openPayment(int $appointmentId): void
+    {
+        $appt = Appointment::with(['payments', 'service'])->findOrFail($appointmentId);
+        $this->authorize('access-client', $appt->client);
+
+        $this->paymentAppointmentId = $appointmentId;
+        $this->paymentDate          = now()->format('Y-m-d');
+        $this->paymentMethod        = 'efectivo';
+        $this->paymentNotes         = '';
+
+        $hasAbono            = $appt->payments->where('type', 'abono')->isNotEmpty();
+        $this->paymentType   = $hasAbono ? 'final' : 'abono';
+        $this->paymentAmount = $appt->service?->price ? (string) $appt->service->price : '';
+
+        $this->showPayment = true;
+    }
+
+    public function savePayment(): void
+    {
+        $appt = Appointment::with(['payments', 'client'])->findOrFail($this->paymentAppointmentId);
+        $this->authorize('access-client', $appt->client);
+
+        $this->validate([
+            'paymentAmount' => 'required|numeric|min:0.01',
+            'paymentMethod' => 'required|in:efectivo,transferencia,tarjeta,otro',
+            'paymentDate'   => 'required|date',
+        ], [
+            'paymentAmount.required' => 'El monto es requerido.',
+            'paymentAmount.min'      => 'El monto debe ser mayor a cero.',
+            'paymentMethod.required' => 'El medio de pago es requerido.',
+            'paymentDate.required'   => 'La fecha es requerida.',
+        ]);
+
+        AppointmentPayment::create([
+            'appointment_id' => $appt->id,
+            'type'           => $this->paymentType,
+            'amount'         => $this->paymentAmount,
+            'method'         => $this->paymentMethod,
+            'paid_at'        => \Carbon\Carbon::parse($this->paymentDate),
+            'notes'          => $this->paymentNotes ?: null,
+        ]);
+
+        $this->showPayment = false;
+    }
+
     public function render()
     {
         $user = auth()->user();
@@ -315,7 +370,7 @@ class CalendarView extends Component
             ? null
             : $user->clients()->pluck('clients.id');
 
-        $query = Appointment::with(['contact', 'client', 'service'])
+        $query = Appointment::with(['contact', 'client', 'service', 'payments'])
             ->whereBetween('scheduled_at', [$start, $end])
             ->where('status', '!=', 'cancelled')
             ->orderBy('scheduled_at');
