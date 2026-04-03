@@ -22,6 +22,7 @@ class ServiceFactory extends Factory
             'client_id' => Client::factory(),
             'name' => fake()->randomElement(['Corte', 'Tintura', 'Peinado', 'Masaje', 'Manicure']),
             'duration_minutes' => fake()->randomElement([30, 45, 60, 90, 120]),
+            'price' => fake()->randomElement([50000, 80000, 100000, 150000, null]),
             'active' => true,
         ];
     }

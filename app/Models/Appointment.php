@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Appointment extends Model
 {
@@ -39,4 +40,21 @@ class Appointment extends Model
     public function isPending(): bool { return $this->status === 'pending'; }
     public function isConfirmed(): bool { return $this->status === 'confirmed'; }
     public function isCancelled(): bool { return $this->status === 'cancelled'; }
+
+    public function payments(): HasMany
+    {
+        return $this->hasMany(AppointmentPayment::class);
+    }
+
+    public function getPaymentStatusAttribute(): string
+    {
+        $payments = $this->relationLoaded('payments') ? $this->payments : $this->payments()->get();
+        if ($payments->where('type', 'final')->isNotEmpty()) {
+            return 'paid';
+        }
+        if ($payments->where('type', 'abono')->isNotEmpty()) {
+            return 'partial';
+        }
+        return 'unpaid';
+    }
 }
