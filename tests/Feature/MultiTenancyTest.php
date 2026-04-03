@@ -71,4 +71,13 @@ class MultiTenancyTest extends TestCase
         $response = $this->actingAs($superadmin)->get('/superadmin/tenants');
         $response->assertStatus(200);
     }
+
+    public function test_superadmin_passes_manage_clients_gate(): void
+    {
+        $superadmin = User::factory()->create(['role' => 'superadmin', 'tenant_id' => null]);
+        $client = Client::factory()->create();
+
+        $this->assertTrue($superadmin->can('manage-clients'));
+        $this->assertTrue($superadmin->can('access-client', $client));
+    }
 }
