@@ -160,4 +160,34 @@ class MultiTenancyTest extends TestCase
         $this->assertNotNull($user);
         $this->assertEquals('admin', $user->role);
     }
+
+    public function test_tenant_a_cannot_see_tenant_b_clients(): void
+    {
+        $tenantA = Tenant::factory()->create();
+        $tenantB = Tenant::factory()->create();
+        $clientA = Client::factory()->create(['tenant_id' => $tenantA->id]);
+        $clientB = Client::factory()->create(['tenant_id' => $tenantB->id]);
+
+        app()->instance('currentTenant', $tenantA);
+
+        $visible = Client::all()->pluck('id');
+
+        $this->assertContains($clientA->id, $visible->toArray());
+        $this->assertNotContains($clientB->id, $visible->toArray());
+    }
+
+    public function test_tenant_a_cannot_see_tenant_b_users(): void
+    {
+        $tenantA = Tenant::factory()->create();
+        $tenantB = Tenant::factory()->create();
+        $userA = User::factory()->create(['tenant_id' => $tenantA->id, 'role' => 'agent']);
+        $userB = User::factory()->create(['tenant_id' => $tenantB->id, 'role' => 'agent']);
+
+        app()->instance('currentTenant', $tenantA);
+
+        $visible = User::all()->pluck('id');
+
+        $this->assertContains($userA->id, $visible->toArray());
+        $this->assertNotContains($userB->id, $visible->toArray());
+    }
 }

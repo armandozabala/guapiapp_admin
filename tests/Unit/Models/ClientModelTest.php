@@ -4,6 +4,7 @@ namespace Tests\Unit\Models;
 
 use App\Models\Client;
 use App\Models\Service;
+use App\Models\Tenant;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -14,10 +15,12 @@ class ClientModelTest extends TestCase
 
     public function test_client_generates_portal_token_on_create(): void
     {
+        $tenant = Tenant::factory()->create();
         $client = Client::create([
             'name' => 'Peluquería Ana',
             'phone_number_id' => '123456',
             'wa_access_token' => 'token123',
+            'tenant_id' => $tenant->id,
         ]);
 
         $this->assertNotNull($client->portal_token);

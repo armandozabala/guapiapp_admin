@@ -3,6 +3,7 @@
 namespace Database\Factories;
 
 use App\Models\Client;
+use App\Models\Tenant;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 class ClientFactory extends Factory
@@ -15,7 +16,7 @@ class ClientFactory extends Factory
             'wa_access_token'    => fake()->sha256(),
             'google_calendar_id' => null,
             'active'             => true,
-            'tenant_id'          => null,
+            'tenant_id'          => Tenant::factory(),
         ];
     }
 }
