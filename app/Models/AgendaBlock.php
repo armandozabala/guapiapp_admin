@@ -4,10 +4,16 @@ namespace App\Models;
 
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class AgendaBlock extends Model
 {
-    protected $fillable = ['starts_at', 'ends_at', 'all_day', 'reason'];
+    protected $fillable = ['client_id', 'starts_at', 'ends_at', 'all_day', 'reason'];
+
+    public function client(): BelongsTo
+    {
+        return $this->belongsTo(Client::class);
+    }
 
     protected $casts = [
         'starts_at' => 'datetime',

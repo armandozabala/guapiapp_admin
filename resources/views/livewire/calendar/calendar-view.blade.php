@@ -85,6 +85,7 @@
 
             {{-- Acciones --}}
             <div class="flex items-center gap-2 flex-wrap">
+                @if($filterClientId)
                 <button wire:click="openCreate"
                     class="flex items-center gap-2 bg-green-500 hover:bg-green-600 text-white px-4 py-2 rounded-lg text-sm font-semibold transition shadow-sm shrink-0">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -100,6 +101,7 @@
                     </svg>
                     Bloquear horario
                 </button>
+                @endif
                 <button wire:click="$set('showShare', true)"
                     class="flex items-center gap-1.5 border border-gray-200 text-gray-600 px-3 py-2 rounded-lg text-sm font-medium hover:bg-gray-50 hover:border-gray-300 transition shrink-0">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -703,7 +705,7 @@
              x-transition:enter="transition ease-out duration-200"
              x-transition:enter-start="opacity-0"
              x-transition:enter-end="opacity-100">
-            <div class="bg-white rounded-xl shadow-xl w-full max-w-md z-50"
+            <div class="bg-white rounded-xl shadow-xl w-full max-w-2xl z-50 flex flex-col max-h-[90vh]"
                  x-transition:enter="transition ease-out duration-200"
                  x-transition:enter-start="opacity-0 scale-95"
                  x-transition:enter-end="opacity-100 scale-100">
@@ -719,8 +721,8 @@
                     </button>
                 </div>
 
-                {{-- Form --}}
-                <form wire:submit="saveEdit" class="px-6 py-5 space-y-4">
+                {{-- Body scrollable --}}
+                <form wire:submit="saveEdit" id="edit-form" class="px-6 py-5 space-y-4 overflow-y-auto flex-1">
                     <div class="grid grid-cols-2 gap-4">
                         <div>
                             <label class="block text-sm font-medium text-gray-700 mb-1.5">Fecha</label>
@@ -757,21 +759,7 @@
                             class="w-full border border-gray-300 rounded-lg px-3 py-2.5 text-sm focus:ring-2 focus:ring-blue-500 focus:border-transparent resize-none"></textarea>
                     </div>
 
-                    {{-- Línea divisoria antes de la zona de peligro --}}
-                    <div class="border-t pt-4 mt-2">
-                        <p class="text-xs text-gray-400 mb-2">Zona de peligro</p>
-                        <button type="button"
-                            wire:click="askCancel({{ $editId }})"
-                            class="w-full flex items-center justify-center gap-2 px-4 py-2.5 border border-red-200 bg-red-50 text-red-600 rounded-lg hover:bg-red-100 hover:border-red-300 transition text-sm font-medium">
-                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                    d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
-                            </svg>
-                            Eliminar cita
-                        </button>
-                    </div>
-
-                    {{-- Pagos --}}
+                    {{-- Pagos (acordeón) --}}
                     @php
                         $editAppt = $editId ? $appointments->firstWhere('id', $editId) : null;
                     @endphp
@@ -780,60 +768,173 @@
                             $abonoPayment = $editAppt->payments->where('type', 'abono')->first();
                             $finalPayment = $editAppt->payments->where('type', 'final')->first();
                             $servicePrice = $editAppt->service?->price;
+                            $ps           = $editAppt->payment_status;
                         @endphp
-                        <div class="border-t pt-4 mt-4">
-                            <h4 class="text-sm font-semibold text-gray-700 mb-3">Pagos</h4>
-                            @if($servicePrice)
-                                <div class="flex justify-between text-sm mb-1">
-                                    <span class="text-gray-500">Total del servicio:</span>
-                                    <span class="font-semibold">${{ number_format($servicePrice, 0, ',', '.') }}</span>
-                                </div>
-                            @endif
-                            @if($abonoPayment)
-                                <div class="flex justify-between text-sm mb-1">
-                                    <span class="text-gray-500">Abono ({{ $abonoPayment->method }}):</span>
-                                    <span class="text-yellow-600 font-semibold">${{ number_format($abonoPayment->amount, 0, ',', '.') }}</span>
-                                </div>
-                            @endif
-                            @if($finalPayment)
-                                <div class="flex justify-between text-sm mb-2">
-                                    <span class="text-gray-500">Pago final ({{ $finalPayment->method }}):</span>
-                                    <span class="text-green-600 font-semibold">${{ number_format($finalPayment->amount, 0, ',', '.') }}</span>
-                                </div>
-                            @endif
-                            @if(!$finalPayment)
-                                <button type="button" wire:click="openPayment({{ $editAppt->id }})"
-                                    class="w-full mt-2 flex items-center justify-center gap-2 bg-green-50 hover:bg-green-100 border border-green-200 text-green-700 py-2.5 rounded-lg text-sm font-semibold transition">
-                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <div class="border-t pt-4 mt-2"
+                             x-data="{ payOpen: false }"
+                             @payment-saved.window="payOpen = false">
+
+                            {{-- Acordeón header --}}
+                            <button type="button"
+                                @click="payOpen = !payOpen; if(payOpen) $wire.openPayment({{ $editAppt->id }})"
+                                class="w-full flex items-center justify-between text-sm font-semibold text-gray-700 mb-2 hover:text-gray-900 transition">
+                                <span class="flex items-center gap-2">
+                                    <svg class="w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                             d="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z"/>
                                     </svg>
-                                    {{ $abonoPayment ? 'Registrar pago final' : 'Registrar abono' }}
-                                </button>
-                            @else
-                                <div class="flex items-center gap-2 text-sm text-green-600 font-semibold mt-2">
+                                    Pagos
+                                    <span class="text-xs font-medium px-2 py-0.5 rounded-full
+                                        {{ $ps === 'paid' ? 'bg-green-100 text-green-700' : ($ps === 'partial' ? 'bg-yellow-100 text-yellow-700' : 'bg-red-100 text-red-600') }}">
+                                        {{ $ps === 'paid' ? 'Pagado' : ($ps === 'partial' ? 'Abonado' : 'Sin pago') }}
+                                    </span>
+                                </span>
+                                @if(!$finalPayment)
+                                    <svg :class="payOpen ? 'rotate-180' : ''"
+                                         class="w-4 h-4 text-gray-400 transition-transform shrink-0"
+                                         fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
+                                    </svg>
+                                @endif
+                            </button>
+
+                            {{-- Resumen de pagos (siempre visible si hay datos) --}}
+                            @if($servicePrice || $abonoPayment || $finalPayment)
+                                <div class="space-y-1 mb-2">
+                                    @if($servicePrice)
+                                        <div class="flex justify-between text-sm">
+                                            <span class="text-gray-500">Total del servicio:</span>
+                                            <span class="font-semibold">${{ number_format($servicePrice, 0, ',', '.') }}</span>
+                                        </div>
+                                    @endif
+                                    @if($abonoPayment)
+                                        <div class="flex justify-between text-sm">
+                                            <span class="text-gray-500">Abono ({{ $abonoPayment->method }}):</span>
+                                            <span class="text-yellow-600 font-semibold">${{ number_format($abonoPayment->amount, 0, ',', '.') }}</span>
+                                        </div>
+                                    @endif
+                                    @if($finalPayment)
+                                        <div class="flex justify-between text-sm">
+                                            <span class="text-gray-500">Pago final ({{ $finalPayment->method }}):</span>
+                                            <span class="text-green-600 font-semibold">${{ number_format($finalPayment->amount, 0, ',', '.') }}</span>
+                                        </div>
+                                    @endif
+                                </div>
+                            @endif
+
+                            @if($finalPayment)
+                                <div class="flex items-center gap-2 text-sm text-green-600 font-semibold">
                                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
                                     </svg>
                                     Cita pagada completa
                                 </div>
+                            @else
+                                {{-- Formulario de pago (acordeón) --}}
+                                <div x-show="payOpen"
+                                     x-transition:enter="transition ease-out duration-150"
+                                     x-transition:enter-start="opacity-0 -translate-y-1"
+                                     x-transition:enter-end="opacity-100 translate-y-0"
+                                     class="bg-gray-50 rounded-xl p-4 space-y-3 mt-1">
+
+                                    {{-- Tipo --}}
+                                    <div>
+                                        <label class="block text-xs font-medium text-gray-600 mb-1.5">Tipo de pago</label>
+                                        <div class="flex gap-2">
+                                            <label class="flex-1 flex items-center justify-center border rounded-lg py-2 cursor-pointer transition text-xs font-semibold
+                                                {{ $paymentType === 'abono' ? 'border-yellow-400 bg-yellow-50 text-yellow-700' : 'border-gray-200 text-gray-500 hover:bg-white' }}">
+                                                <input type="radio" wire:model.live="paymentType" value="abono" class="sr-only">
+                                                Abono
+                                            </label>
+                                            <label class="flex-1 flex items-center justify-center border rounded-lg py-2 cursor-pointer transition text-xs font-semibold
+                                                {{ $paymentType === 'final' ? 'border-green-400 bg-green-50 text-green-700' : 'border-gray-200 text-gray-500 hover:bg-white' }}">
+                                                <input type="radio" wire:model.live="paymentType" value="final" class="sr-only">
+                                                Pago completo
+                                            </label>
+                                        </div>
+                                    </div>
+
+                                    {{-- Monto · Medio · Fecha --}}
+                                    <div class="grid grid-cols-3 gap-3">
+                                        <div>
+                                            <label class="block text-xs font-medium text-gray-600 mb-1.5">Monto <span class="text-red-500">*</span></label>
+                                            <div class="relative">
+                                                <span class="absolute left-2.5 top-2 text-xs text-gray-400">$</span>
+                                                <input wire:model="paymentAmount" type="number" min="0.01" step="100" placeholder="0"
+                                                    class="w-full border border-gray-300 rounded-lg pl-6 pr-2 py-2 text-sm focus:ring-2 focus:ring-green-500 focus:border-transparent">
+                                            </div>
+                                            @error('paymentAmount') <p class="text-red-500 text-xs mt-0.5">{{ $message }}</p> @enderror
+                                        </div>
+                                        <div>
+                                            <label class="block text-xs font-medium text-gray-600 mb-1.5">Medio <span class="text-red-500">*</span></label>
+                                            <select wire:model="paymentMethod"
+                                                class="w-full border border-gray-300 rounded-lg px-2 py-2 text-sm focus:ring-2 focus:ring-green-500 focus:border-transparent bg-white">
+                                                <option value="efectivo">Efectivo</option>
+                                                <option value="transferencia">Transferencia</option>
+                                                <option value="tarjeta">Tarjeta</option>
+                                                <option value="otro">Otro</option>
+                                            </select>
+                                        </div>
+                                        <div>
+                                            <label class="block text-xs font-medium text-gray-600 mb-1.5">Fecha <span class="text-red-500">*</span></label>
+                                            <input wire:model="paymentDate" type="date"
+                                                class="w-full border border-gray-300 rounded-lg px-2 py-2 text-sm focus:ring-2 focus:ring-green-500 focus:border-transparent">
+                                            @error('paymentDate') <p class="text-red-500 text-xs mt-0.5">{{ $message }}</p> @enderror
+                                        </div>
+                                    </div>
+
+                                    {{-- Notas --}}
+                                    <div>
+                                        <label class="block text-xs font-medium text-gray-600 mb-1.5">Notas</label>
+                                        <input wire:model="paymentNotes" type="text" placeholder="Opcional..."
+                                            class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-green-500 focus:border-transparent">
+                                    </div>
+
+                                    {{-- Acciones --}}
+                                    <div class="flex items-center justify-end gap-2 pt-1">
+                                        <button type="button" @click="payOpen = false"
+                                            class="px-4 border border-gray-300 text-gray-600 py-2 rounded-lg text-sm hover:bg-gray-100 transition">
+                                            Cancelar
+                                        </button>
+                                        <button type="button" wire:click="savePayment"
+                                            class="px-6 bg-green-500 hover:bg-green-600 text-white py-2 rounded-lg text-sm font-semibold transition">
+                                            Guardar pago
+                                        </button>
+                                    </div>
+                                </div>
                             @endif
                         </div>
                     @endif
 
-                    <div class="flex gap-3 pt-1">
-                        <button type="submit"
-                            class="flex-1 bg-blue-600 text-white px-4 py-2.5 rounded-lg hover:bg-blue-700 transition text-sm font-medium"
-                            wire:loading.attr="disabled" wire:loading.class="opacity-70">
-                            <span wire:loading.remove>Guardar cambios</span>
-                            <span wire:loading>Guardando...</span>
-                        </button>
+                </form>
+
+                {{-- Footer fijo --}}
+                <div class="flex items-center justify-between gap-3 px-6 py-4 border-t bg-white rounded-b-xl">
+                    {{-- Eliminar cita (izquierda) --}}
+                    <button type="button"
+                        wire:click="askCancel({{ $editId }})"
+                        class="flex items-center gap-1.5 px-3 py-2 border border-red-200 bg-red-50 text-red-600 rounded-lg hover:bg-red-100 hover:border-red-300 transition text-sm font-medium">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
+                        </svg>
+                        Eliminar cita
+                    </button>
+
+                    {{-- Cerrar + Guardar (derecha) --}}
+                    <div class="flex items-center gap-2">
                         <button type="button" wire:click="$set('showEdit', false)"
                             class="px-4 py-2.5 border border-gray-300 rounded-lg hover:bg-gray-50 transition text-sm font-medium text-gray-700">
                             Cerrar
                         </button>
+                        <button type="submit" form="edit-form"
+                            class="px-6 py-2.5 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition text-sm font-semibold"
+                            wire:loading.attr="disabled" wire:loading.class="opacity-70">
+                            <span wire:loading.remove wire:target="saveEdit">Guardar cambios</span>
+                            <span wire:loading wire:target="saveEdit">Guardando...</span>
+                        </button>
                     </div>
-                </form>
+                </div>
             </div>
         </div>
     @endif
@@ -982,6 +1083,18 @@
                 <form wire:submit="saveBlock" class="px-6 py-5 space-y-4">
 
                     <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1.5">Negocio <span class="text-red-500">*</span></label>
+                        <select wire:model="blockClientId"
+                            class="w-full border border-gray-300 rounded-lg px-3 py-2.5 text-sm focus:ring-2 focus:ring-red-500 focus:border-transparent bg-white">
+                            <option value="">Selecciona un negocio...</option>
+                            @foreach($clients as $client)
+                                <option value="{{ $client->id }}">{{ $client->name }}</option>
+                            @endforeach
+                        </select>
+                        @error('blockClientId') <p class="text-red-500 text-xs mt-1">{{ $message }}</p> @enderror
+                    </div>
+
+                    <div>
                         <label class="block text-sm font-medium text-gray-700 mb-1.5">Fecha <span class="text-red-500">*</span></label>
                         <input wire:model="blockDate" type="date"
                             class="w-full border border-gray-300 rounded-lg px-3 py-2.5 text-sm focus:ring-2 focus:ring-red-500 focus:border-transparent">
@@ -1059,96 +1172,6 @@
         </div>
     @endif
 
-    {{-- ── Modal registrar pago ─────────────────────────────── --}}
-    @if($showPayment)
-        <div class="fixed inset-0 bg-black/40 z-50 flex items-center justify-center p-4"
-             wire:click.self="$set('showPayment', false)">
-            <div class="bg-white rounded-2xl shadow-2xl w-full max-w-md"
-                 @keydown.escape.window="$wire.set('showPayment', false)">
-
-                <div class="flex items-center justify-between px-6 py-4 border-b">
-                    <div class="flex items-center gap-3">
-                        <div class="w-9 h-9 bg-green-100 rounded-lg flex items-center justify-center">
-                            <svg class="w-5 h-5 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                    d="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z"/>
-                            </svg>
-                        </div>
-                        <h3 class="font-semibold text-gray-900">Registrar pago</h3>
-                    </div>
-                    <button wire:click="$set('showPayment', false)" class="p-2 text-gray-400 hover:text-gray-600 rounded-lg transition">
-                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
-                        </svg>
-                    </button>
-                </div>
-
-                <form wire:submit="savePayment" class="px-6 py-5 space-y-4">
-
-                    <div>
-                        <label class="block text-sm font-medium text-gray-700 mb-2">Tipo de pago</label>
-                        <div class="flex gap-3">
-                            <label class="flex-1 flex items-center justify-center gap-2 border rounded-lg py-2.5 cursor-pointer transition
-                                {{ $paymentType === 'abono' ? 'border-yellow-400 bg-yellow-50 text-yellow-700' : 'border-gray-200 text-gray-600 hover:bg-gray-50' }}">
-                                <input type="radio" wire:model.live="paymentType" value="abono" class="sr-only">
-                                <span class="text-sm font-semibold">Abono</span>
-                            </label>
-                            <label class="flex-1 flex items-center justify-center gap-2 border rounded-lg py-2.5 cursor-pointer transition
-                                {{ $paymentType === 'final' ? 'border-green-400 bg-green-50 text-green-700' : 'border-gray-200 text-gray-600 hover:bg-gray-50' }}">
-                                <input type="radio" wire:model.live="paymentType" value="final" class="sr-only">
-                                <span class="text-sm font-semibold">Pago completo</span>
-                            </label>
-                        </div>
-                    </div>
-
-                    <div>
-                        <label class="block text-sm font-medium text-gray-700 mb-1.5">Monto <span class="text-red-500">*</span></label>
-                        <div class="relative">
-                            <span class="absolute left-3 top-2.5 text-sm text-gray-400">$</span>
-                            <input wire:model="paymentAmount" type="number" min="0.01" step="100" placeholder="0"
-                                class="w-full border border-gray-300 rounded-lg pl-7 pr-3 py-2.5 text-sm focus:ring-2 focus:ring-green-500 focus:border-transparent">
-                        </div>
-                        @error('paymentAmount') <p class="text-red-500 text-xs mt-1">{{ $message }}</p> @enderror
-                    </div>
-
-                    <div>
-                        <label class="block text-sm font-medium text-gray-700 mb-1.5">Medio de pago <span class="text-red-500">*</span></label>
-                        <select wire:model="paymentMethod"
-                            class="w-full border border-gray-300 rounded-lg px-3 py-2.5 text-sm focus:ring-2 focus:ring-green-500 focus:border-transparent bg-white">
-                            <option value="efectivo">Efectivo</option>
-                            <option value="transferencia">Transferencia</option>
-                            <option value="tarjeta">Tarjeta</option>
-                            <option value="otro">Otro</option>
-                        </select>
-                        @error('paymentMethod') <p class="text-red-500 text-xs mt-1">{{ $message }}</p> @enderror
-                    </div>
-
-                    <div>
-                        <label class="block text-sm font-medium text-gray-700 mb-1.5">Fecha <span class="text-red-500">*</span></label>
-                        <input wire:model="paymentDate" type="date"
-                            class="w-full border border-gray-300 rounded-lg px-3 py-2.5 text-sm focus:ring-2 focus:ring-green-500 focus:border-transparent">
-                        @error('paymentDate') <p class="text-red-500 text-xs mt-1">{{ $message }}</p> @enderror
-                    </div>
-
-                    <div>
-                        <label class="block text-sm font-medium text-gray-700 mb-1.5">Notas (opcional)</label>
-                        <input wire:model="paymentNotes" type="text" placeholder="Ej: Transferencia Nequi..."
-                            class="w-full border border-gray-300 rounded-lg px-3 py-2.5 text-sm focus:ring-2 focus:ring-green-500 focus:border-transparent">
-                    </div>
-
-                    <div class="flex gap-3 pt-2">
-                        <button type="submit"
-                            class="flex-1 bg-green-500 hover:bg-green-600 text-white py-2.5 rounded-lg text-sm font-semibold transition">
-                            Guardar pago
-                        </button>
-                        <button type="button" wire:click="$set('showPayment', false)"
-                            class="flex-1 border border-gray-300 text-gray-700 py-2.5 rounded-lg text-sm font-medium hover:bg-gray-50 transition">
-                            Cancelar
-                        </button>
-                    </div>
-                </form>
-            </div>
-        </div>
-    @endif
+    {{-- modal de pago eliminado — el formulario está integrado como acordeón en el modal de edición --}}
 
 </div>

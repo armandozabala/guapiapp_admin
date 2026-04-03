@@ -24,6 +24,7 @@ class CalendarView extends Component
 
     // Block modal
     public bool $showBlock = false;
+    public ?int $blockClientId = null;
     public string $blockDate = '';
     public string $blockStartTime = '08:00';
     public string $blockEndTime = '18:00';
@@ -250,10 +251,11 @@ class CalendarView extends Component
 
     public function openBlock(): void
     {
-        $this->reset(['blockDate', 'blockStartTime', 'blockEndTime', 'blockAllDay', 'blockReason']);
+        $this->reset(['blockClientId', 'blockDate', 'blockStartTime', 'blockEndTime', 'blockAllDay', 'blockReason']);
         $this->blockDate      = $this->currentDate;
         $this->blockStartTime = '08:00';
         $this->blockEndTime   = '18:00';
+        $this->blockClientId  = $this->filterClientId;
         $this->showBlock = true;
     }
 
@@ -262,11 +264,13 @@ class CalendarView extends Component
         $this->authorize('manage-clients');
 
         $this->validate([
-            'blockDate'   => 'required|date',
-            'blockReason' => 'required|string|max:255',
+            'blockClientId' => 'required|exists:clients,id',
+            'blockDate'     => 'required|date',
+            'blockReason'   => 'required|string|max:255',
         ], [
-            'blockDate.required'   => 'La fecha es requerida.',
-            'blockReason.required' => 'El motivo es requerido.',
+            'blockClientId.required' => 'Selecciona un negocio.',
+            'blockDate.required'     => 'La fecha es requerida.',
+            'blockReason.required'   => 'El motivo es requerido.',
         ]);
 
         if (!$this->blockAllDay) {
@@ -286,6 +290,7 @@ class CalendarView extends Component
         }
 
         AgendaBlock::create([
+            'client_id' => $this->blockClientId,
             'starts_at' => $starts,
             'ends_at'   => $ends,
             'all_day'   => $this->blockAllDay,
@@ -324,7 +329,7 @@ class CalendarView extends Component
         $this->paymentType   = $hasAbono ? 'final' : 'abono';
         $this->paymentAmount = $appt->service?->price ? (string) $appt->service->price : '';
 
-        $this->showPayment = true;
+        // showPayment ya no se usa (el formulario está integrado en el modal de edición)
     }
 
     public function savePayment(): void
@@ -352,7 +357,7 @@ class CalendarView extends Component
             'notes'          => $this->paymentNotes ?: null,
         ]);
 
-        $this->showPayment = false;
+        $this->dispatch('payment-saved');
     }
 
     public function render()
@@ -404,7 +409,13 @@ class CalendarView extends Component
             ? Contact::where('client_id', $this->createClientId)->orderBy('name')->get()
             : collect();
 
-        $blocks = AgendaBlock::overlapping($start, $end)->get();
+        $blocksQuery = AgendaBlock::overlapping($start, $end);
+        if ($this->filterClientId) {
+            $blocksQuery->where('client_id', $this->filterClientId);
+        } elseif ($clientIds) {
+            $blocksQuery->whereIn('client_id', $clientIds);
+        }
+        $blocks = $blocksQuery->get();
 
         $blocksByDay = [];
         foreach ($blocks as $block) {
