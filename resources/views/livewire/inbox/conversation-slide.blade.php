@@ -1,21 +1,39 @@
 <div class="flex flex-col h-full">
 
-    {{-- Header --}}
-    <div class="flex items-center justify-between px-4 py-3 border-b bg-white shrink-0">
-        <div>
-            <div class="font-semibold text-sm">
-                {{ $conversation->contact->name ?? $conversation->contact->phone }}
-            </div>
+    {{-- ── Header ─────────────────────────────────────────── --}}
+    <div class="flex items-center gap-3 px-4 py-3 border-b bg-white shrink-0 shadow-sm">
+
+        {{-- Back (mobile) --}}
+        <button class="md:hidden text-gray-500 hover:text-gray-700 mr-1"
+            x-on:click="$dispatch('close-conversation')">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/>
+            </svg>
+        </button>
+
+        {{-- Avatar --}}
+        @php $name = $conversation->contact->name ?? $conversation->contact->phone; @endphp
+        <div class="w-9 h-9 rounded-full bg-green-500 flex items-center justify-center text-white font-semibold text-sm shrink-0">
+            {{ strtoupper(mb_substr($name, 0, 1)) }}
+        </div>
+
+        {{-- Info --}}
+        <div class="flex-1 min-w-0">
+            <div class="font-semibold text-sm text-gray-900 truncate">{{ $name }}</div>
             <div class="text-xs text-gray-500">{{ $conversation->client->name }}</div>
         </div>
+
+        {{-- Actions --}}
         <div class="flex items-center gap-2">
             <button wire:click="resolveConversation"
-                class="text-xs px-3 py-1 border rounded hover:bg-gray-50 text-gray-600">
-                ✓ Resolver
+                class="flex items-center gap-1.5 text-xs px-3 py-1.5 border border-gray-300 rounded-lg hover:bg-gray-50 text-gray-600 transition font-medium">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
+                </svg>
+                Resolver
             </button>
-            <button
-                x-on:click="$dispatch('close-conversation')"
-                class="text-gray-400 hover:text-gray-600 p-1 rounded">
+            <button x-on:click="$dispatch('close-conversation')"
+                class="p-1.5 text-gray-400 hover:text-gray-600 hover:bg-gray-100 rounded-lg transition">
                 <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
                 </svg>
@@ -23,50 +41,78 @@
         </div>
     </div>
 
-    {{-- Historial de mensajes --}}
-    <div class="flex-1 overflow-y-auto px-4 py-4 space-y-3 bg-gray-50"
+    {{-- ── Historial mensajes ──────────────────────────────── --}}
+    <div class="flex-1 overflow-y-auto px-4 py-4 space-y-1"
+         style="background-color: #f0f2f5;"
          x-data
          x-init="$el.scrollTop = $el.scrollHeight"
          x-on:message-sent.window="$nextTick(() => { $el.scrollTop = $el.scrollHeight })">
 
-        @foreach($conversation->messages as $message)
-            <div class="flex {{ $message->isOutbound() ? 'justify-end' : 'justify-start' }}">
-                <div class="max-w-xs lg:max-w-sm px-3 py-2 rounded-lg text-sm
-                    {{ $message->isOutbound()
-                        ? 'bg-green-500 text-white rounded-br-none'
-                        : 'bg-white border rounded-bl-none shadow-sm' }}">
-                    <p class="break-words">{{ $message->body }}</p>
-                    <p class="text-xs mt-1 {{ $message->isOutbound() ? 'text-green-100' : 'text-gray-400' }} text-right">
-                        {{ $message->created_at->format('H:i') }}
-                    </p>
-                </div>
+        @php
+            $grouped = $conversation->messages->groupBy(fn($m) => $m->created_at->format('Y-m-d'));
+        @endphp
+
+        @foreach($grouped as $date => $messages)
+            {{-- Date separator --}}
+            <div class="flex items-center justify-center py-3">
+                <span class="bg-white/80 text-gray-500 text-xs px-3 py-1 rounded-full shadow-sm">
+                    @php
+                        $d = \Carbon\Carbon::parse($date);
+                        echo $d->isToday() ? 'Hoy'
+                           : ($d->isYesterday() ? 'Ayer'
+                           : $d->isoFormat('D [de] MMMM YYYY'));
+                    @endphp
+                </span>
             </div>
+
+            @foreach($messages as $message)
+                @php $out = $message->isOutbound(); @endphp
+                <div class="flex {{ $out ? 'justify-end' : 'justify-start' }} mb-1">
+                    <div class="max-w-[70%] px-3 py-2 rounded-2xl text-sm shadow-sm
+                        {{ $out
+                            ? 'bg-[#dcf8c6] text-gray-900 rounded-br-sm'
+                            : 'bg-white text-gray-900 rounded-bl-sm' }}">
+                        <p class="break-words leading-relaxed">{{ $message->body }}</p>
+                        <div class="flex items-center justify-end gap-1 mt-0.5">
+                            <span class="text-xs text-gray-400">{{ $message->created_at->format('H:i') }}</span>
+                            @if($out)
+                                <svg class="w-3.5 h-3.5 text-blue-400" fill="currentColor" viewBox="0 0 24 24">
+                                    <path d="M18 7l-1.41-1.41-6.34 6.34 1.41 1.41L18 7zm4.24-1.41L11.66 16.17 7.48 12l-1.41 1.41L11.66 19l12-12-1.42-1.41zM.41 13.41L6 19l1.41-1.41L1.83 12 .41 13.41z"/>
+                                </svg>
+                            @endif
+                        </div>
+                    </div>
+                </div>
+            @endforeach
         @endforeach
 
     </div>
 
-    {{-- Botón agendar cita --}}
-    <div class="px-4 pt-2 border-t bg-white">
+    {{-- ── Agendar cita ────────────────────────────────────── --}}
+    <div class="px-4 pt-2 bg-white border-t">
         <livewire:inbox.appointment-modal
             :conversation-id="$conversation->id"
             :key="'appt-'.$conversation->id"
         />
     </div>
 
-    {{-- Input para responder --}}
-    <div class="border-t bg-white px-4 py-3 shrink-0">
-        <form wire:submit="sendMessage" class="flex gap-2">
+    {{-- ── Input mensaje ───────────────────────────────────── --}}
+    <div class="bg-white px-4 py-3 shrink-0" style="border-top: 1px solid #e9edef;">
+        @error('messageText')
+            <p class="text-xs text-red-500 mb-2 px-1">{{ $message }}</p>
+        @enderror
+        <form wire:submit="sendMessage" class="flex items-center gap-2">
             <input
                 wire:model="messageText"
                 type="text"
                 placeholder="Escribe un mensaje..."
                 autocomplete="off"
-                class="flex-1 border rounded-full px-4 py-2 text-sm focus:ring-2 focus:ring-green-500 focus:border-transparent"
+                class="flex-1 bg-gray-100 border-0 rounded-full px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-green-500"
             />
             <button type="submit"
-                class="bg-green-500 text-white rounded-full p-2 hover:bg-green-600 disabled:opacity-50"
+                class="w-10 h-10 bg-green-500 text-white rounded-full flex items-center justify-center hover:bg-green-600 disabled:opacity-50 transition shrink-0"
                 wire:loading.attr="disabled">
-                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <svg class="w-5 h-5 rotate-45" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                         d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"/>
                 </svg>
