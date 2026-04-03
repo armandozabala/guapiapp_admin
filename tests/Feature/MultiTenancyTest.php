@@ -31,4 +31,10 @@ class MultiTenancyTest extends TestCase
         $client = Client::factory()->create(['tenant_id' => $tenant->id]);
         $this->assertEquals($tenant->id, $client->fresh()->tenant_id);
     }
+
+    public function test_superadmin_role_exists(): void
+    {
+        $user = User::factory()->create(['role' => 'superadmin', 'tenant_id' => null]);
+        $this->assertEquals('superadmin', $user->fresh()->role);
+    }
 }
