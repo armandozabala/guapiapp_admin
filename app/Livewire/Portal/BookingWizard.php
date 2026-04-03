@@ -1,0 +1,229 @@
+<?php
+
+namespace App\Livewire\Portal;
+
+use App\Mail\BookingConfirmedMail;
+use App\Models\AgendaBlock;
+use App\Models\Appointment;
+use App\Models\Client;
+use App\Models\ClientSchedule;
+use App\Models\Contact;
+use App\Models\Service;
+use Carbon\Carbon;
+use Illuminate\Support\Facades\Mail;
+use Livewire\Component;
+
+class BookingWizard extends Component
+{
+    public Client $client;
+
+    // Step management
+    public int $step = 1;
+
+    // Step 1 — Service selection
+    public ?int $selectedServiceId = null;
+
+    // Step 2 — Date/time selection
+    public string $weekStart;
+    public ?string $selectedDate = null;
+    public ?string $selectedTime = null;
+
+    // Step 3 — Customer data
+    public string $customerName  = '';
+    public string $customerPhone = '';
+    public string $customerEmail = '';
+
+    // Success
+    public bool $booked = false;
+
+    public function mount(Client $client): void
+    {
+        $this->client    = $client;
+        $this->weekStart = now()->startOfWeek()->format('Y-m-d');
+    }
+
+    // ── Step navigation ──────────────────────────────────────
+
+    public function selectService(int $serviceId): void
+    {
+        $this->selectedServiceId = $serviceId;
+        $this->selectedDate      = null;
+        $this->selectedTime      = null;
+        $this->step              = 2;
+    }
+
+    public function selectSlot(string $date, string $time): void
+    {
+        $this->selectedDate = $date;
+        $this->selectedTime = $time;
+        $this->step         = 3;
+    }
+
+    public function previousWeek(): void
+    {
+        $this->weekStart = Carbon::parse($this->weekStart)->subWeek()->format('Y-m-d');
+    }
+
+    public function nextWeek(): void
+    {
+        $this->weekStart = Carbon::parse($this->weekStart)->addWeek()->format('Y-m-d');
+    }
+
+    public function backToStep(int $step): void
+    {
+        $this->step = $step;
+    }
+
+    // ── Slot calculation ─────────────────────────────────────
+
+    public function availableSlotsForWeek(): array
+    {
+        if (!$this->selectedServiceId) return [];
+
+        $service  = Service::find($this->selectedServiceId);
+        $duration = $service->duration_minutes;
+        $result   = [];
+
+        $weekStart = Carbon::parse($this->weekStart);
+
+        for ($d = 0; $d < 7; $d++) {
+            $day       = $weekStart->copy()->addDays($d);
+            $dayKey    = $day->format('Y-m-d');
+            $dayOfWeek = (int) $day->format('w'); // 0=Sunday
+
+            $schedule = ClientSchedule::where('client_id', $this->client->id)
+                ->where('day_of_week', $dayOfWeek)
+                ->where('active', true)
+                ->first();
+
+            if (!$schedule) {
+                $result[$dayKey] = [];
+                continue;
+            }
+
+            $slots = $this->computeSlots($day, $schedule->opens_at, $schedule->closes_at, $duration);
+            $result[$dayKey] = $slots;
+        }
+
+        return $result;
+    }
+
+    private function computeSlots(Carbon $day, string $opensAt, string $closesAt, int $durationMinutes): array
+    {
+        [$oh, $om] = explode(':', $opensAt);
+        [$ch, $cm] = explode(':', $closesAt);
+
+        $current = $day->copy()->setTime((int)$oh, (int)$om);
+        $closes  = $day->copy()->setTime((int)$ch, (int)$cm);
+
+        $appointments = Appointment::where('client_id', $this->client->id)
+            ->whereDate('scheduled_at', $day)
+            ->whereIn('status', ['confirmed', 'pending'])
+            ->get(['scheduled_at', 'ends_at']);
+
+        $blocks = AgendaBlock::where('client_id', $this->client->id)
+            ->where(function ($q) use ($day) {
+                $q->where('all_day', true)
+                  ->orWhere(function ($q2) use ($day) {
+                      $q2->whereDate('starts_at', '<=', $day)
+                         ->whereDate('ends_at',   '>=', $day);
+                  });
+            })
+            ->active()
+            ->get(['starts_at', 'ends_at', 'all_day']);
+
+        $slots = [];
+
+        while ($current->copy()->addMinutes($durationMinutes)->lte($closes)) {
+            $slotStart = $current->copy();
+            $slotEnd   = $current->copy()->addMinutes($durationMinutes);
+
+            $occupied = false;
+
+            foreach ($appointments as $appt) {
+                if ($slotStart->lt($appt->ends_at) && $slotEnd->gt($appt->scheduled_at)) {
+                    $occupied = true;
+                    break;
+                }
+            }
+
+            if (!$occupied) {
+                foreach ($blocks as $block) {
+                    if ($block->all_day) { $occupied = true; break; }
+                    if ($slotStart->lt($block->ends_at) && $slotEnd->gt($block->starts_at)) {
+                        $occupied = true;
+                        break;
+                    }
+                }
+            }
+
+            $slots[] = [
+                'time'      => $slotStart->format('H:i'),
+                'available' => !$occupied && $slotStart->isFuture(),
+            ];
+
+            $current->addMinutes($durationMinutes);
+        }
+
+        return $slots;
+    }
+
+    // ── Booking submission ───────────────────────────────────
+
+    public function confirm(): void
+    {
+        $this->validate([
+            'customerName'      => 'required|string|max:120',
+            'customerPhone'     => 'required|string|max:30',
+            'customerEmail'     => 'required|email|max:120',
+            'selectedDate'      => 'required|date',
+            'selectedTime'      => 'required',
+            'selectedServiceId' => 'required|exists:services,id',
+        ]);
+
+        $service     = Service::findOrFail($this->selectedServiceId);
+        $scheduledAt = Carbon::parse("{$this->selectedDate} {$this->selectedTime}");
+        $endsAt      = $scheduledAt->copy()->addMinutes($service->duration_minutes);
+
+        $contact = Contact::firstOrCreate(
+            ['client_id' => $this->client->id, 'phone' => $this->customerPhone],
+            ['name' => $this->customerName, 'email' => $this->customerEmail]
+        );
+
+        $appointment = Appointment::create([
+            'client_id'    => $this->client->id,
+            'contact_id'   => $contact->id,
+            'service_id'   => $service->id,
+            'title'        => $service->name,
+            'scheduled_at' => $scheduledAt,
+            'ends_at'      => $endsAt,
+            'status'       => 'confirmed',
+        ]);
+
+        if ($this->client->booking_email) {
+            Mail::to($this->client->booking_email)
+                ->send(new BookingConfirmedMail($appointment->load(['service', 'contact', 'client'])));
+        }
+
+        $this->booked = true;
+    }
+
+    public function render()
+    {
+        $services        = $this->client->activeServices;
+        $selectedService = $this->selectedServiceId
+            ? Service::find($this->selectedServiceId)
+            : null;
+        $weekSlots = $this->step === 2 ? $this->availableSlotsForWeek() : [];
+        $weekDays  = collect(range(0, 6))->map(
+            fn($d) => Carbon::parse($this->weekStart)->addDays($d)
+        );
+
+        return view('livewire.portal.booking-wizard', [
+            'services'        => $services,
+            'selectedService' => $selectedService,
+            'weekSlots'       => $weekSlots,
+            'weekDays'        => $weekDays,
+        ]);
+    }
+}
