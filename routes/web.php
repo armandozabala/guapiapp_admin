@@ -24,25 +24,29 @@ Route::get('/', fn () => auth()->check()
 );
 
 Route::view('dashboard', 'dashboard')
-    ->middleware(['auth', 'verified'])
+    ->middleware(['auth', 'verified', 'tenant'])
     ->name('dashboard');
 
 Route::view('profile', 'profile')
-    ->middleware(['auth'])
+    ->middleware(['auth', 'tenant'])
     ->name('profile');
 
-Route::middleware(['auth'])->group(function () {
+Route::middleware(['auth', 'tenant'])->group(function () {
     Route::get('/bandeja', InboxPanel::class)->name('inbox');
     Route::get('/agenda', CalendarView::class)->name('calendar');
 });
 
-Route::middleware(['auth', \App\Http\Middleware\AdminOnly::class])->group(function () {
+Route::middleware(['auth', 'tenant', 'admin-only'])->group(function () {
     Route::view('/configuracion', 'settings')->name('settings');
     Route::get('/negocios', ClientList::class)->name('clients.index');
     Route::get('/negocios/{client}/servicios', function (App\Models\Client $client) {
         return view('clients.show', ['client' => $client]);
     })->name('clients.services');
     Route::get('/usuarios', UserList::class)->name('users.index');
+});
+
+Route::middleware(['auth', 'superadmin'])->prefix('superadmin')->name('superadmin.')->group(function () {
+    Route::get('/tenants', \App\Livewire\SuperAdmin\TenantList::class)->name('tenants');
 });
 
 require __DIR__.'/auth.php';

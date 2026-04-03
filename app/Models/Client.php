@@ -2,30 +2,40 @@
 
 namespace App\Models;
 
+use App\Models\Scopes\TenantScope;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Str;
 
 class Client extends Model
 {
     use HasFactory;
+
     protected $fillable = [
         'name', 'phone_number_id', 'wa_access_token',
-        'google_calendar_id', 'portal_token', 'active',
+        'google_calendar_id', 'portal_token', 'active', 'tenant_id',
     ];
 
     protected $casts = [
-        'active' => 'boolean',
+        'active'       => 'boolean',
         'portal_token' => 'string',
     ];
 
     protected static function booted(): void
     {
+        static::addGlobalScope(new TenantScope());
+
         static::creating(function (Client $client) {
             $client->portal_token ??= (string) Str::uuid();
         });
+    }
+
+    public function tenant(): BelongsTo
+    {
+        return $this->belongsTo(Tenant::class);
     }
 
     public function services(): HasMany

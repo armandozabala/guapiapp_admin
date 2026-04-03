@@ -1,8 +1,10 @@
 <?php
 
+use App\Models\Tenant;
 use App\Models\User;
 use Illuminate\Auth\Events\Registered;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\Rules;
 use Livewire\Attributes\Layout;
@@ -10,25 +12,35 @@ use Livewire\Volt\Component;
 
 new #[Layout('layouts.guest')] class extends Component
 {
+    public string $organizationName = '';
     public string $name = '';
     public string $email = '';
     public string $password = '';
     public string $password_confirmation = '';
 
-    /**
-     * Handle an incoming registration request.
-     */
     public function register(): void
     {
-        $validated = $this->validate([
-            'name' => ['required', 'string', 'max:255'],
-            'email' => ['required', 'string', 'lowercase', 'email', 'max:255', 'unique:'.User::class],
-            'password' => ['required', 'string', 'confirmed', Rules\Password::defaults()],
+        $this->validate([
+            'organizationName' => ['required', 'string', 'max:255'],
+            'name'             => ['required', 'string', 'max:255'],
+            'email'            => ['required', 'string', 'lowercase', 'email', 'max:255', 'unique:' . User::class],
+            'password'         => ['required', 'string', 'confirmed', Rules\Password::defaults()],
         ]);
 
-        $validated['password'] = Hash::make($validated['password']);
+        $user = DB::transaction(function () {
+            $tenant = Tenant::create(['name' => $this->organizationName]);
 
-        event(new Registered($user = User::create($validated)));
+            return User::create([
+                'name'      => $this->name,
+                'email'     => $this->email,
+                'password'  => Hash::make($this->password),
+                'role'      => 'admin',
+                'tenant_id' => $tenant->id,
+                'active'    => true,
+            ]);
+        });
+
+        event(new Registered($user));
 
         Auth::login($user);
 
@@ -37,52 +49,93 @@ new #[Layout('layouts.guest')] class extends Component
 }; ?>
 
 <div>
-    <form wire:submit="register">
-        <!-- Name -->
+    <div class="mb-8">
+        <h2 class="text-2xl font-bold text-gray-900">Crear cuenta</h2>
+        <p class="text-sm text-gray-500 mt-1">Registra tu organización y comienza a usar el sistema</p>
+    </div>
+
+    <form wire:submit="register" class="space-y-5">
+
+        {{-- Nombre organización --}}
         <div>
-            <x-input-label for="name" :value="__('Name')" />
-            <x-text-input wire:model="name" id="name" class="block mt-1 w-full" type="text" name="name" required autofocus autocomplete="name" />
-            <x-input-error :messages="$errors->get('name')" class="mt-2" />
+            <label for="organizationName" class="block text-sm font-medium text-gray-700 mb-1.5">
+                Nombre de la organización
+            </label>
+            <input wire:model="organizationName" id="organizationName" type="text"
+                required autofocus autocomplete="organization"
+                placeholder="Ej: Salón Belleza Total"
+                class="w-full px-3 py-2.5 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent">
+            @error('organizationName')
+                <p class="mt-1.5 text-xs text-red-600">{{ $message }}</p>
+            @enderror
         </div>
 
-        <!-- Email Address -->
-        <div class="mt-4">
-            <x-input-label for="email" :value="__('Email')" />
-            <x-text-input wire:model="email" id="email" class="block mt-1 w-full" type="email" name="email" required autocomplete="username" />
-            <x-input-error :messages="$errors->get('email')" class="mt-2" />
+        {{-- Tu nombre --}}
+        <div>
+            <label for="name" class="block text-sm font-medium text-gray-700 mb-1.5">Tu nombre</label>
+            <input wire:model="name" id="name" type="text"
+                required autocomplete="name"
+                placeholder="Nombre completo"
+                class="w-full px-3 py-2.5 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent">
+            @error('name')
+                <p class="mt-1.5 text-xs text-red-600">{{ $message }}</p>
+            @enderror
         </div>
 
-        <!-- Password -->
-        <div class="mt-4">
-            <x-input-label for="password" :value="__('Password')" />
-
-            <x-text-input wire:model="password" id="password" class="block mt-1 w-full"
-                            type="password"
-                            name="password"
-                            required autocomplete="new-password" />
-
-            <x-input-error :messages="$errors->get('password')" class="mt-2" />
+        {{-- Email --}}
+        <div>
+            <label for="email" class="block text-sm font-medium text-gray-700 mb-1.5">
+                Correo electrónico
+            </label>
+            <input wire:model="email" id="email" type="email"
+                required autocomplete="username"
+                placeholder="tu@email.com"
+                class="w-full px-3 py-2.5 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent">
+            @error('email')
+                <p class="mt-1.5 text-xs text-red-600">{{ $message }}</p>
+            @enderror
         </div>
 
-        <!-- Confirm Password -->
-        <div class="mt-4">
-            <x-input-label for="password_confirmation" :value="__('Confirm Password')" />
-
-            <x-text-input wire:model="password_confirmation" id="password_confirmation" class="block mt-1 w-full"
-                            type="password"
-                            name="password_confirmation" required autocomplete="new-password" />
-
-            <x-input-error :messages="$errors->get('password_confirmation')" class="mt-2" />
+        {{-- Contraseña --}}
+        <div>
+            <label for="password" class="block text-sm font-medium text-gray-700 mb-1.5">Contraseña</label>
+            <input wire:model="password" id="password" type="password"
+                required autocomplete="new-password"
+                placeholder="Mínimo 8 caracteres"
+                class="w-full px-3 py-2.5 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent">
+            @error('password')
+                <p class="mt-1.5 text-xs text-red-600">{{ $message }}</p>
+            @enderror
         </div>
 
-        <div class="flex items-center justify-end mt-4">
-            <a class="underline text-sm text-gray-600 hover:text-gray-900 rounded-md focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500" href="{{ route('login') }}" wire:navigate>
-                {{ __('Already registered?') }}
-            </a>
-
-            <x-primary-button class="ms-4">
-                {{ __('Register') }}
-            </x-primary-button>
+        {{-- Confirmar contraseña --}}
+        <div>
+            <label for="password_confirmation" class="block text-sm font-medium text-gray-700 mb-1.5">
+                Confirmar contraseña
+            </label>
+            <input wire:model="password_confirmation" id="password_confirmation" type="password"
+                required autocomplete="new-password"
+                placeholder="Repite tu contraseña"
+                class="w-full px-3 py-2.5 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent">
         </div>
+
+        <button type="submit"
+            class="w-full flex items-center justify-center gap-2 bg-green-500 hover:bg-green-600 text-white font-semibold py-2.5 px-4 rounded-lg transition focus:outline-none focus:ring-2 focus:ring-green-500 focus:ring-offset-2 disabled:opacity-60"
+            wire:loading.attr="disabled">
+            <span wire:loading.remove wire:target="register">Crear cuenta</span>
+            <span wire:loading wire:target="register" class="flex items-center gap-2">
+                <svg class="animate-spin w-4 h-4" fill="none" viewBox="0 0 24 24">
+                    <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/>
+                    <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"/>
+                </svg>
+                Creando cuenta...
+            </span>
+        </button>
+
+        <p class="text-center text-sm text-gray-500">
+            ¿Ya tienes una cuenta?
+            <a href="{{ route('login') }}" wire:navigate class="text-green-600 hover:text-green-700 font-medium">Ingresar</a>
+        </p>
+
     </form>
 </div>

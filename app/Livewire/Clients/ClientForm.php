@@ -76,7 +76,10 @@ class ClientForm extends Component
             Client::findOrFail($this->clientId)->update($data);
             $message = 'Negocio actualizado correctamente';
         } else {
-            Client::create($data);
+            Client::create([
+                ...$data,
+                'tenant_id' => auth()->user()->tenant_id,
+            ]);
             $message = 'Negocio creado correctamente';
         }
 

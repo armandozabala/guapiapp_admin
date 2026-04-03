@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Livewire\Calendar\CalendarView;
 use App\Models\AgendaBlock;
+use App\Models\Tenant;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
@@ -15,7 +16,8 @@ class AgendaBlockTest extends TestCase
 
     public function test_admin_can_create_block(): void
     {
-        $admin = User::factory()->create(['role' => 'admin']);
+        $tenant = Tenant::factory()->create();
+        $admin = User::factory()->create(['role' => 'admin', 'tenant_id' => $tenant->id]);
 
         Livewire::actingAs($admin)
             ->test(CalendarView::class)
@@ -48,7 +50,8 @@ class AgendaBlockTest extends TestCase
 
     public function test_admin_can_create_all_day_block(): void
     {
-        $admin = User::factory()->create(['role' => 'admin']);
+        $tenant = Tenant::factory()->create();
+        $admin = User::factory()->create(['role' => 'admin', 'tenant_id' => $tenant->id]);
 
         Livewire::actingAs($admin)
             ->test(CalendarView::class)

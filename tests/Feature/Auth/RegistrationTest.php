@@ -22,6 +22,7 @@ class RegistrationTest extends TestCase
     public function test_new_users_can_register(): void
     {
         $component = Volt::test('pages.auth.register')
+            ->set('organizationName', 'Test Organization')
             ->set('name', 'Test User')
             ->set('email', 'test@example.com')
             ->set('password', 'password')

@@ -15,6 +15,11 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->validateCsrfTokens(except: [
             'webhook/whatsapp/*',
         ]);
+        $middleware->alias([
+            'tenant'     => \App\Http\Middleware\TenantMiddleware::class,
+            'superadmin' => \App\Http\Middleware\SuperAdminOnly::class,
+            'admin-only' => \App\Http\Middleware\AdminOnly::class,
+        ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         //
