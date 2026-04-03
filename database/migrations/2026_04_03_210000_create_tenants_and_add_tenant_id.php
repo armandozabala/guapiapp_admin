@@ -29,13 +29,10 @@ return new class extends Migration
         $tenantName = env('DEFAULT_TENANT_NAME', 'Default');
         $slug = \Illuminate\Support\Str::slug($tenantName) ?: 'default';
 
-        DB::table('tenants')->insert([
-            'name'       => $tenantName,
-            'slug'       => $slug,
-            'active'     => true,
-            'created_at' => now(),
-            'updated_at' => now(),
-        ]);
+        DB::table('tenants')->updateOrInsert(
+            ['slug' => $slug],
+            ['name' => $tenantName, 'active' => true, 'created_at' => now(), 'updated_at' => now()]
+        );
 
         $tenantId = DB::table('tenants')->where('slug', $slug)->value('id');
 
