@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Client;
+use App\Models\Tenant;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
@@ -15,7 +16,8 @@ class ClientManagementTest extends TestCase
 
     public function test_admin_can_see_clients_page(): void
     {
-        $admin = User::factory()->create(['role' => 'admin']);
+        $tenant = Tenant::factory()->create();
+        $admin = User::factory()->create(['role' => 'admin', 'tenant_id' => $tenant->id]);
         $this->actingAs($admin)
             ->get('/negocios')
             ->assertOk();
@@ -53,8 +55,9 @@ class ClientManagementTest extends TestCase
 
     public function test_admin_can_delete_client(): void
     {
-        $admin = User::factory()->create(['role' => 'admin']);
-        $client = Client::factory()->create();
+        $tenant = Tenant::factory()->create();
+        $admin = User::factory()->create(['role' => 'admin', 'tenant_id' => $tenant->id]);
+        $client = Client::factory()->create(['tenant_id' => $tenant->id]);
 
         Livewire::actingAs($admin)
             ->test(ClientList::class)
