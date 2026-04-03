@@ -6,15 +6,19 @@ use App\Actions\SyncGoogleCalendar;
 use App\Models\AgendaBlock;
 use App\Models\Appointment;
 use App\Models\Client;
+use App\Models\Contact;
+use App\Models\Service;
 use Carbon\Carbon;
+use Livewire\Attributes\Computed;
 use Livewire\Component;
 
 class CalendarView extends Component
 {
-    public string $view = 'day';
+    public string $view = 'week';
     public string $currentDate;
     public ?int $filterClientId = null;
-
+    public bool $showConfirm = false;
+    public ?int $confirmId = null;
     public bool $showShare = false;
 
     // Block modal
@@ -27,6 +31,27 @@ class CalendarView extends Component
     public ?int $confirmBlockId = null;
     public bool $showConfirmBlock = false;
 
+    // Edit modal
+    public bool $showEdit = false;
+    public ?int $editId = null;
+    public string $editDate = '';
+    public string $editTime = '';
+    public string $editNotes = '';
+    public ?int $editServiceId = null;
+    public ?int $editClientId = null;
+
+    // Create modal
+    public bool $showCreate = false;
+    public string $createDate = '';
+    public string $createTime = '';
+    public string $createNotes = '';
+    public ?int $createClientId = null;
+    public ?int $createContactId = null;
+    public ?int $createServiceId = null;
+    public string $createContactPhone = '';
+    public string $createContactType = 'existing'; // existing | new
+    public string $createEndsAt = '';
+
     public function mount(): void
     {
         $this->currentDate = now()->format('Y-m-d');
@@ -35,14 +60,22 @@ class CalendarView extends Component
     public function previous(): void
     {
         $this->currentDate = Carbon::parse($this->currentDate)
-            ->sub($this->view === 'day' ? '1 day' : '1 week')
+            ->sub(match($this->view) {
+                'day'   => '1 day',
+                'week'  => '1 week',
+                'month' => '1 month',
+            })
             ->format('Y-m-d');
     }
 
     public function next(): void
     {
         $this->currentDate = Carbon::parse($this->currentDate)
-            ->add($this->view === 'day' ? '1 day' : '1 week')
+            ->add(match($this->view) {
+                'day'   => '1 day',
+                'week'  => '1 week',
+                'month' => '1 month',
+            })
             ->format('Y-m-d');
     }
 
@@ -58,12 +91,151 @@ class CalendarView extends Component
         $appointment->update(['status' => 'confirmed']);
     }
 
-    public function cancel(int $id): void
+    public function openCreate(?string $date = null, ?string $time = null): void
     {
-        $appointment = Appointment::findOrFail($id);
+        $this->reset(['createClientId', 'createContactId', 'createServiceId', 'createNotes', 'createContactPhone', 'createEndsAt']);
+        $this->createContactType = 'existing';
+        $this->createDate = $date ?? $this->currentDate;
+        $this->createTime = $time ?? '09:00';
+        $this->showCreate = true;
+    }
+
+    public function updatedCreateClientId(): void
+    {
+        $this->createContactId = null;
+        $this->createServiceId = null;
+        $this->createEndsAt = '';
+    }
+
+    public function updatedCreateServiceId(): void
+    {
+        $this->recalculateCreateEnd();
+    }
+
+    public function updatedCreateTime(): void
+    {
+        $this->recalculateCreateEnd();
+    }
+
+    public function updatedCreateDate(): void
+    {
+        $this->recalculateCreateEnd();
+    }
+
+    private function recalculateCreateEnd(): void
+    {
+        if ($this->createDate && $this->createTime && $this->createServiceId) {
+            $service = Service::find($this->createServiceId);
+            if ($service) {
+                $start = Carbon::parse("{$this->createDate} {$this->createTime}");
+                $this->createEndsAt = $start->addMinutes($service->duration_minutes)->format('H:i');
+            }
+        }
+    }
+
+    public function saveCreate(): void
+    {
+        $this->validate([
+            'createDate'      => 'required|date',
+            'createTime'      => 'required',
+            'createClientId'  => 'required|exists:clients,id',
+            'createServiceId' => 'required|exists:services,id',
+            'createContactPhone' => $this->createContactType === 'new' ? 'required|string' : 'nullable',
+            'createContactId' => $this->createContactType === 'existing' ? 'required|exists:contacts,id' : 'nullable',
+        ], [
+            'createClientId.required'  => 'Selecciona un negocio.',
+            'createServiceId.required' => 'Selecciona un servicio.',
+            'createContactId.required' => 'Selecciona un contacto.',
+            'createContactPhone.required' => 'Ingresa el teléfono del contacto.',
+        ]);
+
+        $client  = Client::findOrFail($this->createClientId);
+        $this->authorize('access-client', $client);
+
+        $service     = Service::findOrFail($this->createServiceId);
+        $scheduledAt = Carbon::parse("{$this->createDate} {$this->createTime}");
+        $endsAt      = $scheduledAt->copy()->addMinutes($service->duration_minutes);
+
+        $conflict = AgendaBlock::active()->overlapping($scheduledAt, $endsAt)->first();
+        if ($conflict) {
+            $this->addError('createDate', "Ese horario está bloqueado: {$conflict->reason}");
+            return;
+        }
+
+        if ($this->createContactType === 'new') {
+            $contact = Contact::firstOrCreate(
+                ['client_id' => $this->createClientId, 'phone' => $this->createContactPhone],
+                ['name' => $this->createContactPhone, 'last_seen_at' => now()]
+            );
+        } else {
+            $contact = Contact::findOrFail($this->createContactId);
+        }
+
+        Appointment::create([
+            'client_id'    => $this->createClientId,
+            'contact_id'   => $contact->id,
+            'service_id'   => $service->id,
+            'title'        => $service->name,
+            'scheduled_at' => $scheduledAt,
+            'ends_at'      => $endsAt,
+            'status'       => 'confirmed',
+            'notes'        => $this->createNotes ?: null,
+        ]);
+
+        $this->showCreate = false;
+    }
+
+    public function openEdit(int $id): void
+    {
+        $appt = Appointment::with(['service', 'client'])->findOrFail($id);
+        $this->authorize('access-client', $appt->client);
+        $this->editId        = $id;
+        $this->editDate      = $appt->scheduled_at->format('Y-m-d');
+        $this->editTime      = $appt->scheduled_at->format('H:i');
+        $this->editNotes     = $appt->notes ?? '';
+        $this->editServiceId = $appt->service_id;
+        $this->editClientId  = $appt->client_id;
+        $this->showEdit      = true;
+    }
+
+    public function saveEdit(): void
+    {
+        $this->validate([
+            'editDate'      => 'required|date',
+            'editTime'      => 'required',
+            'editServiceId' => 'required|exists:services,id',
+        ]);
+
+        $appt    = Appointment::findOrFail($this->editId);
+        $service = Service::findOrFail($this->editServiceId);
+        $start   = Carbon::parse("{$this->editDate} {$this->editTime}");
+
+        $appt->update([
+            'scheduled_at' => $start,
+            'ends_at'      => $start->copy()->addMinutes($service->duration_minutes),
+            'service_id'   => $this->editServiceId,
+            'notes'        => $this->editNotes ?: null,
+        ]);
+
+        $this->showEdit = false;
+    }
+
+    public function askCancel(int $id): void
+    {
+        $this->confirmId  = $id;
+        $this->showConfirm = true;
+        $this->showEdit   = false;
+    }
+
+    public function cancel(): void
+    {
+        if (!$this->confirmId) return;
+        $appointment = Appointment::findOrFail($this->confirmId);
         $this->authorize('access-client', $appointment->client);
         $appointment->update(['status' => 'cancelled']);
         app(SyncGoogleCalendar::class)->delete($appointment);
+        $this->showConfirm = false;
+        $this->confirmId = null;
     }
 
     public function openBlock(): void
@@ -133,9 +305,11 @@ class CalendarView extends Component
         $user = auth()->user();
         $date = Carbon::parse($this->currentDate);
 
-        [$start, $end] = $this->view === 'week'
-            ? [$date->copy()->startOfWeek(), $date->copy()->endOfWeek()]
-            : [$date->copy()->startOfDay(), $date->copy()->endOfDay()];
+        [$start, $end] = match($this->view) {
+            'week'  => [$date->copy()->startOfWeek(), $date->copy()->endOfWeek()],
+            'month' => [$date->copy()->startOfMonth()->startOfWeek(), $date->copy()->endOfMonth()->endOfWeek()],
+            default => [$date->copy()->startOfDay(), $date->copy()->endOfDay()],
+        };
 
         $clientIds = $user->isAdmin()
             ? null
@@ -157,9 +331,23 @@ class CalendarView extends Component
             : $user->clients()->where('active', true)->orderBy('name')->get();
 
         $date = Carbon::parse($this->currentDate);
-        $dateLabel = $this->view === 'week'
-            ? $date->copy()->startOfWeek()->isoFormat('D MMM') . ' – ' . $date->copy()->endOfWeek()->isoFormat('D MMM YYYY')
-            : $date->isoFormat('dddd D [de] MMMM YYYY');
+        $dateLabel = match($this->view) {
+            'week'  => $date->copy()->startOfWeek()->isoFormat('D MMM') . ' – ' . $date->copy()->endOfWeek()->isoFormat('D MMM YYYY'),
+            'month' => $date->isoFormat('MMMM YYYY'),
+            default => $date->isoFormat('dddd D [de] MMMM YYYY'),
+        };
+
+        $editServices = $this->editClientId
+            ? Service::where('client_id', $this->editClientId)->where('active', true)->get()
+            : collect();
+
+        $createServices  = $this->createClientId
+            ? Service::where('client_id', $this->createClientId)->where('active', true)->get()
+            : collect();
+
+        $createContacts  = $this->createClientId
+            ? Contact::where('client_id', $this->createClientId)->orderBy('name')->get()
+            : collect();
 
         $blocks = AgendaBlock::overlapping($start, $end)->get();
 
@@ -174,11 +362,14 @@ class CalendarView extends Component
         }
 
         return view('livewire.calendar.calendar-view', [
-            'appointments' => $query->get(),
-            'clients'      => $clients,
-            'dateLabel'    => $dateLabel,
-            'blocks'       => $blocks,
-            'blocksByDay'  => $blocksByDay,
+            'appointments'   => $query->get(),
+            'clients'        => $clients,
+            'dateLabel'      => $dateLabel,
+            'editServices'   => $editServices,
+            'createServices' => $createServices,
+            'createContacts' => $createContacts,
+            'blocks'         => $blocks,
+            'blocksByDay'    => $blocksByDay,
         ]);
     }
 }
