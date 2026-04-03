@@ -3,6 +3,7 @@
 namespace App\Livewire\Inbox;
 
 use App\Actions\SyncGoogleCalendar;
+use App\Models\AgendaBlock;
 use App\Models\Appointment;
 use App\Models\Conversation;
 use App\Models\Service;
@@ -65,6 +66,12 @@ class AppointmentModal extends Component
         $service = Service::findOrFail($this->serviceId);
         $scheduledAt = Carbon::parse("{$this->date} {$this->time}");
         $endsAt = $scheduledAt->copy()->addMinutes($service->duration_minutes);
+
+        $conflict = AgendaBlock::active()->overlapping($scheduledAt, $endsAt)->first();
+        if ($conflict) {
+            $this->addError('createDate', "Ese horario está bloqueado: {$conflict->reason}");
+            return;
+        }
 
         $appointment = Appointment::create([
             'client_id' => $conversation->client_id,

@@ -10,18 +10,22 @@ class ServiceList extends Component
 {
     public Client $client;
     public bool $showForm = false;
+    public bool $showConfirm = false;
+    public ?int $confirmId = null;
     public string $name = '';
     public string $duration_minutes = '';
+    public string $price = '';
     public ?int $editingId = null;
 
     protected array $rules = [
-        'name' => 'required|string|max:255',
+        'name'             => 'required|string|max:255',
         'duration_minutes' => 'required|integer|min:5|max:480',
+        'price'            => 'nullable|numeric|min:0',
     ];
 
     public function openCreate(): void
     {
-        $this->reset(['name', 'duration_minutes', 'editingId']);
+        $this->reset(['name', 'duration_minutes', 'price', 'editingId']);
         $this->showForm = true;
     }
 
@@ -31,6 +35,7 @@ class ServiceList extends Component
         $this->editingId = $id;
         $this->name = $service->name;
         $this->duration_minutes = (string) $service->duration_minutes;
+        $this->price = $service->price !== null ? (string) $service->price : '';
         $this->showForm = true;
     }
 
@@ -39,13 +44,17 @@ class ServiceList extends Component
         $this->authorize('manage-clients');
         $validated = $this->validate();
 
+        if (isset($validated['price']) && $validated['price'] === '') {
+            $validated['price'] = null;
+        }
+
         if ($this->editingId) {
             Service::findOrFail($this->editingId)->update($validated);
         } else {
             $this->client->services()->create($validated);
         }
 
-        $this->reset(['name', 'duration_minutes', 'editingId', 'showForm']);
+        $this->reset(['name', 'duration_minutes', 'price', 'editingId', 'showForm']);
     }
 
     public function toggleActive(int $id): void
@@ -55,10 +64,20 @@ class ServiceList extends Component
         $service->update(['active' => !$service->active]);
     }
 
-    public function delete(int $id): void
+    public function askDelete(int $id): void
+    {
+        $this->confirmId = $id;
+        $this->showConfirm = true;
+    }
+
+    public function delete(): void
     {
         $this->authorize('manage-clients');
-        Service::findOrFail($id)->delete();
+        if ($this->confirmId) {
+            Service::findOrFail($this->confirmId)->delete();
+            $this->showConfirm = false;
+            $this->confirmId = null;
+        }
     }
 
     public function render()

@@ -9,11 +9,12 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 class Service extends Model
 {
     use HasFactory;
-    protected $fillable = ['client_id', 'name', 'duration_minutes', 'active'];
+    protected $fillable = ['client_id', 'name', 'duration_minutes', 'price', 'active'];
 
     protected $casts = [
-        'active' => 'boolean',
+        'active'           => 'boolean',
         'duration_minutes' => 'integer',
+        'price'            => 'decimal:2',
     ];
 
     public function client(): BelongsTo
