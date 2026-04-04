@@ -41,6 +41,15 @@ class ClientPortalController extends Controller
             ->get()
             ->groupBy(fn ($a) => $a->scheduled_at->format('Y-m-d'));
 
+        // History: past appointments grouped by month (most recent first)
+        $history = Appointment::with(['contact', 'service', 'payments'])
+            ->where('client_id', $client->id)
+            ->where('scheduled_at', '<', now()->startOfDay())
+            ->orderByDesc('scheduled_at')
+            ->limit(60)
+            ->get()
+            ->groupBy(fn ($a) => $a->scheduled_at->isoFormat('MMMM YYYY'));
+
         return view('portal.agenda', [
             'client'       => $client,
             'appointments' => $appointments,
@@ -49,6 +58,7 @@ class ClientPortalController extends Controller
             'nextDate'     => $currentDate->copy()->addDay()->format('Y-m-d'),
             'weekDays'     => $weekDays,
             'upcoming'     => $upcoming,
+            'history'      => $history,
         ]);
     }
 }

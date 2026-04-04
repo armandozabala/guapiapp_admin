@@ -276,6 +276,85 @@
             </div>
         @endif
 
+        {{-- ── Historial ──────────────────────────────────────── --}}
+        @if($history->count())
+        <div class="mt-8">
+            <h2 class="text-sm font-bold text-gray-700 mb-3">Historial</h2>
+
+            @foreach($history as $monthLabel => $appts)
+            <div class="mb-4">
+                {{-- Month header --}}
+                <div class="flex items-center gap-2 mb-2">
+                    <span class="text-xs font-bold text-gray-400 uppercase tracking-wider capitalize">{{ $monthLabel }}</span>
+                    <div class="flex-1 h-px bg-gray-200"></div>
+                    <span class="text-xs text-gray-400">{{ $appts->count() }} {{ $appts->count() === 1 ? 'cita' : 'citas' }}</span>
+                </div>
+
+                <div class="bg-white rounded-2xl shadow-sm overflow-hidden divide-y divide-gray-100 border border-gray-100">
+                    @foreach($appts as $appt)
+                    @php
+                        $payStatus = $appt->payment_status;
+                        $totalPaid = $appt->payments->sum('amount');
+                    @endphp
+                    <div class="px-4 py-3 flex items-center gap-3">
+
+                        {{-- Date block --}}
+                        <div class="w-10 shrink-0 text-center">
+                            <div class="text-xs font-bold text-gray-400 uppercase leading-none">
+                                {{ $appt->scheduled_at->isoFormat('MMM') }}
+                            </div>
+                            <div class="text-lg font-bold text-gray-700 leading-tight">
+                                {{ $appt->scheduled_at->format('j') }}
+                            </div>
+                        </div>
+
+                        {{-- Divider --}}
+                        <div class="w-px h-10 bg-gray-200 shrink-0"></div>
+
+                        {{-- Info --}}
+                        <div class="flex-1 min-w-0">
+                            <div class="flex items-center gap-1.5 mb-0.5">
+                                <span class="text-sm font-semibold text-gray-800 tabular-nums">
+                                    {{ $appt->scheduled_at->format('H:i') }}
+                                </span>
+                                <span class="text-gray-300 text-xs">·</span>
+                                <span class="text-sm text-gray-600 truncate">{{ $appt->contact->name ?? 'Cliente' }}</span>
+                            </div>
+                            <div class="text-xs text-gray-400 truncate">{{ $appt->service->name }}</div>
+                        </div>
+
+                        {{-- Badges --}}
+                        <div class="shrink-0 flex flex-col items-end gap-1">
+                            {{-- Status --}}
+                            @if($appt->status === 'cancelled')
+                                <span class="text-xs font-semibold px-2 py-0.5 rounded-full bg-red-50 text-red-500">Cancelada</span>
+                            @elseif($appt->status === 'confirmed')
+                                <span class="text-xs font-semibold px-2 py-0.5 rounded-full bg-blue-50 text-blue-600">Confirmada</span>
+                            @else
+                                <span class="text-xs font-semibold px-2 py-0.5 rounded-full bg-amber-50 text-amber-600">Pendiente</span>
+                            @endif
+
+                            {{-- Payment --}}
+                            @if($payStatus === 'paid')
+                                <span class="text-xs font-semibold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-600">
+                                    Pagado · ${{ number_format($totalPaid, 0, ',', '.') }}
+                                </span>
+                            @elseif($payStatus === 'partial')
+                                <span class="text-xs font-semibold px-2 py-0.5 rounded-full bg-orange-50 text-orange-500">
+                                    Abono · ${{ number_format($totalPaid, 0, ',', '.') }}
+                                </span>
+                            @else
+                                <span class="text-xs font-semibold px-2 py-0.5 rounded-full bg-gray-100 text-gray-400">Sin pago</span>
+                            @endif
+                        </div>
+                    </div>
+                    @endforeach
+                </div>
+            </div>
+            @endforeach
+        </div>
+        @endif
+
         {{-- Footer --}}
         <div class="mt-8 text-center">
             <div class="inline-flex items-center gap-2 text-xs text-gray-400">
