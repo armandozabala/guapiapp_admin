@@ -5,6 +5,21 @@
     $pxPerHour    = 100;
     $totalHeight  = count($hours) * $pxPerHour;
 
+    // Helper: get schedule for a given day (uses $scheduleByDow passed from PHP)
+    $getDaySchedule = function(\Carbon\Carbon $day) use ($scheduleByDow) {
+        $dow = (int) $day->format('w'); // 0=Sunday
+        return $scheduleByDow[$dow] ?? null;
+    };
+
+    // Helper: is a given hour inside the business schedule for a day?
+    $isHourInSchedule = function(\Carbon\Carbon $day, int $hour) use ($getDaySchedule) {
+        $schedule = $getDaySchedule($day);
+        if (!$schedule || !$schedule->active) return false;
+        [$oh] = explode(':', $schedule->opens_at);
+        [$ch] = explode(':', $schedule->closes_at);
+        return $hour >= (int)$oh && $hour < (int)$ch;
+    };
+
     $palettes = [
         '#1a73e8', // blue
         '#0f9d58', // green
@@ -181,19 +196,21 @@
             <div class="w-16 shrink-0 border-r border-gray-100"></div>
             @foreach($days as $day)
                 @php
-                    $isToday   = $day->isToday();
-                    $isWeekend = $day->isWeekend();
+                    $isToday      = $day->isToday();
+                    $isWeekend    = $day->isWeekend();
                     $dayApptCount = count($byDay[$day->format('Y-m-d')] ?? []);
+                    $hdrSchedule  = $getDaySchedule($day);
+                    $hdrInactive  = $filterClientId && (!$hdrSchedule || !$hdrSchedule->active);
                 @endphp
                 <div class="flex-1 text-center py-2.5 border-r border-gray-100 last:border-r-0
-                    {{ $isToday ? 'bg-green-50' : ($isWeekend ? 'bg-gray-50/50' : '') }}">
+                    {{ $hdrInactive ? 'bg-gray-100/70' : ($isToday ? 'bg-green-50' : ($isWeekend ? 'bg-gray-50/50' : '')) }}">
                     <div class="text-xs font-medium uppercase tracking-wider
-                        {{ $isToday ? 'text-green-600' : ($isWeekend ? 'text-gray-400' : 'text-gray-400') }}">
+                        {{ $hdrInactive ? 'text-gray-300' : ($isToday ? 'text-green-600' : 'text-gray-400') }}">
                         {{ $day->isoFormat('ddd') }}
                     </div>
                     <div class="mt-1 inline-flex flex-col items-center">
                         <span class="w-8 h-8 inline-flex items-center justify-center rounded-full text-sm font-bold
-                            {{ $isToday ? 'bg-green-500 text-white shadow-sm' : ($isWeekend ? 'text-gray-400' : 'text-gray-800') }}">
+                            {{ $hdrInactive ? 'text-gray-300' : ($isToday ? 'bg-green-500 text-white shadow-sm' : ($isWeekend ? 'text-gray-400' : 'text-gray-800')) }}">
                             {{ $day->format('j') }}
                         </span>
                         @if($dayApptCount > 0)
@@ -332,10 +349,28 @@
             {{-- Day columns --}}
             @foreach($days as $day)
                 @php
-                    $dayKey   = $day->format('Y-m-d');
-                    $dayAppts = $byDay[$dayKey] ?? [];
-                    $isToday  = $day->isToday();
+                    $dayKey    = $day->format('Y-m-d');
+                    $dayAppts  = $byDay[$dayKey] ?? [];
+                    $isToday   = $day->isToday();
                     $isWeekend = $day->isWeekend();
+                    $daySchedule   = $getDaySchedule($day);
+                    $isDayInactive = $filterClientId && (!$daySchedule || !$daySchedule->active);
+
+                    // Pre-compute overlay ranges (in pixels from top of grid, after the 12px spacer)
+                    $overlayBefore = null; // px height of block before opens_at
+                    $overlayAfter  = null; // ['top' => px, 'height' => px] of block after closes_at
+                    if ($filterClientId && !$isDayInactive && $daySchedule) {
+                        $opens = (int) $daySchedule->opens_at;   // e.g. 9 from "09:00"
+                        $closes = (int) $daySchedule->closes_at; // e.g. 18 from "18:00"
+                        if ($opens > $hourStart) {
+                            $overlayBefore = ($opens - $hourStart) * $pxPerHour;
+                        }
+                        if ($closes < $hourEnd) {
+                            $afterTop    = ($closes - $hourStart) * $pxPerHour;
+                            $afterHeight = ($hourEnd - $closes) * $pxPerHour;
+                            $overlayAfter = ['top' => $afterTop, 'height' => $afterHeight];
+                        }
+                    }
                 @endphp
                 <div class="flex-1 border-r border-gray-100 last:border-r-0 relative
                     {{ $isToday ? 'bg-green-50/30' : ($isWeekend ? 'bg-gray-50/60' : 'bg-white') }}"
@@ -345,22 +380,83 @@
 
                     {{-- Hour rows --}}
                     @foreach($hours as $h)
-                        @php $slotTime = str_pad($h, 2, '0', STR_PAD_LEFT) . ':00'; @endphp
-                        <div class="border-t border-gray-100 group cursor-pointer hover:bg-green-50/60 transition-colors relative"
-                             style="height: {{ $pxPerHour }}px"
-                             wire:click="openCreate('{{ $dayKey }}', '{{ $slotTime }}')">
-                            {{-- half-hour dashed line --}}
-                            <div class="absolute left-0 right-0 border-t border-dashed border-gray-100/80"
-                                 style="top: {{ $pxPerHour/2 }}px"></div>
-                            {{-- hover hint --}}
-                            <div class="hidden group-hover:flex items-center gap-1 pl-2 h-full text-xs text-green-500 font-medium pointer-events-none">
-                                <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4"/>
-                                </svg>
-                                {{ $slotTime }}
+                        @php
+                            $slotTime   = str_pad($h, 2, '0', STR_PAD_LEFT) . ':00';
+                            $isWorking  = !$isDayInactive && (!$filterClientId || $isHourInSchedule($day, $h));
+                        @endphp
+                        @if($isWorking)
+                            <div class="border-t border-gray-100 group cursor-pointer hover:bg-green-50/60 transition-colors relative"
+                                 style="height: {{ $pxPerHour }}px"
+                                 wire:click="openCreate('{{ $dayKey }}', '{{ $slotTime }}')">
+                                <div class="absolute left-0 right-0 border-t border-dashed border-gray-100/80"
+                                     style="top: {{ $pxPerHour/2 }}px"></div>
+                                <div class="hidden group-hover:flex items-center gap-1 pl-2 h-full text-xs text-green-500 font-medium pointer-events-none">
+                                    <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4"/>
+                                    </svg>
+                                    {{ $slotTime }}
+                                </div>
                             </div>
-                        </div>
+                        @else
+                            {{-- Non-working slot: grid line only, overlay will cover it --}}
+                            <div class="border-t border-gray-100"
+                                 style="height: {{ $pxPerHour }}px"></div>
+                        @endif
                     @endforeach
+
+                    {{-- ── Non-working overlays ─────────────────────────── --}}
+
+                    {{-- Inactive day: full column overlay --}}
+                    @if($isDayInactive)
+                        <div class="absolute inset-0 top-3 z-10 pointer-events-none flex flex-col items-center justify-center gap-2"
+                             style="background: repeating-linear-gradient(
+                                 45deg,
+                                 rgba(156,163,175,0.12),
+                                 rgba(156,163,175,0.12) 6px,
+                                 rgba(243,244,246,0.6) 6px,
+                                 rgba(243,244,246,0.6) 12px
+                             )">
+                            <svg class="w-5 h-5 text-gray-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"
+                                      d="M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728A9 9 0 015.636 5.636m12.728 12.728L5.636 5.636"/>
+                            </svg>
+                            <span class="text-xs font-medium text-gray-300 tracking-wide uppercase">No laborable</span>
+                        </div>
+                    @endif
+
+                    {{-- Before hours overlay --}}
+                    @if($overlayBefore)
+                        <div class="absolute left-0 right-0 z-10 pointer-events-none flex items-center justify-center"
+                             style="top: 12px; height: {{ $overlayBefore }}px;
+                                    background: repeating-linear-gradient(
+                                        45deg,
+                                        rgba(156,163,175,0.10),
+                                        rgba(156,163,175,0.10) 5px,
+                                        rgba(243,244,246,0.55) 5px,
+                                        rgba(243,244,246,0.55) 10px
+                                    )">
+                            @if($overlayBefore >= 40)
+                                <span class="text-xs font-medium text-gray-300 uppercase tracking-wide">No disponible</span>
+                            @endif
+                        </div>
+                    @endif
+
+                    {{-- After hours overlay --}}
+                    @if($overlayAfter)
+                        <div class="absolute left-0 right-0 z-10 pointer-events-none flex items-center justify-center"
+                             style="top: {{ $overlayAfter['top'] + 12 }}px; height: {{ $overlayAfter['height'] }}px;
+                                    background: repeating-linear-gradient(
+                                        45deg,
+                                        rgba(156,163,175,0.10),
+                                        rgba(156,163,175,0.10) 5px,
+                                        rgba(243,244,246,0.55) 5px,
+                                        rgba(243,244,246,0.55) 10px
+                                    )">
+                            @if($overlayAfter['height'] >= 40)
+                                <span class="text-xs font-medium text-gray-300 uppercase tracking-wide">No disponible</span>
+                            @endif
+                        </div>
+                    @endif
 
                     {{-- Current time line --}}
                     @if($isToday && $nowTop >= 0 && $nowTop <= $totalHeight)
@@ -387,14 +483,12 @@
                             if ($ps === 'paid') {
                                 $payBg    = '#16a34a'; // green-600
                                 $payLabel = 'Pagado';
-                                $payIcon  = '✓';
                                 $totalPaid = ($finalPayment?->amount ?? 0) + ($abonoPayment?->amount ?? 0);
                                 $payAmount = $totalPaid > 0 ? '$'.number_format($totalPaid, 0, ',', '.') : '';
                                 $payExtra  = '';
                             } elseif ($ps === 'partial') {
                                 $payBg     = '#d97706'; // amber-600
                                 $payLabel  = 'Abono';
-                                $payIcon   = '½';
                                 $abonoAmt  = $abonoPayment?->amount ?? 0;
                                 $payAmount = $abonoAmt > 0 ? '$'.number_format($abonoAmt, 0, ',', '.') : '';
                                 $pending   = $servicePrice ? max(0, $servicePrice - $abonoAmt) : null;
@@ -402,7 +496,6 @@
                             } else {
                                 $payBg     = '#dc2626'; // red-600
                                 $payLabel  = 'Sin pago';
-                                $payIcon   = '$';
                                 $payAmount = $servicePrice ? '$'.number_format($servicePrice, 0, ',', '.') : '';
                                 $payExtra  = '';
                             }
@@ -472,9 +565,23 @@
                             {{-- ── Tira lateral de pago ── --}}
                             <div class="shrink-0 w-20 flex flex-col items-center justify-center gap-1 rounded-r-xl px-1"
                                  style="background-color: {{ $payBg }};">
-                                {{-- Icono / símbolo --}}
-                                <span class="text-white font-black leading-none"
-                                      style="font-size: {{ $height < 40 ? '13px' : '18px' }}">{{ $payIcon }}</span>
+                                {{-- Icono SVG --}}
+                                @if($ps === 'paid')
+                                    <svg xmlns="http://www.w3.org/2000/svg" class="text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"
+                                         style="width:{{ $height < 40 ? '14px' : '20px' }}; height:{{ $height < 40 ? '14px' : '20px' }}">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                                    </svg>
+                                @elseif($ps === 'partial')
+                                    <svg xmlns="http://www.w3.org/2000/svg" class="text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"
+                                         style="width:{{ $height < 40 ? '14px' : '20px' }}; height:{{ $height < 40 ? '14px' : '20px' }}">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                                    </svg>
+                                @else
+                                    <svg xmlns="http://www.w3.org/2000/svg" class="text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"
+                                         style="width:{{ $height < 40 ? '14px' : '20px' }}; height:{{ $height < 40 ? '14px' : '20px' }}">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126zM12 15.75h.007v.008H12v-.008z"/>
+                                    </svg>
+                                @endif
                                 @if($height >= 40)
                                     {{-- Etiqueta --}}
                                     <span class="text-white font-semibold leading-none text-center"

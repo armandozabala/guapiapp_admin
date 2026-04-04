@@ -7,6 +7,7 @@ use App\Models\AgendaBlock;
 use App\Models\Appointment;
 use App\Models\AppointmentPayment;
 use App\Models\Client;
+use App\Models\ClientSchedule;
 use App\Models\Contact;
 use App\Models\Service;
 use Carbon\Carbon;
@@ -461,6 +462,14 @@ class CalendarView extends Component
             }
         }
 
+        // Schedule by day-of-week for the filtered client (0=Sun … 6=Sat)
+        $scheduleByDow = [];
+        if ($this->filterClientId) {
+            foreach (ClientSchedule::where('client_id', $this->filterClientId)->get() as $s) {
+                $scheduleByDow[$s->day_of_week] = $s;
+            }
+        }
+
         return view('livewire.calendar.calendar-view', [
             'appointments'   => $query->get(),
             'clients'        => $clients,
@@ -470,6 +479,7 @@ class CalendarView extends Component
             'createContacts' => $createContacts,
             'blocks'         => $blocks,
             'blocksByDay'    => $blocksByDay,
+            'scheduleByDow'  => $scheduleByDow,
         ]);
     }
 }
