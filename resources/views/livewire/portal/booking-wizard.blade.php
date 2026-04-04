@@ -211,12 +211,19 @@
                 {{-- Slot pills for this hour --}}
                 <div class="flex flex-wrap gap-2 flex-1">
                     @foreach($rowSlots as $slot)
+                        @php
+                            [$sh, $sm] = explode(':', $slot['time']);
+                            $sh = (int) $sh;
+                            $suffix = $sh < 12 ? 'AM' : 'PM';
+                            $h12 = $sh % 12 ?: 12;
+                            $slotLabel = $h12.':'.str_pad($sm, 2, '0', STR_PAD_LEFT).' '.$suffix;
+                        @endphp
                         <button wire:click="selectSlot('{{ $dayKey }}', '{{ $slot['time'] }}')"
                             class="px-4 py-2 rounded-xl text-sm font-semibold
                                    bg-blue-50 text-blue-700 border border-blue-100
                                    hover:bg-blue-600 hover:text-white hover:border-blue-600
                                    active:scale-95 transition-all">
-                            {{ $slot['time'] }}
+                            {{ $slotLabel }}
                         </button>
                     @endforeach
                 </div>
