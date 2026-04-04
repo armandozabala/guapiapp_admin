@@ -47,6 +47,7 @@ Route::middleware(['auth', 'tenant', 'admin-only'])->group(function () {
 
 Route::middleware(['auth', 'superadmin'])->prefix('superadmin')->name('superadmin.')->group(function () {
     Route::get('/tenants', \App\Livewire\SuperAdmin\TenantList::class)->name('tenants');
+    Route::get('/trazabilidad', \App\Livewire\SuperAdmin\AppointmentStats::class)->name('stats');
 });
 
 require __DIR__.'/auth.php';

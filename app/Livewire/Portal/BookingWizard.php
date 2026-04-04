@@ -3,6 +3,7 @@
 namespace App\Livewire\Portal;
 
 use App\Mail\BookingConfirmedMail;
+use App\Mail\BookingCustomerMail;
 use App\Models\AgendaBlock;
 use App\Models\Appointment;
 use App\Models\Client;
@@ -243,9 +244,18 @@ class BookingWizard extends Component
             'status'       => 'confirmed',
         ]);
 
+        $loaded = $appointment->load(['service', 'contact', 'client']);
+
+        // Notificar al negocio
         if ($this->client->booking_email) {
             Mail::to($this->client->booking_email)
-                ->send(new BookingConfirmedMail($appointment->load(['service', 'contact', 'client'])));
+                ->send(new BookingConfirmedMail($loaded));
+        }
+
+        // Notificar al cliente
+        if ($this->customerEmail) {
+            Mail::to($this->customerEmail)
+                ->send(new BookingCustomerMail($loaded));
         }
 
         $this->booked = true;

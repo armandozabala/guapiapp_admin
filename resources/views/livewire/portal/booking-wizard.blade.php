@@ -102,14 +102,15 @@
     $ws = \Carbon\Carbon::parse($weekStart);
     $we = $ws->copy()->addDays(6);
 
-    // Times available in the 2-day window (for the time axis)
+    // All slot times (available + unavailable) across both days — for the full time column
     $allTimes = collect($windowSlots)
         ->flatten(1)
-        ->where('available', true)
         ->pluck('time')
         ->unique()
         ->sort()
         ->values();
+
+    $hasAnyAvailable = collect($windowSlots)->flatten(1)->where('available', true)->isNotEmpty();
 @endphp
 <div class="p-5">
 
@@ -154,7 +155,7 @@
         </div>
 
         {{-- Day chip strip --}}
-        <div class="flex gap-1.5 overflow-x-auto pb-1 scrollbar-hide">
+        <div class="flex gap-1 overflow-x-auto pb-1 scrollbar-hide">
             @foreach($weekDays as $day)
             @php
                 $dKey        = $day->format('Y-m-d');
@@ -165,7 +166,7 @@
             <button
                 wire:click="selectWindowDay('{{ $dKey }}')"
                 @disabled($isPast || !$hasActivity)
-                class="flex-shrink-0 flex flex-col items-center px-3 py-2 rounded-xl border text-center transition-all
+                class="flex-shrink-0 flex flex-col items-center px-2 py-1.5 rounded-lg border text-center transition-all
                     @if($isInWindow)
                         bg-blue-600 border-blue-600 text-white shadow-sm
                     @elseif($isPast || !$hasActivity)
@@ -173,10 +174,10 @@
                     @else
                         bg-white border-gray-200 text-gray-700 hover:border-blue-300 hover:bg-blue-50
                     @endif">
-                <span class="text-xs font-medium uppercase tracking-wide leading-none mb-1">
-                    {{ $day->isoFormat('ddd') }}
+                <span class="text-xs font-medium uppercase leading-none mb-0.5">
+                    {{ $day->isoFormat('dd') }}
                 </span>
-                <span class="text-base font-bold leading-none">{{ $day->format('j') }}</span>
+                <span class="text-sm font-bold leading-none">{{ $day->format('j') }}</span>
                 @if($hasActivity && !$isPast)
                     <span class="mt-1 w-1 h-1 rounded-full {{ $isInWindow ? 'bg-blue-300' : 'bg-blue-400' }}"></span>
                 @endif
@@ -194,21 +195,20 @@
             <div class="border-r border-gray-200"></div>
             @foreach($windowDays as $day)
             @php $isToday = $day->isToday(); @endphp
-            <div class="text-center py-3 border-r border-gray-200 last:border-r-0">
-                <p class="text-xs font-semibold uppercase tracking-wider {{ $isToday ? 'text-blue-600' : 'text-gray-500' }}">
-                    {{ $day->isoFormat('ddd') }}
-                </p>
-                <div class="w-8 h-8 mx-auto mt-1 rounded-full flex items-center justify-center text-sm font-bold
-                    {{ $isToday ? 'bg-blue-600 text-white shadow-sm' : 'text-gray-800' }}">
+            <div class="text-center py-2 border-r border-gray-200 last:border-r-0 flex items-center justify-center gap-2">
+                <span class="text-xs font-medium uppercase {{ $isToday ? 'text-blue-600' : 'text-gray-400' }}">
+                    {{ $day->isoFormat('dd') }}
+                </span>
+                <div class="w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold
+                    {{ $isToday ? 'bg-blue-600 text-white' : 'text-gray-700' }}">
                     {{ $day->format('j') }}
                 </div>
-                <p class="text-xs text-gray-400 mt-0.5">{{ $day->isoFormat('MMM') }}</p>
             </div>
             @endforeach
         </div>
 
         {{-- Time rows --}}
-        @if($allTimes->isEmpty())
+        @if($allTimes->isEmpty() || !$hasAnyAvailable && $allTimes->isEmpty())
             <div class="py-10 text-center text-gray-400">
                 <svg class="w-8 h-8 mx-auto mb-2 opacity-30" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"
