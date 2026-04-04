@@ -131,153 +131,98 @@
         </button>
     </div>
 
-    {{-- ── Week navigation + Day chip strip ──────────────────── --}}
-    <div class="mb-4">
-        {{-- Week header --}}
-        <div class="flex items-center justify-between mb-2">
-            <span class="text-xs font-semibold text-gray-500 uppercase tracking-wider">
-                {{ $ws->isoFormat('D MMM') }} – {{ $we->isoFormat('D MMM YYYY') }}
-            </span>
-            <div class="flex gap-1">
-                <button wire:click="previousWeek"
-                    class="w-7 h-7 rounded-full hover:bg-gray-100 flex items-center justify-center transition-colors text-gray-400">
-                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/>
-                    </svg>
-                </button>
-                <button wire:click="nextWeek"
-                    class="w-7 h-7 rounded-full hover:bg-gray-100 flex items-center justify-center transition-colors text-gray-400">
-                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/>
-                    </svg>
-                </button>
+    {{-- ── Day navigation carousel ─────────────────────────── --}}
+    @php $selectedDay = \Carbon\Carbon::parse($windowDay); @endphp
+    <div class="mb-4 rounded-2xl overflow-hidden bg-white border border-gray-200">
+
+        {{-- Top: current day label + arrows --}}
+        <div class="flex items-center justify-between px-4 pt-4 pb-3">
+            <button wire:click="previousWeek"
+                class="w-9 h-9 rounded-xl bg-gray-100 hover:bg-gray-200 flex items-center justify-center transition">
+                <svg class="w-4 h-4 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/>
+                </svg>
+            </button>
+
+            <div class="text-center">
+                <div class="text-base font-bold text-gray-900 capitalize">
+                    {{ $selectedDay->isoFormat('dddd') }}
+                </div>
+                <div class="text-gray-400 text-xs capitalize">
+                    {{ $selectedDay->isoFormat('D [de] MMMM YYYY') }}
+                </div>
             </div>
+
+            <button wire:click="nextWeek"
+                class="w-9 h-9 rounded-xl bg-gray-100 hover:bg-gray-200 flex items-center justify-center transition">
+                <svg class="w-4 h-4 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/>
+                </svg>
+            </button>
         </div>
 
-        {{-- Day chip strip --}}
-        <div class="flex gap-1 overflow-x-auto pb-1 scrollbar-hide">
+        {{-- Week strip: 7 day chips --}}
+        <div class="grid grid-cols-7 gap-1 px-3 pb-4">
             @foreach($weekDays as $day)
             @php
-                $dKey        = $day->format('Y-m-d');
-                $hasActivity = $weekActivity[$dKey] ?? false;
-                $isPast      = $day->copy()->endOfDay()->isPast();
-                $isInWindow  = in_array($dKey, $windowDays->map(fn($d) => $d->format('Y-m-d'))->toArray());
+                $dKey       = $day->format('Y-m-d');
+                $isPast     = $day->copy()->endOfDay()->isPast();
+                $isSelected = $dKey === $windowDay;
             @endphp
-            <button
-                wire:click="selectWindowDay('{{ $dKey }}')"
-                @disabled($isPast || !$hasActivity)
-                class="flex-shrink-0 flex flex-col items-center px-2 py-1.5 rounded-lg border text-center transition-all
-                    @if($isInWindow)
-                        bg-blue-600 border-blue-600 text-white shadow-sm
-                    @elseif($isPast || !$hasActivity)
-                        bg-gray-50 border-gray-100 text-gray-300 cursor-not-allowed
-                    @else
-                        bg-white border-gray-200 text-gray-700 hover:border-blue-300 hover:bg-blue-50
-                    @endif">
-                <span class="text-xs font-medium uppercase leading-none mb-0.5">
-                    {{ $day->isoFormat('dd') }}
+            <button wire:click="selectWindowDay('{{ $dKey }}')"
+                @disabled($isPast)
+                class="flex flex-col items-center py-2.5 rounded-xl transition
+                    {{ $isSelected
+                        ? 'bg-blue-600'
+                        : ($isPast ? 'opacity-30 cursor-not-allowed bg-gray-50' : 'bg-gray-100 hover:bg-gray-200') }}">
+                <span class="text-xs font-semibold uppercase tracking-wide
+                    {{ $isSelected ? 'text-blue-100' : 'text-gray-400' }}">
+                    {{ $day->isoFormat('ddd') }}
                 </span>
-                <span class="text-sm font-bold leading-none">{{ $day->format('j') }}</span>
-                @if($hasActivity && !$isPast)
-                    <span class="mt-1 w-1 h-1 rounded-full {{ $isInWindow ? 'bg-blue-300' : 'bg-blue-400' }}"></span>
-                @endif
+                <span class="text-base font-bold mt-0.5 leading-none
+                    {{ $isSelected ? 'text-white' : 'text-gray-700' }}">
+                    {{ $day->format('j') }}
+                </span>
             </button>
             @endforeach
         </div>
     </div>
 
-    {{-- ── 2-day calendar grid ─────────────────────────────── --}}
-    <div class="border border-gray-200 rounded-xl overflow-hidden">
+    {{-- ── Time slots for selected day ───────────────────────── --}}
+    @php
+        $dayKey   = $windowDays->first()->format('Y-m-d');
+        $daySlots = collect($windowSlots[$dayKey] ?? []);
+        $available = $daySlots->where('available', true);
+    @endphp
 
-        {{-- Day headers --}}
-        <div class="grid border-b border-gray-200 bg-gray-50"
-             style="grid-template-columns: 48px 1fr 1fr">
-            <div class="border-r border-gray-200"></div>
-            @foreach($windowDays as $day)
-            @php $isToday = $day->isToday(); @endphp
-            <div class="text-center py-2 border-r border-gray-200 last:border-r-0 flex items-center justify-center gap-2">
-                <span class="text-xs font-medium uppercase {{ $isToday ? 'text-blue-600' : 'text-gray-400' }}">
-                    {{ $day->isoFormat('dd') }}
-                </span>
-                <div class="w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold
-                    {{ $isToday ? 'bg-blue-600 text-white' : 'text-gray-700' }}">
-                    {{ $day->format('j') }}
-                </div>
-            </div>
-            @endforeach
+    @if($daySlots->isEmpty() || $available->isEmpty())
+        <div class="bg-white border border-gray-200 rounded-xl py-10 text-center">
+            <svg class="w-8 h-8 mx-auto mb-2 opacity-30 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"
+                    d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
+            </svg>
+            <p class="text-sm font-medium text-gray-400">Sin disponibilidad</p>
+            <p class="text-xs text-gray-300 mt-1">Seleccioná otro día</p>
         </div>
-
-        {{-- Time rows --}}
-        @if($allTimes->isEmpty() || !$hasAnyAvailable && $allTimes->isEmpty())
-            <div class="py-10 text-center text-gray-400">
-                <svg class="w-8 h-8 mx-auto mb-2 opacity-30" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"
-                        d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
-                </svg>
-                <p class="text-sm font-medium text-gray-400">Sin disponibilidad</p>
-                <p class="text-xs text-gray-300 mt-1">Seleccioná otro día o semana</p>
-            </div>
-        @else
-            @foreach($allTimes as $slotTime)
-            @php
-                $hour  = (int) explode(':', $slotTime)[0];
-                $min   = (int) explode(':', $slotTime)[1];
-                $label = $min === 0
-                    ? ($hour < 12 ? $hour.'am' : ($hour === 12 ? '12pm' : ($hour-12).'pm'))
-                    : '';
-            @endphp
-            <div class="grid border-b border-gray-100 last:border-b-0"
-                 style="grid-template-columns: 48px 1fr 1fr">
-                {{-- Time label --}}
-                <div class="border-r border-gray-200 flex items-center justify-end pr-2.5 py-1.5 bg-gray-50/50">
-                    @if($label)
-                        <span class="text-xs text-gray-400 font-medium tabular-nums">{{ $label }}</span>
-                    @endif
-                </div>
-                {{-- 2 day cells --}}
-                @foreach($windowDays as $day)
-                @php
-                    $dayKey   = $day->format('Y-m-d');
-                    $daySlots = collect($windowSlots[$dayKey] ?? []);
-                    $slot     = $daySlots->firstWhere('time', $slotTime);
-                @endphp
-                <div class="border-r border-gray-100 last:border-r-0 flex items-center justify-center px-2 py-1.5">
-                    @if($slot && $slot['available'])
-                        <button wire:click="selectSlot('{{ $dayKey }}', '{{ $slotTime }}')"
-                            class="w-full text-xs py-2 rounded-lg font-semibold
+    @else
+        <div class="bg-white border border-gray-200 rounded-xl overflow-hidden">
+            <div class="grid grid-cols-3 sm:grid-cols-4 gap-2 p-4">
+                @foreach($daySlots as $slot)
+                    @if($slot['available'])
+                        <button wire:click="selectSlot('{{ $dayKey }}', '{{ $slot['time'] }}')"
+                            class="py-3 rounded-xl text-sm font-semibold text-center
                                    bg-blue-50 text-blue-700 border border-blue-100
                                    hover:bg-blue-600 hover:text-white hover:border-blue-600
                                    active:scale-95 transition-all">
-                            {{ $slotTime }}
+                            {{ $slot['time'] }}
                         </button>
-                    @else
-                        <div class="w-full h-8 rounded-lg bg-gray-50 border border-gray-100"></div>
                     @endif
-                </div>
                 @endforeach
             </div>
-            @endforeach
-        @endif
-    </div>
+        </div>
+    @endif
 
-    {{-- 2-day navigator --}}
-    <div class="flex items-center justify-between mt-3">
-        <button wire:click="previousDays"
-            class="flex items-center gap-1.5 text-xs text-gray-400 hover:text-blue-600 transition-colors">
-            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/>
-            </svg>
-            2 días atrás
-        </button>
-        <p class="text-xs text-gray-400">Zona horaria local</p>
-        <button wire:click="nextDays"
-            class="flex items-center gap-1.5 text-xs text-gray-400 hover:text-blue-600 transition-colors">
-            2 días adelante
-            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/>
-            </svg>
-        </button>
-    </div>
+    <p class="text-xs text-gray-400 text-center mt-3">Zona horaria local</p>
 </div>
 @endif
 
@@ -373,7 +318,7 @@
     <h2 class="text-2xl font-semibold text-gray-900 mb-2">¡Reserva confirmada!</h2>
     <p class="text-gray-500 text-sm mb-6">Te esperamos en la fecha y hora elegida.</p>
 
-    <div class="bg-gray-50 rounded-xl border border-gray-100 p-5 text-left max-w-xs mx-auto">
+    <div class="bg-gray-50 rounded-xl border border-gray-100 p-5 text-left max-w-xs mx-auto mb-6">
         <div class="space-y-3">
             <div class="flex items-center gap-3">
                 <svg class="w-4 h-4 text-gray-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -400,6 +345,16 @@
             </div>
         </div>
     </div>
+
+    <button wire:click="startOver"
+        class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl border border-gray-200 text-sm text-gray-600
+               hover:bg-gray-50 hover:border-gray-300 transition-colors">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                d="M12 4v16m8-8H4"/>
+        </svg>
+        Nueva reserva
+    </button>
 </div>
 @endif
 

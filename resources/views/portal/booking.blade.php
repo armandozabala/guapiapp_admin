@@ -18,18 +18,13 @@
     <div class="min-h-screen flex flex-col lg:flex-row">
 
         {{-- ── Left panel / Mobile header ─────────────────────── --}}
-        <div class="lg:w-80 lg:min-h-screen flex-shrink-0" style="background: linear-gradient(160deg, #4a90d9 0%, #2c6fba 60%, #1e5199 100%)">
+        <div class="lg:w-[28rem] lg:min-h-screen flex-shrink-0" style="background: linear-gradient(160deg, #4a90d9 0%, #2c6fba 60%, #1e5199 100%)">
             <div class="lg:sticky lg:top-0 lg:h-screen lg:overflow-y-auto relative">
 
                 {{-- Desktop: gradient panel --}}
                 <div class="hidden lg:flex flex-col h-full">
 
-                    {{-- Decorative shapes --}}
-                    <div class="absolute top-0 right-0 w-48 h-48 rounded-full opacity-10 bg-white -translate-y-16 translate-x-16 pointer-events-none"></div>
-                    <div class="absolute bottom-0 left-0 w-64 h-64 rounded-full opacity-10 bg-white translate-y-24 -translate-x-24 pointer-events-none"></div>
-                    <div class="absolute top-1/2 right-0 w-32 h-32 rounded-full opacity-5 bg-white translate-x-16 pointer-events-none"></div>
-
-                    <div class="relative flex flex-col flex-1 p-8">
+                    <div class="flex flex-col flex-1 p-8">
 
                         {{-- Logo --}}
                         <div class="mb-6">
@@ -90,13 +85,9 @@
                     </div>
                 </div>
 
-                {{-- Mobile: modern gradient banner --}}
-                <div class="lg:hidden relative overflow-hidden" style="background: linear-gradient(135deg, #4a90d9 0%, #1e5199 100%)">
-                    {{-- Decorative circles --}}
-                    <div class="absolute -top-8 -right-8 w-32 h-32 rounded-full opacity-10 bg-white"></div>
-                    <div class="absolute -bottom-6 -left-6 w-24 h-24 rounded-full opacity-10 bg-white"></div>
-
-                    <div class="relative px-5 pt-6 pb-5 flex gap-4 items-start">
+                {{-- Mobile: gradient banner --}}
+                <div class="lg:hidden" style="background: linear-gradient(135deg, #4a90d9 0%, #1e5199 100%)">
+                    <div class="px-5 pt-6 pb-5 flex gap-4 items-start">
                         {{-- Logo --}}
                         @if($client->logo_path)
                             <img src="{{ Storage::url($client->logo_path) }}"

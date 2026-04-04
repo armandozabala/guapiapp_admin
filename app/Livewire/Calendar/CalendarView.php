@@ -16,7 +16,7 @@ use Livewire\Component;
 
 class CalendarView extends Component
 {
-    public string $view = '4days';
+    public string $view = 'week';
     public string $currentDate;
     public ?int $filterClientId = null;
     public bool $showConfirm = false;
@@ -358,9 +358,18 @@ class CalendarView extends Component
         $this->paymentMethod        = 'efectivo';
         $this->paymentNotes         = '';
 
+        $totalPaid           = $appt->payments->sum('amount');
         $hasAbono            = $appt->payments->where('type', 'abono')->isNotEmpty();
         $this->paymentType   = $hasAbono ? 'final' : 'abono';
-        $this->paymentAmount = $appt->service?->price ? (string) $appt->service->price : '';
+
+        $price = $appt->service?->price;
+        if ($hasAbono && $price) {
+            // Sugerir el restante
+            $remaining = max(0, $price - $totalPaid);
+            $this->paymentAmount = $remaining > 0 ? (string) $remaining : '';
+        } else {
+            $this->paymentAmount = $price ? (string) $price : '';
+        }
 
         // showPayment ya no se usa (el formulario está integrado en el modal de edición)
     }

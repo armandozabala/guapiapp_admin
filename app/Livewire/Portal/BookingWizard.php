@@ -72,18 +72,16 @@ class BookingWizard extends Component
 
     public function previousDays(): void
     {
-        $new = Carbon::parse($this->windowDay)->subDays(2);
-        if ($new->isFuture() || $new->isToday()) {
-            $this->windowDay = $new->format('Y-m-d');
-        } else {
-            $this->windowDay = now()->format('Y-m-d');
-        }
+        $new = Carbon::parse($this->windowDay)->subDays(5);
+        $this->windowDay = ($new->isFuture() || $new->isToday())
+            ? $new->format('Y-m-d')
+            : now()->format('Y-m-d');
         $this->weekStart = Carbon::parse($this->windowDay)->startOfWeek()->format('Y-m-d');
     }
 
     public function nextDays(): void
     {
-        $new = Carbon::parse($this->windowDay)->addDays(2);
+        $new = Carbon::parse($this->windowDay)->addDays(5);
         $this->windowDay = $new->format('Y-m-d');
         $this->weekStart = Carbon::parse($this->windowDay)->startOfWeek()->format('Y-m-d');
     }
@@ -107,33 +105,41 @@ class BookingWizard extends Component
         $this->step = $step;
     }
 
+    public function startOver(): void
+    {
+        $this->step              = 1;
+        $this->selectedServiceId = null;
+        $this->selectedDate      = null;
+        $this->selectedTime      = null;
+        $this->customerName      = '';
+        $this->customerPhone     = '';
+        $this->customerEmail     = '';
+        $this->booked            = false;
+        $this->windowDay         = now()->format('Y-m-d');
+        $this->weekStart         = now()->startOfWeek()->format('Y-m-d');
+    }
+
     // ── Slot calculation ─────────────────────────────────────
 
-    /** Full slots for the 2-day visible window */
+    /** Slots for the currently selected window day only */
     public function availableSlotsForWindow(): array
     {
         if (!$this->selectedServiceId) return [];
 
-        $service  = Service::find($this->selectedServiceId);
-        $duration = $service->duration_minutes;
-        $result   = [];
+        $service   = Service::find($this->selectedServiceId);
+        $duration  = $service->duration_minutes;
+        $day       = Carbon::parse($this->windowDay);
+        $dayKey    = $day->format('Y-m-d');
+        $dayOfWeek = (int) $day->format('w');
 
-        for ($d = 0; $d < 2; $d++) {
-            $day       = Carbon::parse($this->windowDay)->addDays($d);
-            $dayKey    = $day->format('Y-m-d');
-            $dayOfWeek = (int) $day->format('w');
+        $schedule = ClientSchedule::where('client_id', $this->client->id)
+            ->where('day_of_week', $dayOfWeek)
+            ->where('active', true)
+            ->first();
 
-            $schedule = ClientSchedule::where('client_id', $this->client->id)
-                ->where('day_of_week', $dayOfWeek)
-                ->where('active', true)
-                ->first();
-
-            $result[$dayKey] = $schedule
-                ? $this->computeSlots($day, $schedule->opens_at, $schedule->closes_at, $duration)
-                : [];
-        }
-
-        return $result;
+        return [$dayKey => $schedule
+            ? $this->computeSlots($day, $schedule->opens_at, $schedule->closes_at, $duration)
+            : []];
     }
 
     /** Which days of the current week have an active schedule (for the chip strip) */
@@ -272,9 +278,7 @@ class BookingWizard extends Component
         $weekDays      = collect(range(0, 6))->map(
             fn($d) => Carbon::parse($this->weekStart)->addDays($d)
         );
-        $windowDays    = collect(range(0, 1))->map(
-            fn($d) => Carbon::parse($this->windowDay)->addDays($d)
-        );
+        $windowDays    = collect([Carbon::parse($this->windowDay)]);
 
         return view('livewire.portal.booking-wizard', [
             'services'        => $services,
