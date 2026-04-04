@@ -44,6 +44,18 @@ class User extends Authenticatable implements MustVerifyEmail
         return $this->belongsToMany(Client::class);
     }
 
+    /**
+     * Superadmin siempre se considera verificado — no necesita confirmar email.
+     */
+    public function hasVerifiedEmail(): bool
+    {
+        if ($this->isSuperAdmin()) {
+            return true;
+        }
+
+        return $this->email_verified_at !== null;
+    }
+
     public function isAdmin(): bool
     {
         return in_array($this->role, ['admin', 'superadmin']);

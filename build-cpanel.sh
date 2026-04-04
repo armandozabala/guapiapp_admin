@@ -110,14 +110,16 @@ SESSION_DRIVER=file
 SESSION_LIFETIME=120
 SESSION_SECURE_COOKIE=true
 
-MAIL_MAILER=smtp
-MAIL_HOST=mail.tudominio.com
-MAIL_PORT=465
-MAIL_USERNAME=noreply@tudominio.com
-MAIL_PASSWORD=
-MAIL_ENCRYPTION=ssl
+MAIL_MAILER=sendmail
 MAIL_FROM_ADDRESS=noreply@tudominio.com
 MAIL_FROM_NAME="WhatsApp Admin"
+# Si prefieres SMTP en lugar de sendmail, comenta la línea de arriba y descomenta estas:
+#MAIL_MAILER=smtp
+#MAIL_HOST=mail.tudominio.com
+#MAIL_PORT=465
+#MAIL_USERNAME=noreply@tudominio.com
+#MAIL_PASSWORD=
+#MAIL_ENCRYPTION=ssl
 
 WHATSAPP_VERIFY_TOKEN=
 WHATSAPP_PHONE_NUMBER_ID=
