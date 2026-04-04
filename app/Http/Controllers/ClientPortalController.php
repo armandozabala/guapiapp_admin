@@ -79,7 +79,7 @@ class ClientPortalController extends Controller
 
         $history = $all->groupBy(fn ($a) => $a->scheduled_at->isoFormat('MMMM YYYY'));
 
-        // Earnings summary by service (confirmed only, paid or partial)
+        // Earnings summary by service — always from ALL past confirmed appointments (not filtered)
         $earningsByService = Appointment::with(['service', 'payments'])
             ->where('client_id', $client->id)
             ->where('scheduled_at', '<', now()->startOfDay())
@@ -89,14 +89,19 @@ class ClientPortalController extends Controller
             ->groupBy(fn ($a) => $a->service?->name ?? 'Sin servicio')
             ->map(fn ($appts) => [
                 'count'  => $appts->count(),
-                'total'  => $appts->sum(fn ($a) => $a->payments->sum('amount')),
+                'total'  => (float) $appts->sum(fn ($a) => (float) $a->payments->sum('amount')),
             ])
             ->sortByDesc('total');
+
+        // Grand total = sum of payments on the currently filtered appointments
+        $grandTotal = (float) $all
+            ->sum(fn ($a) => (float) $a->payments->sum('amount'));
 
         return view('portal.historial', [
             'client'            => $client,
             'history'           => $history,
             'earningsByService' => $earningsByService,
+            'grandTotal'        => $grandTotal,
             'filterStatus'      => $filterStatus,
             'filterPayment'     => $filterPayment,
             'total'             => $all->count(),

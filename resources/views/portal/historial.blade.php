@@ -17,7 +17,6 @@
 <body class="min-h-screen">
 
     {{-- ── Header con total de ganancias ───────────────────── --}}
-    @php $grandTotal = $earningsByService->sum('total'); @endphp
     <div style="background: linear-gradient(160deg, #4a90d9 0%, #2c6fba 60%, #1e5199 100%)">
         <div class="max-w-lg mx-auto px-4 pt-6 pb-6">
 
@@ -90,47 +89,51 @@
             <div class="grid grid-cols-2 gap-3 px-4 py-3">
 
                 {{-- Estado --}}
-                <div class="relative">
+                <div>
                     <label class="block text-xs font-semibold text-gray-400 mb-1.5 ml-0.5">Estado</label>
-                    <select name="status" onchange="document.getElementById('filter-form').submit()"
-                        class="w-full appearance-none rounded-xl border-2 px-3.5 py-2.5 pr-9 text-sm font-semibold
-                               cursor-pointer transition-all focus:outline-none
-                               {{ $filterStatus !== 'all' ? 'text-white' : 'bg-white border-gray-200 text-gray-700' }}"
-                        @if($filterStatus !== 'all') style="background:#4a90d9; border-color:#4a90d9" @endif>
-                        <option value="all"       {{ $filterStatus === 'all'       ? 'selected' : '' }}>Todas</option>
-                        <option value="confirmed" {{ $filterStatus === 'confirmed' ? 'selected' : '' }}>Confirmadas</option>
-                        <option value="cancelled" {{ $filterStatus === 'cancelled' ? 'selected' : '' }}>Canceladas</option>
-                        <option value="pending"   {{ $filterStatus === 'pending'   ? 'selected' : '' }}>Pendientes</option>
-                    </select>
-                    <svg class="absolute right-3 bottom-3 w-4 h-4 pointer-events-none
-                                {{ $filterStatus !== 'all' ? 'text-white/70' : 'text-gray-400' }}"
-                         fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
-                    </svg>
+                    <div class="relative">
+                        <select name="status" onchange="document.getElementById('filter-form').submit()"
+                            class="w-full appearance-none rounded-xl border-2 px-3.5 py-2.5 pr-9 text-sm font-semibold
+                                   cursor-pointer transition-all focus:outline-none
+                                   {{ $filterStatus !== 'all' ? 'text-white' : 'bg-white border-gray-200 text-gray-700' }}"
+                            @if($filterStatus !== 'all') style="background:#4a90d9; border-color:#4a90d9" @endif>
+                            <option value="all"       {{ $filterStatus === 'all'       ? 'selected' : '' }}>Todas</option>
+                            <option value="confirmed" {{ $filterStatus === 'confirmed' ? 'selected' : '' }}>Confirmadas</option>
+                            <option value="cancelled" {{ $filterStatus === 'cancelled' ? 'selected' : '' }}>Canceladas</option>
+                            <option value="pending"   {{ $filterStatus === 'pending'   ? 'selected' : '' }}>Pendientes</option>
+                        </select>
+                        <svg class="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 pointer-events-none
+                                    {{ $filterStatus !== 'all' ? 'text-white/70' : 'text-gray-400' }}"
+                             fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
+                        </svg>
+                    </div>
                 </div>
 
                 {{-- Pago --}}
                 @php
-                    $payBg = ['paid' => '#059669', 'partial' => '#ea580c', 'unpaid' => '#6b7280'];
+                    $payBg    = ['paid' => '#059669', 'partial' => '#ea580c', 'unpaid' => '#6b7280'];
                     $payColor = $payBg[$filterPayment] ?? null;
                 @endphp
-                <div class="relative">
+                <div>
                     <label class="block text-xs font-semibold text-gray-400 mb-1.5 ml-0.5">Pago</label>
-                    <select name="payment" onchange="document.getElementById('filter-form').submit()"
-                        class="w-full appearance-none rounded-xl border-2 px-3.5 py-2.5 pr-9 text-sm font-semibold
-                               cursor-pointer transition-all focus:outline-none
-                               {{ $filterPayment !== 'all' ? 'text-white' : 'bg-white border-gray-200 text-gray-700' }}"
-                        @if($payColor) style="background:{{ $payColor }}; border-color:{{ $payColor }}" @endif>
-                        <option value="all"     {{ $filterPayment === 'all'     ? 'selected' : '' }}>Todos</option>
-                        <option value="paid"    {{ $filterPayment === 'paid'    ? 'selected' : '' }}>Pagadas</option>
-                        <option value="partial" {{ $filterPayment === 'partial' ? 'selected' : '' }}>Con abono</option>
-                        <option value="unpaid"  {{ $filterPayment === 'unpaid'  ? 'selected' : '' }}>Sin pago</option>
-                    </select>
-                    <svg class="absolute right-3 bottom-3 w-4 h-4 pointer-events-none
-                                {{ $filterPayment !== 'all' ? 'text-white/70' : 'text-gray-400' }}"
-                         fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
-                    </svg>
+                    <div class="relative">
+                        <select name="payment" onchange="document.getElementById('filter-form').submit()"
+                            class="w-full appearance-none rounded-xl border-2 px-3.5 py-2.5 pr-9 text-sm font-semibold
+                                   cursor-pointer transition-all focus:outline-none
+                                   {{ $filterPayment !== 'all' ? 'text-white' : 'bg-white border-gray-200 text-gray-700' }}"
+                            @if($payColor) style="background:{{ $payColor }}; border-color:{{ $payColor }}" @endif>
+                            <option value="all"     {{ $filterPayment === 'all'     ? 'selected' : '' }}>Todos</option>
+                            <option value="paid"    {{ $filterPayment === 'paid'    ? 'selected' : '' }}>Pagadas</option>
+                            <option value="partial" {{ $filterPayment === 'partial' ? 'selected' : '' }}>Con abono</option>
+                            <option value="unpaid"  {{ $filterPayment === 'unpaid'  ? 'selected' : '' }}>Sin pago</option>
+                        </select>
+                        <svg class="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 pointer-events-none
+                                    {{ $filterPayment !== 'all' ? 'text-white/70' : 'text-gray-400' }}"
+                             fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
+                        </svg>
+                    </div>
                 </div>
             </div>
 
@@ -148,17 +151,18 @@
 
         {{-- ── Ganancias por servicio ──────────────────────────── --}}
         @if($earningsByService->count())
+        @php $allTimeTotal = $earningsByService->sum('total'); @endphp
         <div class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
             <div class="px-4 pt-4 pb-3 flex items-center justify-between border-b border-gray-100">
                 <h2 class="text-sm font-bold text-gray-700">Ganancias por servicio</h2>
                 <span class="text-xs font-semibold px-2.5 py-1 rounded-full"
                       style="background:#4a90d915; color:#1e5199">
-                    ${{ number_format($grandTotal, 0, ',', '.') }} total
+                    ${{ number_format($allTimeTotal, 0, ',', '.') }} total
                 </span>
             </div>
             <div class="divide-y divide-gray-100">
                 @foreach($earningsByService as $serviceName => $data)
-                @php $pct = $grandTotal > 0 ? ($data['total'] / $grandTotal * 100) : 0; @endphp
+                @php $pct = $allTimeTotal > 0 ? ($data['total'] / $allTimeTotal * 100) : 0; @endphp
                 <div class="px-4 py-3.5">
                     <div class="flex items-center justify-between mb-2">
                         <span class="text-sm font-semibold text-gray-800">{{ $serviceName }}</span>
