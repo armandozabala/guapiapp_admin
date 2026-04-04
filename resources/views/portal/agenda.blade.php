@@ -320,7 +320,7 @@
                                 <span class="text-gray-300 text-xs">·</span>
                                 <span class="text-sm text-gray-600 truncate">{{ $appt->contact->name ?? 'Cliente' }}</span>
                             </div>
-                            <div class="text-xs text-gray-400 truncate">{{ $appt->service->name }}</div>
+                            <div class="text-sm text-gray-500 truncate">{{ $appt->service->name }}</div>
                         </div>
 
                         {{-- Badges --}}
