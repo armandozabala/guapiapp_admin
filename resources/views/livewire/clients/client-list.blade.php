@@ -127,6 +127,7 @@
 
     {{-- ── Slide-over formulario ───────────────────────────── --}}
     @if($showForm)
+        {{-- Backdrop --}}
         <div class="fixed inset-0 bg-black/30 z-40"
              wire:click="closeForm"
              x-data
@@ -134,12 +135,14 @@
              x-transition:enter-start="opacity-0"
              x-transition:enter-end="opacity-100"></div>
 
+        {{-- Panel --}}
         <div class="fixed inset-y-0 right-0 w-full max-w-lg bg-white shadow-2xl z-50 flex flex-col"
              x-data
              x-transition:enter="transition ease-out duration-300"
              x-transition:enter-start="translate-x-full"
              x-transition:enter-end="translate-x-0">
 
+            {{-- Header --}}
             <div class="flex items-center justify-between px-6 py-4 border-b">
                 <div>
                     <h2 class="text-lg font-semibold text-gray-900">
@@ -157,10 +160,12 @@
                 </button>
             </div>
 
+            {{-- Form content --}}
             <div class="flex-1 overflow-y-auto px-6 py-6">
                 <livewire:clients.client-form
                     :client-id="$editingId"
                     :key="'form-'.($editingId ?? 'new')"
+                    x-on:client-saved.window="$wire.closeForm()"
                 />
             </div>
         </div>
