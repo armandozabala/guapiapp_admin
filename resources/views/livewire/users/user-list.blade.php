@@ -1,66 +1,63 @@
 <div class="p-6 overflow-auto h-full">
 
     {{-- Header --}}
-    <div class="flex justify-between items-center mb-6">
+    <div class="flex flex-wrap justify-between items-center gap-3 mb-6">
         <div>
             <h1 class="text-xl font-bold text-gray-900">Usuarios</h1>
             <p class="text-sm text-gray-500 mt-0.5">Gestiona administradores y agentes</p>
         </div>
         <button wire:click="openCreate"
-            class="flex items-center gap-2 bg-red-600 text-white px-4 py-2 rounded-lg hover:bg-red-700 transition text-sm font-medium">
+            class="flex items-center gap-2 bg-indigo-600 text-white px-4 py-2 rounded-lg hover:bg-indigo-700 transition text-sm font-medium">
             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/>
             </svg>
-            Agregar usuario
+            Agregar
         </button>
     </div>
 
     {{-- Lista --}}
     <div class="space-y-3">
         @foreach($users as $user)
-            <div class="bg-white border border-gray-200 rounded-xl p-5 flex items-center justify-between hover:shadow-sm transition">
-                <div class="flex items-center gap-4">
+            <div class="bg-white border border-gray-200 rounded-xl p-4 hover:shadow-sm transition">
+
+                {{-- Fila superior: avatar + info --}}
+                <div class="flex items-start gap-3">
                     {{-- Avatar --}}
                     <div class="w-10 h-10 rounded-full flex items-center justify-center shrink-0 font-semibold text-sm text-white
                         {{ $user->isSuperAdmin() ? 'bg-red-500' : ($user->isAdmin() ? 'bg-purple-500' : 'bg-blue-500') }}">
                         {{ strtoupper(substr($user->name, 0, 1)) }}
                     </div>
-                    <div>
-                        <div class="flex items-center gap-2">
-                            <span class="font-semibold text-gray-900">{{ $user->name }}</span>
+                    <div class="flex-1 min-w-0">
+                        <div class="flex items-center gap-2 flex-wrap">
+                            <span class="font-semibold text-gray-900 text-sm">{{ $user->name }}</span>
                             @if($user->isSuperAdmin())
-                                <span class="text-xs font-medium px-2 py-0.5 rounded-full bg-red-100 text-red-700">
-                                    Super Admin
-                                </span>
+                                <span class="text-xs font-medium px-2 py-0.5 rounded-full bg-red-100 text-red-700">Super Admin</span>
                             @elseif($user->isAdmin())
-                                <span class="text-xs font-medium px-2 py-0.5 rounded-full bg-purple-100 text-purple-700">
-                                    Admin
-                                </span>
+                                <span class="text-xs font-medium px-2 py-0.5 rounded-full bg-purple-100 text-purple-700">Admin</span>
                             @else
-                                <span class="text-xs font-medium px-2 py-0.5 rounded-full bg-blue-100 text-blue-700">
-                                    Agente
-                                </span>
+                                <span class="text-xs font-medium px-2 py-0.5 rounded-full bg-blue-100 text-blue-700">Agente</span>
                             @endif
                         </div>
-                        <div class="text-sm text-gray-500 mt-0.5">{{ $user->email }}</div>
+                        <div class="text-xs text-gray-500 mt-0.5 truncate">{{ $user->email }}</div>
                         @if($isSuperAdmin && $user->tenant)
                             <div class="text-xs text-gray-400 mt-0.5">{{ $user->tenant->name }}</div>
                         @elseif($user->role === 'agent')
-                            <div class="text-xs text-gray-400 mt-0.5">
+                            <div class="text-xs text-gray-400 mt-0.5 truncate">
                                 {{ $user->clients->pluck('name')->join(', ') ?: 'Sin negocios asignados' }}
                             </div>
                         @endif
                     </div>
                 </div>
 
-                <div class="flex items-center gap-3">
+                {{-- Fila inferior: botones --}}
+                <div class="flex items-center gap-2 flex-wrap mt-3 pt-3 border-t border-gray-100">
                     <span class="inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1 rounded-full
-                        {{ $user->active ? 'bg-red-100 text-red-700' : 'bg-gray-100 text-gray-500' }}">
-                        <span class="w-1.5 h-1.5 rounded-full {{ $user->active ? 'bg-red-500' : 'bg-gray-400' }}"></span>
+                        {{ $user->active ? 'bg-green-100 text-green-700' : 'bg-gray-100 text-gray-500' }}">
+                        <span class="w-1.5 h-1.5 rounded-full {{ $user->active ? 'bg-green-500' : 'bg-gray-400' }}"></span>
                         {{ $user->active ? 'Activo' : 'Inactivo' }}
                     </span>
                     <button wire:click="openEdit({{ $user->id }})"
-                        class="text-xs px-3 py-1.5 border border-gray-200 rounded-lg hover:bg-gray-50 text-gray-700 transition font-medium">
+                        class="inline-flex items-center gap-1 text-xs px-3 py-1.5 border border-gray-200 rounded-lg hover:bg-gray-50 text-gray-700 transition font-medium">
                         Editar
                     </button>
                     <button wire:click="toggleActive({{ $user->id }})"
@@ -68,7 +65,7 @@
                         {{ $user->active ? 'Desactivar' : 'Activar' }}
                     </button>
                     <button wire:click="askDelete({{ $user->id }})"
-                        class="text-xs px-3 py-1.5 border border-red-200 text-red-600 rounded-lg hover:bg-red-50 transition font-medium">
+                        class="inline-flex items-center gap-1 text-xs px-3 py-1.5 border border-red-200 text-red-600 rounded-lg hover:bg-red-50 transition font-medium ml-auto">
                         Eliminar
                     </button>
                 </div>
