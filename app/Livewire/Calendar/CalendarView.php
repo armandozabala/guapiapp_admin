@@ -16,7 +16,7 @@ use Livewire\Component;
 
 class CalendarView extends Component
 {
-    public string $view = 'week';
+    public string $view = '4days';
     public string $currentDate;
     public ?int $filterClientId = null;
     public bool $showConfirm = false;
