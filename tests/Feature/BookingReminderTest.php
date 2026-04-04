@@ -9,6 +9,7 @@ use App\Models\Contact;
 use App\Models\Service;
 use App\Models\Tenant;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Mail;
 use Tests\TestCase;
 
@@ -61,5 +62,130 @@ class BookingReminderTest extends TestCase
 
         $this->assertStringContainsString('Recordatorio', $subject);
         $this->assertStringContainsString('Corte de pelo', $subject);
+    }
+
+    public function test_command_sends_email_to_appointments_in_window(): void
+    {
+        Mail::fake();
+
+        $tenant  = Tenant::factory()->create();
+        $client  = Client::factory()->create([
+            'tenant_id'       => $tenant->id,
+            'wa_access_token' => 'fake-token',
+            'phone_number_id' => '111222333',
+        ]);
+        $contact = Contact::factory()->create([
+            'client_id' => $client->id,
+            'email'     => 'customer@example.com',
+        ]);
+        $service = Service::factory()->create(['client_id' => $client->id]);
+
+        $appt = Appointment::factory()->create([
+            'client_id'        => $client->id,
+            'contact_id'       => $contact->id,
+            'service_id'       => $service->id,
+            'status'           => 'confirmed',
+            'scheduled_at'     => now()->addHours(24),
+            'ends_at'          => now()->addHours(25),
+            'reminder_sent_at' => null,
+        ]);
+
+        Http::fake(['*' => Http::response(['messages' => [['id' => 'wamid.123']]], 200)]);
+
+        $this->artisan('app:send-appointment-reminders')->assertSuccessful();
+
+        Mail::assertSent(BookingReminderMail::class, fn ($m) =>
+            $m->hasTo('customer@example.com')
+        );
+
+        $this->assertNotNull($appt->fresh()->reminder_sent_at);
+    }
+
+    public function test_command_skips_already_reminded_appointments(): void
+    {
+        Mail::fake();
+
+        $tenant  = Tenant::factory()->create();
+        $client  = Client::factory()->create([
+            'tenant_id'       => $tenant->id,
+            'wa_access_token' => 'fake-token',
+            'phone_number_id' => '111222333',
+        ]);
+        $contact = Contact::factory()->create(['client_id' => $client->id, 'email' => 'x@x.com']);
+        $service = Service::factory()->create(['client_id' => $client->id]);
+
+        Appointment::factory()->create([
+            'client_id'        => $client->id,
+            'contact_id'       => $contact->id,
+            'service_id'       => $service->id,
+            'status'           => 'confirmed',
+            'scheduled_at'     => now()->addHours(24),
+            'ends_at'          => now()->addHours(25),
+            'reminder_sent_at' => now()->subMinutes(10),
+        ]);
+
+        Http::fake(['*' => Http::response([], 200)]);
+
+        $this->artisan('app:send-appointment-reminders')->assertSuccessful();
+
+        Mail::assertNothingSent();
+    }
+
+    public function test_command_skips_appointments_outside_window(): void
+    {
+        Mail::fake();
+
+        $tenant  = Tenant::factory()->create();
+        $client  = Client::factory()->create(['tenant_id' => $tenant->id]);
+        $contact = Contact::factory()->create(['client_id' => $client->id, 'email' => 'x@x.com']);
+        $service = Service::factory()->create(['client_id' => $client->id]);
+
+        Appointment::factory()->create([
+            'client_id'        => $client->id,
+            'contact_id'       => $contact->id,
+            'service_id'       => $service->id,
+            'status'           => 'confirmed',
+            'scheduled_at'     => now()->addHours(12),
+            'ends_at'          => now()->addHours(13),
+            'reminder_sent_at' => null,
+        ]);
+
+        $this->artisan('app:send-appointment-reminders')->assertSuccessful();
+
+        Mail::assertNothingSent();
+    }
+
+    public function test_command_skips_contact_with_no_email(): void
+    {
+        Mail::fake();
+
+        $tenant  = Tenant::factory()->create();
+        $client  = Client::factory()->create([
+            'tenant_id'       => $tenant->id,
+            'wa_access_token' => 'fake-token',
+            'phone_number_id' => '111222333',
+        ]);
+        $contact = Contact::factory()->create([
+            'client_id' => $client->id,
+            'email'     => null,
+        ]);
+        $service = Service::factory()->create(['client_id' => $client->id]);
+
+        $appt = Appointment::factory()->create([
+            'client_id'        => $client->id,
+            'contact_id'       => $contact->id,
+            'service_id'       => $service->id,
+            'status'           => 'confirmed',
+            'scheduled_at'     => now()->addHours(24),
+            'ends_at'          => now()->addHours(25),
+            'reminder_sent_at' => null,
+        ]);
+
+        Http::fake(['*' => Http::response(['messages' => [['id' => 'wamid.456']]], 200)]);
+
+        $this->artisan('app:send-appointment-reminders')->assertSuccessful();
+
+        Mail::assertNothingSent();
+        $this->assertNotNull($appt->fresh()->reminder_sent_at);
     }
 }
