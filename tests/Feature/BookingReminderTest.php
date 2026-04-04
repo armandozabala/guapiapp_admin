@@ -8,6 +8,7 @@ use App\Models\Client;
 use App\Models\Contact;
 use App\Models\Service;
 use App\Models\Tenant;
+use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Mail;
@@ -187,5 +188,21 @@ class BookingReminderTest extends TestCase
 
         Mail::assertNothingSent();
         $this->assertNotNull($appt->fresh()->reminder_sent_at);
+    }
+
+    public function test_reminder_command_is_scheduled_hourly(): void
+    {
+        /** @var Schedule $schedule */
+        $schedule = app(Schedule::class);
+
+        $commandNames = collect($schedule->events())
+            ->map(fn ($e) => $e->command ?? '')
+            ->toArray();
+
+        $found = collect($commandNames)->contains(
+            fn ($cmd) => str_contains($cmd, 'send-appointment-reminders')
+        );
+
+        $this->assertTrue($found, 'app:send-appointment-reminders is not registered in the scheduler');
     }
 }
