@@ -58,16 +58,17 @@
     <div class="max-w-lg mx-auto px-4 py-5 space-y-4">
 
         {{-- ── Filtros ─────────────────────────────────────────── --}}
+        <form method="GET" action="{{ route('portal.history', $client->portal_token) }}" id="filter-form">
         <div class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
 
             {{-- Header --}}
-            <div class="flex items-center justify-between px-4 py-3 border-b border-gray-100">
+            <div class="flex items-center justify-between px-4 py-3.5 border-b border-gray-100">
                 <div class="flex items-center gap-2">
                     <svg class="w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                             d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2a1 1 0 01-.293.707L13 13.414V19a1 1 0 01-.553.894l-4 2A1 1 0 017 21v-7.586L3.293 6.707A1 1 0 013 6V4z"/>
                     </svg>
-                    <span class="text-sm font-semibold text-gray-700">Filtrar</span>
+                    <span class="text-sm font-semibold text-gray-700">Filtrar resultados</span>
                 </div>
                 @if($filterStatus !== 'all' || $filterPayment !== 'all')
                     <a href="{{ route('portal.history', $client->portal_token) }}"
@@ -81,62 +82,85 @@
                 @endif
             </div>
 
-            {{-- Estado --}}
-            <div class="px-4 pt-3 pb-2">
-                <p class="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-2.5">Estado de la cita</p>
-                <div class="grid grid-cols-2 gap-2">
-                    @foreach([
-                        'all'       => ['Todas',       'text-gray-500'],
-                        'confirmed' => ['Confirmadas',  'text-blue-600'],
-                        'cancelled' => ['Canceladas',   'text-red-500'],
-                        'pending'   => ['Pendientes',   'text-amber-600'],
-                    ] as $val => [$label, $activeText])
-                    @php $isActive = $filterStatus === $val; @endphp
-                    <a href="{{ route('portal.history', ['token' => $client->portal_token, 'status' => $val, 'payment' => $filterPayment]) }}"
-                       class="flex items-center justify-center gap-1.5 py-2.5 rounded-xl text-sm font-semibold border transition-all
-                           {{ $isActive
-                               ? 'border-transparent text-white shadow-sm'
-                               : 'bg-gray-50 border-gray-200 text-gray-500 hover:bg-gray-100' }}"
-                       @if($isActive) style="background:#4a90d9" @endif>
-                        @if($isActive)
-                            <svg class="w-3.5 h-3.5 text-white/80" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/>
-                            </svg>
-                        @endif
-                        {{ $label }}
-                    </a>
-                    @endforeach
+            <div class="grid grid-cols-2 divide-x divide-gray-100">
+
+                {{-- Estado dropdown --}}
+                <div class="p-4">
+                    <label class="flex items-center gap-1.5 text-xs font-semibold text-gray-400 uppercase tracking-wider mb-3">
+                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                        </svg>
+                        Estado
+                    </label>
+                    <div class="relative">
+                        <select name="status"
+                                onchange="document.getElementById('filter-form').submit()"
+                                class="w-full appearance-none rounded-xl border-2 px-3 py-2.5 pr-9
+                                       text-sm font-semibold cursor-pointer transition-all
+                                       focus:outline-none focus:ring-0
+                                       {{ $filterStatus !== 'all'
+                                           ? 'text-white border-transparent'
+                                           : 'bg-gray-50 border-gray-200 text-gray-700 focus:border-blue-300' }}"
+                                @if($filterStatus !== 'all') style="background:#4a90d9" @endif>
+                            <option value="all"       {{ $filterStatus === 'all'       ? 'selected' : '' }}>Todas</option>
+                            <option value="confirmed" {{ $filterStatus === 'confirmed' ? 'selected' : '' }}>Confirmadas</option>
+                            <option value="cancelled" {{ $filterStatus === 'cancelled' ? 'selected' : '' }}>Canceladas</option>
+                            <option value="pending"   {{ $filterStatus === 'pending'   ? 'selected' : '' }}>Pendientes</option>
+                        </select>
+                        <svg class="absolute right-2.5 top-1/2 -translate-y-1/2 w-4 h-4 pointer-events-none
+                                    {{ $filterStatus !== 'all' ? 'text-white/70' : 'text-gray-400' }}"
+                             fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
+                        </svg>
+                    </div>
+                    @if($filterStatus !== 'all')
+                        <p class="text-xs mt-2 font-medium" style="color:#4a90d9">Filtro activo</p>
+                    @else
+                        <p class="text-xs mt-2 text-gray-400">Sin filtro</p>
+                    @endif
                 </div>
-            </div>
 
-            {{-- Divider --}}
-            <div class="mx-4 border-t border-dashed border-gray-100"></div>
-
-            {{-- Pago --}}
-            <div class="px-4 pt-3 pb-4">
-                <p class="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-2.5">Estado del pago</p>
-                <div class="grid grid-cols-2 gap-2">
-                    @foreach([
-                        'all'     => ['Todos los pagos', '#6b7280'],
-                        'paid'    => ['Pagadas',          '#059669'],
-                        'partial' => ['Con abono',        '#ea580c'],
-                        'unpaid'  => ['Sin pago',         '#9ca3af'],
-                    ] as $val => [$label, $activeColor])
-                    @php $isActive = $filterPayment === $val; @endphp
-                    <a href="{{ route('portal.history', ['token' => $client->portal_token, 'status' => $filterStatus, 'payment' => $val]) }}"
-                       class="flex items-center justify-center gap-1.5 py-2.5 rounded-xl text-sm font-semibold border transition-all
-                           {{ $isActive
-                               ? 'border-transparent text-white shadow-sm'
-                               : 'bg-gray-50 border-gray-200 text-gray-500 hover:bg-gray-100' }}"
-                       @if($isActive) style="background: {{ $activeColor }}" @endif>
-                        @if($isActive)
-                            <svg class="w-3.5 h-3.5 text-white/80" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/>
-                            </svg>
-                        @endif
-                        {{ $label }}
-                    </a>
-                    @endforeach
+                {{-- Pago dropdown --}}
+                @php
+                    $payColors = ['paid' => '#059669', 'partial' => '#ea580c', 'unpaid' => '#6b7280'];
+                    $payActive = $filterPayment !== 'all';
+                    $payColor  = $payColors[$filterPayment] ?? '#4a90d9';
+                @endphp
+                <div class="p-4">
+                    <label class="flex items-center gap-1.5 text-xs font-semibold text-gray-400 uppercase tracking-wider mb-3">
+                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                        </svg>
+                        Pago
+                    </label>
+                    <div class="relative">
+                        <select name="payment"
+                                onchange="document.getElementById('filter-form').submit()"
+                                class="w-full appearance-none rounded-xl border-2 px-3 py-2.5 pr-9
+                                       text-sm font-semibold cursor-pointer transition-all
+                                       focus:outline-none focus:ring-0
+                                       {{ $payActive
+                                           ? 'text-white border-transparent'
+                                           : 'bg-gray-50 border-gray-200 text-gray-700 focus:border-blue-300' }}"
+                                @if($payActive) style="background:{{ $payColor }}" @endif>
+                            <option value="all"     {{ $filterPayment === 'all'     ? 'selected' : '' }}>Todos</option>
+                            <option value="paid"    {{ $filterPayment === 'paid'    ? 'selected' : '' }}>Pagadas</option>
+                            <option value="partial" {{ $filterPayment === 'partial' ? 'selected' : '' }}>Con abono</option>
+                            <option value="unpaid"  {{ $filterPayment === 'unpaid'  ? 'selected' : '' }}>Sin pago</option>
+                        </select>
+                        <svg class="absolute right-2.5 top-1/2 -translate-y-1/2 w-4 h-4 pointer-events-none
+                                    {{ $payActive ? 'text-white/70' : 'text-gray-400' }}"
+                             fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
+                        </svg>
+                    </div>
+                    @if($payActive)
+                        <p class="text-xs mt-2 font-medium" style="color:{{ $payColor }}">Filtro activo</p>
+                    @else
+                        <p class="text-xs mt-2 text-gray-400">Sin filtro</p>
+                    @endif
                 </div>
             </div>
 
@@ -148,11 +172,12 @@
                         d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/>
                 </svg>
                 <span class="text-xs font-medium" style="color:#1e5199">
-                    {{ $total }} {{ $total === 1 ? 'cita encontrada' : 'citas encontradas' }} con los filtros aplicados
+                    {{ $total }} {{ $total === 1 ? 'cita encontrada' : 'citas encontradas' }}
                 </span>
             </div>
             @endif
         </div>
+        </form>
 
         {{-- ── Ganancias por servicio ──────────────────────────── --}}
         @if($earningsByService->count())
