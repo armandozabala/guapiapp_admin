@@ -2,7 +2,7 @@
 
 {{-- ── Progress steps ─────────────────────────────────────── --}}
 @if(!$booked)
-<div class="px-6 pt-5 pb-4 border-b border-gray-100">
+<div class="px-5 pt-4 pb-3 border-b border-gray-100">
     <div class="flex items-center gap-0">
         {{-- Step 1 --}}
         <div class="flex items-center gap-2 {{ $step >= 1 ? 'text-blue-600' : 'text-gray-400' }}">
@@ -98,18 +98,28 @@
 
 {{-- ── STEP 2: Choose date/time ────────────────────────────── --}}
 @if(!$booked && $step === 2)
-<div class="p-6">
+@php
+    $ws = \Carbon\Carbon::parse($weekStart);
+    $we = $ws->copy()->addDays(6);
 
-    {{-- Selected service summary --}}
-    <div class="flex items-center justify-between mb-5">
-        <div>
-            <h2 class="text-lg font-semibold text-gray-900">Elegí fecha y hora</h2>
-            <div class="flex items-center gap-2 mt-0.5">
-                <span class="text-xs text-blue-600 font-medium bg-blue-50 px-2 py-0.5 rounded-full">
-                    {{ $selectedService->name }}
-                </span>
-                <span class="text-xs text-gray-400">{{ $selectedService->duration_minutes }} min</span>
-            </div>
+    // Times available in the 2-day window (for the time axis)
+    $allTimes = collect($windowSlots)
+        ->flatten(1)
+        ->where('available', true)
+        ->pluck('time')
+        ->unique()
+        ->sort()
+        ->values();
+@endphp
+<div class="p-5">
+
+    {{-- Service bar --}}
+    <div class="flex items-center justify-between mb-4">
+        <div class="flex items-center gap-2">
+            <span class="px-2.5 py-1 bg-blue-50 text-blue-700 text-xs font-medium rounded-full border border-blue-100">
+                {{ $selectedService->name }}
+            </span>
+            <span class="text-xs text-gray-400">· {{ $selectedService->duration_minutes }} min</span>
         </div>
         <button wire:click="backToStep(1)"
             class="text-xs text-gray-400 hover:text-blue-600 transition-colors flex items-center gap-1">
@@ -120,78 +130,154 @@
         </button>
     </div>
 
-    {{-- Week navigation --}}
-    <div class="flex items-center justify-between mb-4">
-        <span class="text-sm font-medium text-gray-700">
+    {{-- ── Week navigation + Day chip strip ──────────────────── --}}
+    <div class="mb-4">
+        {{-- Week header --}}
+        <div class="flex items-center justify-between mb-2">
+            <span class="text-xs font-semibold text-gray-500 uppercase tracking-wider">
+                {{ $ws->isoFormat('D MMM') }} – {{ $we->isoFormat('D MMM YYYY') }}
+            </span>
+            <div class="flex gap-1">
+                <button wire:click="previousWeek"
+                    class="w-7 h-7 rounded-full hover:bg-gray-100 flex items-center justify-center transition-colors text-gray-400">
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/>
+                    </svg>
+                </button>
+                <button wire:click="nextWeek"
+                    class="w-7 h-7 rounded-full hover:bg-gray-100 flex items-center justify-center transition-colors text-gray-400">
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/>
+                    </svg>
+                </button>
+            </div>
+        </div>
+
+        {{-- Day chip strip --}}
+        <div class="flex gap-1.5 overflow-x-auto pb-1 scrollbar-hide">
+            @foreach($weekDays as $day)
             @php
-                $ws = \Carbon\Carbon::parse($weekStart);
-                $we = $ws->copy()->addDays(6);
+                $dKey        = $day->format('Y-m-d');
+                $hasActivity = $weekActivity[$dKey] ?? false;
+                $isPast      = $day->copy()->endOfDay()->isPast();
+                $isInWindow  = in_array($dKey, $windowDays->map(fn($d) => $d->format('Y-m-d'))->toArray());
             @endphp
-            {{ $ws->isoFormat('D MMM') }} – {{ $we->isoFormat('D MMM YYYY') }}
-        </span>
-        <div class="flex gap-1">
-            <button wire:click="previousWeek"
-                class="w-8 h-8 rounded-full hover:bg-gray-100 flex items-center justify-center transition-colors text-gray-500">
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/>
-                </svg>
+            <button
+                wire:click="selectWindowDay('{{ $dKey }}')"
+                @disabled($isPast || !$hasActivity)
+                class="flex-shrink-0 flex flex-col items-center px-3 py-2 rounded-xl border text-center transition-all
+                    @if($isInWindow)
+                        bg-blue-600 border-blue-600 text-white shadow-sm
+                    @elseif($isPast || !$hasActivity)
+                        bg-gray-50 border-gray-100 text-gray-300 cursor-not-allowed
+                    @else
+                        bg-white border-gray-200 text-gray-700 hover:border-blue-300 hover:bg-blue-50
+                    @endif">
+                <span class="text-xs font-medium uppercase tracking-wide leading-none mb-1">
+                    {{ $day->isoFormat('ddd') }}
+                </span>
+                <span class="text-base font-bold leading-none">{{ $day->format('j') }}</span>
+                @if($hasActivity && !$isPast)
+                    <span class="mt-1 w-1 h-1 rounded-full {{ $isInWindow ? 'bg-blue-300' : 'bg-blue-400' }}"></span>
+                @endif
             </button>
-            <button wire:click="nextWeek"
-                class="w-8 h-8 rounded-full hover:bg-gray-100 flex items-center justify-center transition-colors text-gray-500">
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/>
-                </svg>
-            </button>
+            @endforeach
         </div>
     </div>
 
-    {{-- Day columns (Google Calendar style) --}}
-    <div class="grid grid-cols-7 gap-1 mb-2">
-        @foreach($weekDays as $day)
-        @php
-            $dayKey   = $day->format('Y-m-d');
-            $slots    = $weekSlots[$dayKey] ?? [];
-            $hasSlots = collect($slots)->where('available', true)->isNotEmpty();
-        @endphp
-        <div class="text-center">
-            {{-- Day header --}}
-            <div class="mb-2">
-                <p class="text-xs font-medium uppercase tracking-wider {{ $day->isToday() ? 'text-blue-600' : 'text-gray-400' }}">
+    {{-- ── 2-day calendar grid ─────────────────────────────── --}}
+    <div class="border border-gray-200 rounded-xl overflow-hidden">
+
+        {{-- Day headers --}}
+        <div class="grid border-b border-gray-200 bg-gray-50"
+             style="grid-template-columns: 48px 1fr 1fr">
+            <div class="border-r border-gray-200"></div>
+            @foreach($windowDays as $day)
+            @php $isToday = $day->isToday(); @endphp
+            <div class="text-center py-3 border-r border-gray-200 last:border-r-0">
+                <p class="text-xs font-semibold uppercase tracking-wider {{ $isToday ? 'text-blue-600' : 'text-gray-500' }}">
                     {{ $day->isoFormat('ddd') }}
                 </p>
-                <div class="w-8 h-8 mx-auto mt-1 rounded-full flex items-center justify-center text-sm font-semibold
-                    {{ $day->isToday() ? 'bg-blue-600 text-white' : 'text-gray-700' }}">
+                <div class="w-8 h-8 mx-auto mt-1 rounded-full flex items-center justify-center text-sm font-bold
+                    {{ $isToday ? 'bg-blue-600 text-white shadow-sm' : 'text-gray-800' }}">
                     {{ $day->format('j') }}
                 </div>
+                <p class="text-xs text-gray-400 mt-0.5">{{ $day->isoFormat('MMM') }}</p>
             </div>
-
-            {{-- Time slots --}}
-            <div class="space-y-1">
-                @forelse(collect($slots)->where('available', true)->take(6) as $slot)
-                    <button wire:click="selectSlot('{{ $dayKey }}', '{{ $slot['time'] }}')"
-                        class="w-full text-xs py-1.5 rounded-lg font-medium
-                               bg-blue-50 text-blue-700 border border-blue-100
-                               hover:bg-blue-600 hover:text-white hover:border-blue-600 transition-colors">
-                        {{ $slot['time'] }}
-                    </button>
-                @empty
-                    <div class="h-8 flex items-center justify-center">
-                        <span class="text-gray-200 text-lg">—</span>
-                    </div>
-                @endforelse
-
-                @if(collect($slots)->where('available', true)->count() > 6)
-                    @php $extra = collect($slots)->where('available', true)->count() - 6; @endphp
-                    <p class="text-xs text-gray-400 text-center mt-1">+{{ $extra }}</p>
-                @endif
-            </div>
+            @endforeach
         </div>
-        @endforeach
+
+        {{-- Time rows --}}
+        @if($allTimes->isEmpty())
+            <div class="py-10 text-center text-gray-400">
+                <svg class="w-8 h-8 mx-auto mb-2 opacity-30" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"
+                        d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                </svg>
+                <p class="text-sm font-medium text-gray-400">Sin disponibilidad</p>
+                <p class="text-xs text-gray-300 mt-1">Seleccioná otro día o semana</p>
+            </div>
+        @else
+            @foreach($allTimes as $slotTime)
+            @php
+                $hour  = (int) explode(':', $slotTime)[0];
+                $min   = (int) explode(':', $slotTime)[1];
+                $label = $min === 0
+                    ? ($hour < 12 ? $hour.'am' : ($hour === 12 ? '12pm' : ($hour-12).'pm'))
+                    : '';
+            @endphp
+            <div class="grid border-b border-gray-100 last:border-b-0"
+                 style="grid-template-columns: 48px 1fr 1fr">
+                {{-- Time label --}}
+                <div class="border-r border-gray-200 flex items-center justify-end pr-2.5 py-1.5 bg-gray-50/50">
+                    @if($label)
+                        <span class="text-xs text-gray-400 font-medium tabular-nums">{{ $label }}</span>
+                    @endif
+                </div>
+                {{-- 2 day cells --}}
+                @foreach($windowDays as $day)
+                @php
+                    $dayKey   = $day->format('Y-m-d');
+                    $daySlots = collect($windowSlots[$dayKey] ?? []);
+                    $slot     = $daySlots->firstWhere('time', $slotTime);
+                @endphp
+                <div class="border-r border-gray-100 last:border-r-0 flex items-center justify-center px-2 py-1.5">
+                    @if($slot && $slot['available'])
+                        <button wire:click="selectSlot('{{ $dayKey }}', '{{ $slotTime }}')"
+                            class="w-full text-xs py-2 rounded-lg font-semibold
+                                   bg-blue-50 text-blue-700 border border-blue-100
+                                   hover:bg-blue-600 hover:text-white hover:border-blue-600
+                                   active:scale-95 transition-all">
+                            {{ $slotTime }}
+                        </button>
+                    @else
+                        <div class="w-full h-8 rounded-lg bg-gray-50 border border-gray-100"></div>
+                    @endif
+                </div>
+                @endforeach
+            </div>
+            @endforeach
+        @endif
     </div>
 
-    <p class="text-xs text-gray-400 text-center mt-3">
-        Los horarios en gris ya están reservados · Zona horaria local
-    </p>
+    {{-- 2-day navigator --}}
+    <div class="flex items-center justify-between mt-3">
+        <button wire:click="previousDays"
+            class="flex items-center gap-1.5 text-xs text-gray-400 hover:text-blue-600 transition-colors">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/>
+            </svg>
+            2 días atrás
+        </button>
+        <p class="text-xs text-gray-400">Zona horaria local</p>
+        <button wire:click="nextDays"
+            class="flex items-center gap-1.5 text-xs text-gray-400 hover:text-blue-600 transition-colors">
+            2 días adelante
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/>
+            </svg>
+        </button>
+    </div>
 </div>
 @endif
 

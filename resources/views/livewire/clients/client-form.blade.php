@@ -64,9 +64,12 @@
                     Descripción
                     <span class="text-gray-400 font-normal">(opcional)</span>
                 </label>
-                <textarea wire:model="description" rows="2"
-                    placeholder="Breve descripción del negocio..."
-                    class="w-full border border-gray-300 rounded-lg px-3 py-2.5 text-sm focus:ring-2 focus:ring-green-500 focus:border-transparent transition resize-none"></textarea>
+                <textarea wire:model="description" rows="5"
+                    placeholder="Descripción del negocio, servicios que ofrece, horarios, etc."
+                    class="w-full border border-gray-300 rounded-lg px-3 py-2.5 text-sm focus:ring-2 focus:ring-green-500 focus:border-transparent transition resize-y"></textarea>
+                <p class="text-xs text-gray-400 mt-1 text-right">
+                    {{ strlen($description ?? '') }} / 2000
+                </p>
                 @error('description') <p class="text-red-500 text-xs mt-1">{{ $message }}</p> @enderror
             </div>
 

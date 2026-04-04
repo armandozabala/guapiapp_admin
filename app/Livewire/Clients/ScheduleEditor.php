@@ -25,8 +25,8 @@ class ScheduleEditor extends Component
             $s = $schedules->get($i);
             $this->days[$i] = [
                 'active'    => $s?->active ?? false,
-                'opens_at'  => $s?->opens_at ?? '08:00',
-                'closes_at' => $s?->closes_at ?? '18:00',
+                'opens_at'  => substr($s?->opens_at ?? '08:00', 0, 5),
+                'closes_at' => substr($s?->closes_at ?? '18:00', 0, 5),
             ];
         }
     }

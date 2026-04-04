@@ -26,7 +26,7 @@ class ClientForm extends Component
         return [
             'name'             => 'required|string|max:255',
             'email'            => 'nullable|email|max:255',
-            'description'      => 'nullable|string|max:500',
+            'description'      => 'nullable|string|max:2000',
             'address'          => 'nullable|string|max:255',
             'phone_number_id'  => 'required|string|max:255|unique:clients,phone_number_id' . ($this->clientId ? ",{$this->clientId}" : ''),
             'wa_access_token'  => 'required|string',
