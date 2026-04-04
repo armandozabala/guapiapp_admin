@@ -199,7 +199,7 @@
         <div class="bg-white border border-gray-200 rounded-xl overflow-hidden divide-y divide-gray-100">
             @foreach($hours as $hour)
             @php
-                $label    = $hour < 12 ? $hour.' AM' : ($hour === 12 ? '12 PM' : ($hour - 12).' PM');
+                $label    = str_pad($hour, 2, '0', STR_PAD_LEFT).':00';
                 $rowSlots = $byHour->get($hour, collect())->sortBy('time')->values();
             @endphp
             <div class="flex items-start gap-3 px-4 py-3 hover:bg-gray-50/50 transition-colors">
