@@ -98,20 +98,6 @@
 
 {{-- ── STEP 2: Choose date/time ────────────────────────────── --}}
 @if(!$booked && $step === 2)
-@php
-    $ws = \Carbon\Carbon::parse($weekStart);
-    $we = $ws->copy()->addDays(6);
-
-    // All slot times (available + unavailable) across both days — for the full time column
-    $allTimes = collect($windowSlots)
-        ->flatten(1)
-        ->pluck('time')
-        ->unique()
-        ->sort()
-        ->values();
-
-    $hasAnyAvailable = collect($windowSlots)->flatten(1)->where('available', true)->isNotEmpty();
-@endphp
 <div class="p-5">
 
     {{-- Service bar --}}
@@ -188,11 +174,16 @@
         </div>
     </div>
 
-    {{-- ── Time slots for selected day ───────────────────────── --}}
+    {{-- ── Time slots — Google Calendar timeline ──────────────── --}}
     @php
-        $dayKey   = $windowDays->first()->format('Y-m-d');
-        $daySlots = collect($windowSlots[$dayKey] ?? []);
+        $dayKey    = $windowDays->first()->format('Y-m-d');
+        $daySlots  = collect($windowSlots[$dayKey] ?? []);
         $available = $daySlots->where('available', true);
+
+        // Group available slots by hour for the timeline rows
+        $byHour = $available->groupBy(fn($s) => (int) explode(':', $s['time'])[0]);
+        // Determine hour range to render
+        $hours  = $byHour->keys()->sort()->values();
     @endphp
 
     @if($daySlots->isEmpty() || $available->isEmpty())
@@ -205,20 +196,32 @@
             <p class="text-xs text-gray-300 mt-1">Seleccioná otro día</p>
         </div>
     @else
-        <div class="bg-white border border-gray-200 rounded-xl overflow-hidden">
-            <div class="grid grid-cols-3 sm:grid-cols-4 gap-2 p-4">
-                @foreach($daySlots as $slot)
-                    @if($slot['available'])
+        <div class="bg-white border border-gray-200 rounded-xl overflow-hidden divide-y divide-gray-100">
+            @foreach($hours as $hour)
+            @php
+                $label    = $hour < 12 ? $hour.' AM' : ($hour === 12 ? '12 PM' : ($hour - 12).' PM');
+                $rowSlots = $byHour->get($hour, collect())->sortBy('time')->values();
+            @endphp
+            <div class="flex items-start gap-3 px-4 py-3 hover:bg-gray-50/50 transition-colors">
+                {{-- Hour label --}}
+                <span class="text-xs font-medium text-gray-400 w-10 shrink-0 pt-2 text-right tabular-nums">
+                    {{ $label }}
+                </span>
+
+                {{-- Slot pills for this hour --}}
+                <div class="flex flex-wrap gap-2 flex-1">
+                    @foreach($rowSlots as $slot)
                         <button wire:click="selectSlot('{{ $dayKey }}', '{{ $slot['time'] }}')"
-                            class="py-3 rounded-xl text-sm font-semibold text-center
+                            class="px-4 py-2 rounded-xl text-sm font-semibold
                                    bg-blue-50 text-blue-700 border border-blue-100
                                    hover:bg-blue-600 hover:text-white hover:border-blue-600
                                    active:scale-95 transition-all">
                             {{ $slot['time'] }}
                         </button>
-                    @endif
-                @endforeach
+                    @endforeach
+                </div>
             </div>
+            @endforeach
         </div>
     @endif
 
