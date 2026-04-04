@@ -17,28 +17,6 @@ return [
 
     /*
     |---------------------------------------------------------------------------
-    | Asset URL
-    |---------------------------------------------------------------------------
-    | Livewire uses this URL to serve its JavaScript assets. Set this to
-    | APP_URL to ensure correct paths on shared/subdirectory hosting.
-    |
-    */
-
-    'asset_url' => env('APP_URL', null),
-
-    /*
-    |---------------------------------------------------------------------------
-    | App URL
-    |---------------------------------------------------------------------------
-    | Livewire uses this URL to make AJAX requests (livewire/update).
-    | Must match exactly what the browser sees (http/https, domain).
-    |
-    */
-
-    'app_url' => env('APP_URL', null),
-
-    /*
-    |---------------------------------------------------------------------------
     | View Path
     |---------------------------------------------------------------------------
     |
@@ -136,7 +114,7 @@ return [
     |
     */
 
-    'inject_assets' => true,
+    'inject_assets' => false,
 
     /*
     |---------------------------------------------------------------------------

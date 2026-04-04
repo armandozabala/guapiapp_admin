@@ -7,26 +7,25 @@ use Livewire\Volt\Component;
 
 new #[Layout('layouts.guest')] class extends Component
 {
-    public LoginForm $form;
+    public string $email    = '';
+    public string $password = '';
+    public bool   $remember = false;
 
-    public function mount(): void
-    {
-        $this->form->email    = 'admin@admin.com';
-        $this->form->password = 'admin123';
-    }
-
-    /**
-     * Handle an incoming authentication request.
-     */
     public function login(): void
     {
-        $this->validate();
+        $this->validate([
+            'email'    => ['required', 'string', 'email'],
+            'password' => ['required', 'string', 'min:1'],
+        ]);
 
-        $this->form->authenticate();
+        if (! auth()->attempt(['email' => $this->email, 'password' => $this->password], $this->remember)) {
+            $this->addError('email', 'Las credenciales no son correctas.');
+            return;
+        }
 
         Session::regenerate();
 
-        $this->redirectIntended(default: route('dashboard', absolute: false), navigate: true);
+        $this->redirect(route('dashboard'), navigate: false);
     }
 }; ?>
 
@@ -59,17 +58,18 @@ new #[Layout('layouts.guest')] class extends Component
                             d="M16 12a4 4 0 10-8 0 4 4 0 008 0zm0 0v1.5a2.5 2.5 0 005 0V12a9 9 0 10-9 9m4.5-1.206a8.959 8.959 0 01-4.5 1.207"/>
                     </svg>
                 </div>
-                <input wire:model="form.email"
+                <input wire:model="email"
                     id="email" type="email" name="email"
                     required autofocus autocomplete="username"
-                    placeholder="admin@admin.com"
-                    class="w-full pl-9 pr-4 py-2.5 border border-gray-300 rounded-lg text-sm
+                    placeholder="correo@ejemplo.com"
+                    class="w-full pl-9 pr-4 py-2.5 bg-white border @error('email') border-red-400 @else border-gray-300 @enderror
+                           rounded-lg text-sm text-gray-900
                            focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent
                            placeholder-gray-400 transition">
             </div>
-            @error('form.email')
+            @error('email')
                 <p class="mt-1.5 text-xs text-red-600 flex items-center gap-1">
-                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/>
                     </svg>
                     {{ $message }}
@@ -83,12 +83,10 @@ new #[Layout('layouts.guest')] class extends Component
                 <label for="password" class="block text-sm font-medium text-gray-700">
                     Contraseña
                 </label>
-                @if (Route::has('password.request'))
-                    <a href="{{ route('password.request') }}" wire:navigate
-                        class="text-xs text-green-600 hover:text-green-700 font-medium transition">
-                        ¿Olvidaste tu contraseña?
-                    </a>
-                @endif
+                <a href="{{ route('password.request') }}"
+                    class="text-xs text-green-600 hover:text-green-700 font-medium transition">
+                    ¿Olvidaste tu contraseña?
+                </a>
             </div>
             <div class="relative">
                 <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
@@ -97,14 +95,18 @@ new #[Layout('layouts.guest')] class extends Component
                             d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/>
                     </svg>
                 </div>
-                <input wire:model="form.password"
-                    id="password" :type="show ? 'text' : 'password'" name="password"
+                <input wire:model="password"
+                    id="password"
+                    type="password"
+                    x-bind:type="show ? 'text' : 'password'"
+                    name="password"
                     required autocomplete="current-password"
-                    placeholder="••••••••"
-                    class="w-full pl-9 pr-10 py-2.5 border border-gray-300 rounded-lg text-sm
+                    placeholder="Tu contraseña"
+                    class="w-full pl-9 pr-10 py-2.5 bg-white border @error('password') border-red-400 @else border-gray-300 @enderror
+                           rounded-lg text-sm text-gray-900
                            focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent
                            placeholder-gray-400 transition">
-                <button type="button" @click="show = !show"
+                <button type="button" x-on:click="show = !show"
                     class="absolute inset-y-0 right-0 pr-3 flex items-center text-gray-400 hover:text-gray-600 transition">
                     <svg x-show="!show" class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
@@ -112,15 +114,15 @@ new #[Layout('layouts.guest')] class extends Component
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                             d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/>
                     </svg>
-                    <svg x-show="show" class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <svg x-show="show" x-cloak class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                             d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l3.59 3.59m0 0A9.953 9.953 0 0112 5c4.478 0 8.268 2.943 9.543 7a10.025 10.025 0 01-4.132 5.411m0 0L21 21"/>
                     </svg>
                 </button>
             </div>
-            @error('form.password')
+            @error('password')
                 <p class="mt-1.5 text-xs text-red-600 flex items-center gap-1">
-                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/>
                     </svg>
                     {{ $message }}
@@ -130,7 +132,7 @@ new #[Layout('layouts.guest')] class extends Component
 
         {{-- Recordarme --}}
         <div class="flex items-center">
-            <input wire:model="form.remember" id="remember" type="checkbox" name="remember"
+            <input wire:model="remember" id="remember" type="checkbox" name="remember"
                 class="w-4 h-4 border-gray-300 rounded text-green-600 focus:ring-green-500 cursor-pointer">
             <label for="remember" class="ml-2 text-sm text-gray-600 cursor-pointer select-none">
                 Mantener sesión iniciada
@@ -144,9 +146,7 @@ new #[Layout('layouts.guest')] class extends Component
                    focus:outline-none focus:ring-2 focus:ring-green-500 focus:ring-offset-2
                    disabled:opacity-60"
             wire:loading.attr="disabled">
-            <span wire:loading.remove wire:target="login">
-                Ingresar
-            </span>
+            <span wire:loading.remove wire:target="login">Ingresar</span>
             <span wire:loading wire:target="login" class="flex items-center gap-2">
                 <svg class="animate-spin w-4 h-4" fill="none" viewBox="0 0 24 24">
                     <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/>
@@ -160,18 +160,19 @@ new #[Layout('layouts.guest')] class extends Component
 
     <p class="mt-6 text-center text-sm text-gray-500">
         ¿No tenés cuenta?
-        <a href="{{ route('register.organization') }}" wire:navigate class="text-green-600 hover:text-green-700 font-semibold transition">
+        <a href="{{ route('register.organization') }}" class="text-green-600 hover:text-green-700 font-semibold transition">
             Crear organización
         </a>
     </p>
 
-    {{-- Credenciales de demo --}}
+    @if(app()->environment('local'))
     <div class="mt-4 p-3 bg-gray-50 border border-gray-200 rounded-lg">
         <p class="text-xs text-gray-500 text-center font-medium mb-1">Credenciales de demo</p>
-        <div class="flex justify-center gap-4 text-xs text-gray-600">
-            <span><span class="text-gray-400">Email:</span> admin@admin.com</span>
-            <span><span class="text-gray-400">Pass:</span> admin123</span>
+        <div class="flex flex-col items-center gap-1 text-xs text-gray-600">
+            <span><span class="text-gray-400">Superadmin:</span> superadmin@admin.com / admin123</span>
+            <span><span class="text-gray-400">Admin:</span> admin@admin.com / admin123</span>
         </div>
     </div>
+    @endif
 
 </div>

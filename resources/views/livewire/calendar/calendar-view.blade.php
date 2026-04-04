@@ -669,183 +669,180 @@
     </div>
     @endif
 
-    {{-- ── Slide-over nueva cita ───────────────────────────────── --}}
+    {{-- ── Modal nueva cita ────────────────────────────────────── --}}
     @if($showCreate)
-        <div class="fixed inset-0 bg-black/30 z-40"
-             wire:click="$set('showCreate', false)"
+        <div class="fixed inset-0 bg-black/40 z-40 flex items-center justify-center p-4"
              x-data
              x-transition:enter="transition ease-out duration-200"
              x-transition:enter-start="opacity-0"
-             x-transition:enter-end="opacity-100"></div>
-
-        <div class="fixed inset-y-0 right-0 w-full max-w-md bg-white shadow-2xl z-50 flex flex-col"
-             x-data
-             x-transition:enter="transition ease-out duration-300"
-             x-transition:enter-start="translate-x-full"
-             x-transition:enter-end="translate-x-0"
+             x-transition:enter-end="opacity-100"
              @keydown.escape.window="$wire.set('showCreate', false)">
 
-            {{-- Header --}}
-            <div class="flex items-center justify-between px-6 py-4 border-b shrink-0 bg-white">
-                <div class="flex items-center gap-3">
-                    <div class="w-9 h-9 bg-blue-100 rounded-lg flex items-center justify-center">
-                        <svg class="w-5 h-5 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/>
-                        </svg>
-                    </div>
-                    <div>
-                        <h3 class="font-semibold text-gray-900">Nueva cita</h3>
-                        @if($createDate)
-                            <p class="text-xs text-gray-500">
-                                {{ \Carbon\Carbon::parse($createDate)->isoFormat('ddd D [de] MMM') }}
-                                @if($createTime) · {{ $createTime }} @endif
-                            </p>
-                        @endif
-                    </div>
-                </div>
-                <button wire:click="$set('showCreate', false)"
-                    class="p-2 text-gray-400 hover:text-gray-600 hover:bg-gray-100 rounded-lg transition">
-                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
-                    </svg>
-                </button>
-            </div>
+            <div class="bg-white rounded-xl shadow-xl w-full max-w-lg z-50 flex flex-col max-h-[90vh]"
+                 x-transition:enter="transition ease-out duration-200"
+                 x-transition:enter-start="opacity-0 scale-95"
+                 x-transition:enter-end="opacity-100 scale-100">
 
-            {{-- Form --}}
-            <form wire:submit="saveCreate" class="flex-1 overflow-y-auto px-6 py-5 space-y-5">
-
-                {{-- Negocio --}}
-                @if($filterClientId)
-                    {{-- Ya hay negocio filtrado: solo mostramos el nombre --}}
-                    <div class="flex items-center gap-2 text-sm text-gray-600 bg-gray-50 border border-gray-200 rounded-lg px-3 py-2.5">
-                        <svg class="w-4 h-4 text-gray-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-2 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"/>
-                        </svg>
-                        <span class="font-medium">{{ $clients->firstWhere('id', $filterClientId)?->name }}</span>
-                    </div>
-                @else
-                    <div>
-                        <label class="block text-sm font-medium text-gray-700 mb-1.5">
-                            Negocio <span class="text-red-500">*</span>
-                        </label>
-                        <select wire:model.live="createClientId"
-                            class="w-full border border-gray-300 rounded-lg px-3 py-2.5 text-sm focus:ring-2 focus:ring-blue-500 focus:border-transparent bg-white">
-                            <option value="">Selecciona un negocio...</option>
-                            @foreach($clients as $client)
-                                <option value="{{ $client->id }}">{{ $client->name }}</option>
-                            @endforeach
-                        </select>
-                        @error('createClientId') <p class="text-red-500 text-xs mt-1">{{ $message }}</p> @enderror
-                    </div>
-                @endif
-
-                {{-- Servicio --}}
-                @if($createClientId)
-                    <div>
-                        <label class="block text-sm font-medium text-gray-700 mb-1.5">
-                            Servicio <span class="text-red-500">*</span>
-                        </label>
-                        <div class="space-y-2">
-                            @foreach($createServices as $svc)
-                                <label class="flex items-center justify-between border rounded-lg px-4 py-3 cursor-pointer transition
-                                    {{ (int)$createServiceId === $svc->id ? 'border-blue-500 bg-blue-50' : 'border-gray-200 hover:border-gray-300 hover:bg-gray-50' }}">
-                                    <div class="flex items-center gap-3">
-                                        <input type="radio" wire:model.live="createServiceId" value="{{ $svc->id }}"
-                                            class="text-blue-600 focus:ring-blue-500">
-                                        <span class="text-sm font-medium text-gray-900">{{ $svc->name }}</span>
-                                    </div>
-                                    <span class="text-xs text-gray-500 font-medium">{{ $svc->duration_label }}</span>
-                                </label>
-                            @endforeach
-                            @if($createServices->isEmpty())
-                                <p class="text-sm text-gray-400 text-center py-4">Sin servicios activos para este negocio</p>
+                {{-- Header --}}
+                <div class="flex items-center justify-between px-6 py-4 border-b shrink-0">
+                    <div class="flex items-center gap-3">
+                        <div class="w-9 h-9 bg-blue-100 rounded-lg flex items-center justify-center">
+                            <svg class="w-5 h-5 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                    d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/>
+                            </svg>
+                        </div>
+                        <div>
+                            <h3 class="font-semibold text-gray-900">Nueva cita</h3>
+                            @if($createDate)
+                                <p class="text-xs text-gray-500">
+                                    {{ \Carbon\Carbon::parse($createDate)->isoFormat('ddd D [de] MMM') }}
+                                    @if($createTime) · {{ $createTime }} @endif
+                                </p>
                             @endif
                         </div>
-                        @error('createServiceId') <p class="text-red-500 text-xs mt-1">{{ $message }}</p> @enderror
                     </div>
-                @endif
-
-                {{-- Fecha y hora --}}
-                <div class="grid grid-cols-2 gap-4">
-                    <div>
-                        <label class="block text-sm font-medium text-gray-700 mb-1.5">Fecha <span class="text-red-500">*</span></label>
-                        <input wire:model.live="createDate" type="date"
-                            class="w-full border border-gray-300 rounded-lg px-3 py-2.5 text-sm focus:ring-2 focus:ring-blue-500 focus:border-transparent">
-                        @error('createDate') <p class="text-red-500 text-xs mt-1">{{ $message }}</p> @enderror
-                    </div>
-                    <div>
-                        <label class="block text-sm font-medium text-gray-700 mb-1.5">Hora <span class="text-red-500">*</span></label>
-                        <input wire:model.live="createTime" type="time"
-                            class="w-full border border-gray-300 rounded-lg px-3 py-2.5 text-sm focus:ring-2 focus:ring-blue-500 focus:border-transparent">
-                        @error('createTime') <p class="text-red-500 text-xs mt-1">{{ $message }}</p> @enderror
-                    </div>
+                    <button wire:click="$set('showCreate', false)"
+                        class="p-1.5 text-gray-400 hover:text-gray-600 hover:bg-gray-100 rounded-lg transition">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+                        </svg>
+                    </button>
                 </div>
 
-                @if($createEndsAt)
-                    <div class="flex items-center gap-2 bg-blue-50 text-blue-700 rounded-lg px-4 py-2.5 text-sm">
-                        <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
-                        </svg>
-                        Finaliza a las <strong class="ml-1">{{ $createEndsAt }}</strong>
-                    </div>
-                @endif
+                {{-- Form (scrollable) --}}
+                <form wire:submit="saveCreate" class="flex-1 overflow-y-auto px-6 py-5 space-y-5">
 
-                {{-- Contacto --}}
-                @if($createClientId)
-                    <div>
-                        <label class="block text-sm font-medium text-gray-700 mb-1.5">Contacto</label>
-                        <div class="flex bg-gray-100 rounded-lg p-1 mb-3">
-                            <button type="button"
-                                wire:click="$set('createContactType', 'existing')"
-                                class="flex-1 py-1.5 text-xs font-medium rounded-md transition
-                                    {{ $createContactType === 'existing' ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-500 hover:text-gray-700' }}">
-                                Existente
-                            </button>
-                            <button type="button"
-                                wire:click="$set('createContactType', 'new')"
-                                class="flex-1 py-1.5 text-xs font-medium rounded-md transition
-                                    {{ $createContactType === 'new' ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-500 hover:text-gray-700' }}">
-                                Nuevo
-                            </button>
+                    {{-- Negocio --}}
+                    @if($filterClientId)
+                        <div class="flex items-center gap-2 text-sm text-gray-600 bg-gray-50 border border-gray-200 rounded-lg px-3 py-2.5">
+                            <svg class="w-4 h-4 text-gray-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-2 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"/>
+                            </svg>
+                            <span class="font-medium">{{ $clients->firstWhere('id', $filterClientId)?->name }}</span>
                         </div>
-
-                        @if($createContactType === 'existing')
-                            <select wire:model="createContactId"
+                    @else
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1.5">
+                                Negocio <span class="text-red-500">*</span>
+                            </label>
+                            <select wire:model.live="createClientId"
                                 class="w-full border border-gray-300 rounded-lg px-3 py-2.5 text-sm focus:ring-2 focus:ring-blue-500 focus:border-transparent bg-white">
-                                <option value="">Selecciona un contacto...</option>
-                                @foreach($createContacts as $contact)
-                                    <option value="{{ $contact->id }}">
-                                        {{ $contact->name ?? $contact->phone }} · {{ $contact->phone }}
-                                    </option>
+                                <option value="">Selecciona un negocio...</option>
+                                @foreach($clients as $client)
+                                    <option value="{{ $client->id }}">{{ $client->name }}</option>
                                 @endforeach
                             </select>
-                            @error('createContactId') <p class="text-red-500 text-xs mt-1">{{ $message }}</p> @enderror
-                        @else
-                            <input wire:model="createContactPhone" type="text"
-                                placeholder="+57 300 123 4567"
+                            @error('createClientId') <p class="text-red-500 text-xs mt-1">{{ $message }}</p> @enderror
+                        </div>
+                    @endif
+
+                    {{-- Servicio --}}
+                    @if($createClientId)
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1.5">
+                                Servicio <span class="text-red-500">*</span>
+                            </label>
+                            <div class="space-y-2">
+                                @foreach($createServices as $svc)
+                                    <label class="flex items-center justify-between border rounded-lg px-4 py-3 cursor-pointer transition
+                                        {{ (int)$createServiceId === $svc->id ? 'border-blue-500 bg-blue-50' : 'border-gray-200 hover:border-gray-300 hover:bg-gray-50' }}">
+                                        <div class="flex items-center gap-3">
+                                            <input type="radio" wire:model.live="createServiceId" value="{{ $svc->id }}"
+                                                class="text-blue-600 focus:ring-blue-500">
+                                            <span class="text-sm font-medium text-gray-900">{{ $svc->name }}</span>
+                                        </div>
+                                        <span class="text-xs text-gray-500 font-medium">{{ $svc->duration_label }}</span>
+                                    </label>
+                                @endforeach
+                                @if($createServices->isEmpty())
+                                    <p class="text-sm text-gray-400 text-center py-4">Sin servicios activos para este negocio</p>
+                                @endif
+                            </div>
+                            @error('createServiceId') <p class="text-red-500 text-xs mt-1">{{ $message }}</p> @enderror
+                        </div>
+                    @endif
+
+                    {{-- Fecha y hora --}}
+                    <div class="grid grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1.5">Fecha <span class="text-red-500">*</span></label>
+                            <input wire:model.live="createDate" type="date"
                                 class="w-full border border-gray-300 rounded-lg px-3 py-2.5 text-sm focus:ring-2 focus:ring-blue-500 focus:border-transparent">
-                            <p class="text-xs text-gray-400 mt-1">Se creará un contacto nuevo con este número</p>
-                            @error('createContactPhone') <p class="text-red-500 text-xs mt-1">{{ $message }}</p> @enderror
-                        @endif
+                            @error('createDate') <p class="text-red-500 text-xs mt-1">{{ $message }}</p> @enderror
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1.5">Hora <span class="text-red-500">*</span></label>
+                            <input wire:model.live="createTime" type="time"
+                                class="w-full border border-gray-300 rounded-lg px-3 py-2.5 text-sm focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                            @error('createTime') <p class="text-red-500 text-xs mt-1">{{ $message }}</p> @enderror
+                        </div>
                     </div>
-                @endif
 
-                {{-- Notas --}}
-                <div>
-                    <label class="block text-sm font-medium text-gray-700 mb-1.5">
-                        Notas <span class="text-gray-400 font-normal">(opcional)</span>
-                    </label>
-                    <textarea wire:model="createNotes" rows="3"
-                        placeholder="Instrucciones especiales, comentarios..."
-                        class="w-full border border-gray-300 rounded-lg px-3 py-2.5 text-sm focus:ring-2 focus:ring-blue-500 focus:border-transparent resize-none"></textarea>
-                </div>
-            </form>
+                    @if($createEndsAt)
+                        <div class="flex items-center gap-2 bg-blue-50 text-blue-700 rounded-lg px-4 py-2.5 text-sm">
+                            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                    d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                            </svg>
+                            Finaliza a las <strong class="ml-1">{{ $createEndsAt }}</strong>
+                        </div>
+                    @endif
 
-            {{-- Footer fijo --}}
-            <div class="px-6 py-4 border-t bg-white shrink-0">
-                <div class="flex gap-3">
+                    {{-- Contacto --}}
+                    @if($createClientId)
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1.5">Contacto</label>
+                            <div class="flex bg-gray-100 rounded-lg p-1 mb-3">
+                                <button type="button"
+                                    wire:click="$set('createContactType', 'existing')"
+                                    class="flex-1 py-1.5 text-xs font-medium rounded-md transition
+                                        {{ $createContactType === 'existing' ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-500 hover:text-gray-700' }}">
+                                    Existente
+                                </button>
+                                <button type="button"
+                                    wire:click="$set('createContactType', 'new')"
+                                    class="flex-1 py-1.5 text-xs font-medium rounded-md transition
+                                        {{ $createContactType === 'new' ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-500 hover:text-gray-700' }}">
+                                    Nuevo
+                                </button>
+                            </div>
+
+                            @if($createContactType === 'existing')
+                                <select wire:model="createContactId"
+                                    class="w-full border border-gray-300 rounded-lg px-3 py-2.5 text-sm focus:ring-2 focus:ring-blue-500 focus:border-transparent bg-white">
+                                    <option value="">Selecciona un contacto...</option>
+                                    @foreach($createContacts as $contact)
+                                        <option value="{{ $contact->id }}">
+                                            {{ $contact->name ?? $contact->phone }} · {{ $contact->phone }}
+                                        </option>
+                                    @endforeach
+                                </select>
+                                @error('createContactId') <p class="text-red-500 text-xs mt-1">{{ $message }}</p> @enderror
+                            @else
+                                <input wire:model="createContactPhone" type="text"
+                                    placeholder="+57 300 123 4567"
+                                    class="w-full border border-gray-300 rounded-lg px-3 py-2.5 text-sm focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                                <p class="text-xs text-gray-400 mt-1">Se creará un contacto nuevo con este número</p>
+                                @error('createContactPhone') <p class="text-red-500 text-xs mt-1">{{ $message }}</p> @enderror
+                            @endif
+                        </div>
+                    @endif
+
+                    {{-- Notas --}}
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1.5">
+                            Notas <span class="text-gray-400 font-normal">(opcional)</span>
+                        </label>
+                        <textarea wire:model="createNotes" rows="3"
+                            placeholder="Instrucciones especiales, comentarios..."
+                            class="w-full border border-gray-300 rounded-lg px-3 py-2.5 text-sm focus:ring-2 focus:ring-blue-500 focus:border-transparent resize-none"></textarea>
+                    </div>
+
+                </form>
+
+                {{-- Footer --}}
+                <div class="px-6 py-4 border-t shrink-0 flex gap-3">
                     <button wire:click="saveCreate"
                         class="flex-1 bg-blue-600 text-white px-4 py-2.5 rounded-lg hover:bg-blue-700 transition text-sm font-medium"
                         wire:loading.attr="disabled" wire:loading.class="opacity-70">
@@ -862,6 +859,7 @@
                         Cancelar
                     </button>
                 </div>
+
             </div>
         </div>
     @endif
