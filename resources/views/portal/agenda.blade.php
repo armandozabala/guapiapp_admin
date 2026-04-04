@@ -197,20 +197,24 @@
                             @endif
 
                             {{-- Payment --}}
-                            @php $payStatus = $appt->payment_status; @endphp
+                            @php
+                                $payStatus  = $appt->payment_status;
+                                $totalPaid  = $appt->payments->sum('amount');
+                                $amountFmt  = '$'.number_format($totalPaid, 0, ',', '.');
+                            @endphp
                             @if($payStatus === 'paid')
                                 <span class="inline-flex items-center gap-1 text-xs font-semibold px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700">
                                     <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/>
                                     </svg>
-                                    Pagado
+                                    Pagado · {{ $amountFmt }}
                                 </span>
                             @elseif($payStatus === 'partial')
                                 <span class="inline-flex items-center gap-1 text-xs font-semibold px-2.5 py-1 rounded-full bg-orange-50 text-orange-600">
                                     <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
                                     </svg>
-                                    Abono
+                                    Abono · {{ $amountFmt }}
                                 </span>
                             @else
                                 <span class="inline-flex items-center gap-1 text-xs font-semibold px-2.5 py-1 rounded-full bg-gray-100 text-gray-400">
