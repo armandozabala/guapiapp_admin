@@ -3,7 +3,7 @@
         $user = auth()->user();
     @endphp
 
-    <div class="p-6 overflow-auto h-full max-w-4xl">
+    <div class="p-4 sm:p-6 overflow-auto h-full max-w-4xl">
 
         <div class="mb-6">
             <h1 class="text-xl font-bold text-gray-900">Configuración</h1>
@@ -16,28 +16,28 @@
 
             {{-- Perfil --}}
             <div class="bg-white border border-gray-200 rounded-xl p-5">
-                <div class="flex items-start justify-between">
-                    <div class="flex items-center gap-4">
-                        <div class="w-12 h-12 rounded-full flex items-center justify-center text-white font-bold text-lg
-                            {{ $user->isSuperAdmin() ? 'bg-red-500' : 'bg-purple-500' }}">
+                <div class="flex flex-wrap items-start gap-4">
+                    <div class="flex items-center gap-3 flex-1 min-w-0">
+                        <div class="w-12 h-12 rounded-full flex items-center justify-center text-white font-bold text-lg shrink-0
+                            {{ $user->isSuperAdmin() ? 'bg-rose-500' : 'bg-indigo-500' }}">
                             {{ strtoupper(substr($user->name, 0, 1)) }}
                         </div>
-                        <div>
-                            <div class="font-semibold text-gray-900">{{ $user->name }}</div>
-                            <div class="text-sm text-gray-500">{{ $user->email }}</div>
+                        <div class="min-w-0">
+                            <div class="font-semibold text-gray-900 truncate">{{ $user->name }}</div>
+                            <div class="text-sm text-gray-500 truncate">{{ $user->email }}</div>
                             @if($user->isSuperAdmin())
-                                <span class="inline-flex mt-1 items-center text-xs font-medium px-2 py-0.5 rounded-full bg-red-100 text-red-700">
+                                <span class="inline-flex mt-1 items-center text-xs font-medium px-2 py-0.5 rounded-full bg-rose-100 text-rose-700">
                                     Super Admin
                                 </span>
                             @else
-                                <span class="inline-flex mt-1 items-center text-xs font-medium px-2 py-0.5 rounded-full bg-purple-100 text-purple-700">
+                                <span class="inline-flex mt-1 items-center text-xs font-medium px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-700">
                                     Administrador
                                 </span>
                             @endif
                         </div>
                     </div>
                     <a href="{{ route('profile') }}"
-                        class="text-sm px-4 py-2 border border-gray-200 rounded-lg hover:bg-gray-50 text-gray-700 transition font-medium">
+                        class="text-sm px-4 py-2 border border-gray-200 rounded-lg hover:bg-gray-50 text-gray-700 transition font-medium shrink-0">
                         Editar perfil
                     </a>
                 </div>
@@ -254,19 +254,19 @@
                                             {{ strtoupper(substr($wClient->name, 0, 1)) }}
                                         </div>
                                         <div class="flex-1 min-w-0">
-                                            <div class="text-sm font-semibold text-gray-900">{{ $wClient->name }}</div>
-                                            <div class="flex items-center gap-3 mt-0.5">
+                                            <div class="text-sm font-semibold text-gray-900 truncate">{{ $wClient->name }}</div>
+                                            <div class="flex flex-wrap items-center gap-2 mt-0.5">
                                                 <span class="text-xs flex items-center gap-1 {{ $hasPhoneId ? 'text-green-600' : 'text-gray-400' }}">
-                                                    <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                    <svg class="w-3 h-3 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="{{ $hasPhoneId ? 'M5 13l4 4L19 7' : 'M6 18L18 6M6 6l12 12' }}"/>
                                                     </svg>
-                                                    Phone Number ID
+                                                    Phone ID
                                                 </span>
                                                 <span class="text-xs flex items-center gap-1 {{ $hasToken ? 'text-green-600' : 'text-gray-400' }}">
-                                                    <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                    <svg class="w-3 h-3 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="{{ $hasToken ? 'M5 13l4 4L19 7' : 'M6 18L18 6M6 6l12 12' }}"/>
                                                     </svg>
-                                                    Access Token
+                                                    Token
                                                 </span>
                                             </div>
                                         </div>
