@@ -18,7 +18,7 @@ class ClientPortalController extends Controller
         $date = $request->query('date', now()->format('Y-m-d'));
         $currentDate = Carbon::parse($date);
 
-        $appointments = Appointment::with(['contact', 'service'])
+        $appointments = Appointment::with(['contact', 'service', 'payments'])
             ->where('client_id', $client->id)
             ->whereDate('scheduled_at', $currentDate)
             ->where('status', '!=', 'cancelled')
