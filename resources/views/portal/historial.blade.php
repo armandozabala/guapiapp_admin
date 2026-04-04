@@ -10,14 +10,19 @@
     <style>
         body { font-family: 'Roboto', 'Figtree', sans-serif; background: #f1f3f4; }
         h1,h2,h3 { font-family: 'Google Sans', 'Figtree', sans-serif; }
+        .scrollbar-none::-webkit-scrollbar { display: none; }
+        .scrollbar-none { -ms-overflow-style: none; scrollbar-width: none; }
     </style>
 </head>
 <body class="min-h-screen">
 
-    {{-- ── Header ───────────────────────────────────────────── --}}
+    {{-- ── Header con total de ganancias ───────────────────── --}}
+    @php $grandTotal = $earningsByService->sum('total'); @endphp
     <div style="background: linear-gradient(160deg, #4a90d9 0%, #2c6fba 60%, #1e5199 100%)">
-        <div class="max-w-lg mx-auto px-4 pt-6 pb-5">
-            <div class="flex items-center gap-3 mb-1">
+        <div class="max-w-lg mx-auto px-4 pt-6 pb-6">
+
+            {{-- Back + title --}}
+            <div class="flex items-center gap-3 mb-5">
                 <a href="{{ route('portal.agenda', $client->portal_token) }}"
                    class="w-8 h-8 rounded-xl bg-white/15 hover:bg-white/25 flex items-center justify-center transition border border-white/20 shrink-0">
                     <svg class="w-4 h-4 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -26,83 +31,129 @@
                 </a>
                 <div>
                     <h1 class="text-lg font-bold text-white leading-tight">Historial de citas</h1>
-                    <p class="text-white/70 text-xs">{{ $client->name }}</p>
+                    <p class="text-white/60 text-xs">{{ $client->name }}</p>
+                </div>
+            </div>
+
+            {{-- Stats row --}}
+            <div class="grid grid-cols-2 gap-3">
+                {{-- Total ganancias --}}
+                <div class="bg-white/15 border border-white/20 rounded-2xl px-4 py-3.5">
+                    <p class="text-white/60 text-xs font-medium mb-1">Total recibido</p>
+                    <p class="text-2xl font-bold text-white leading-none">${{ number_format($grandTotal, 0, ',', '.') }}</p>
+                    <p class="text-white/50 text-xs mt-1">en pagos confirmados</p>
+                </div>
+                {{-- Total citas --}}
+                <div class="bg-white/15 border border-white/20 rounded-2xl px-4 py-3.5">
+                    <p class="text-white/60 text-xs font-medium mb-1">Citas pasadas</p>
+                    <p class="text-2xl font-bold text-white leading-none">{{ $total }}</p>
+                    <p class="text-white/50 text-xs mt-1">
+                        {{ $filterStatus !== 'all' || $filterPayment !== 'all' ? 'con filtro activo' : 'en el historial' }}
+                    </p>
                 </div>
             </div>
         </div>
     </div>
 
-    <div class="max-w-lg mx-auto px-4 py-5 space-y-5">
+    <div class="max-w-lg mx-auto px-4 py-5 space-y-4">
 
-        {{-- ── Earnings summary by service ──────────────────── --}}
+        {{-- ── Filtros ─────────────────────────────────────────── --}}
+        <form method="GET" action="{{ route('portal.history', $client->portal_token) }}"
+              id="filter-form"
+              class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
+
+            <div class="px-4 pt-3.5 pb-1 border-b border-gray-100 flex items-center justify-between">
+                <p class="text-xs font-bold text-gray-500 uppercase tracking-wider">Filtrar</p>
+                @if($filterStatus !== 'all' || $filterPayment !== 'all')
+                    <a href="{{ route('portal.history', $client->portal_token) }}"
+                       class="text-xs text-blue-500 font-semibold">Limpiar filtros</a>
+                @endif
+            </div>
+
+            <div class="grid grid-cols-2 gap-3 px-4 py-3">
+                {{-- Status select --}}
+                <div>
+                    <label class="block text-xs font-semibold text-gray-400 mb-1.5">Estado</label>
+                    <div class="relative">
+                        <select name="status" onchange="document.getElementById('filter-form').submit()"
+                            class="w-full appearance-none bg-gray-50 border border-gray-200 rounded-xl
+                                   px-3 py-2.5 pr-8 text-sm font-medium text-gray-700
+                                   focus:outline-none focus:ring-2 focus:ring-blue-300 focus:border-blue-400 transition">
+                            <option value="all"       {{ $filterStatus === 'all'       ? 'selected' : '' }}>Todas</option>
+                            <option value="confirmed" {{ $filterStatus === 'confirmed' ? 'selected' : '' }}>Confirmadas</option>
+                            <option value="cancelled" {{ $filterStatus === 'cancelled' ? 'selected' : '' }}>Canceladas</option>
+                            <option value="pending"   {{ $filterStatus === 'pending'   ? 'selected' : '' }}>Pendientes</option>
+                        </select>
+                        <svg class="absolute right-2.5 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 pointer-events-none"
+                             fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
+                        </svg>
+                    </div>
+                </div>
+
+                {{-- Payment select --}}
+                <div>
+                    <label class="block text-xs font-semibold text-gray-400 mb-1.5">Pago</label>
+                    <div class="relative">
+                        <select name="payment" onchange="document.getElementById('filter-form').submit()"
+                            class="w-full appearance-none bg-gray-50 border border-gray-200 rounded-xl
+                                   px-3 py-2.5 pr-8 text-sm font-medium text-gray-700
+                                   focus:outline-none focus:ring-2 focus:ring-blue-300 focus:border-blue-400 transition">
+                            <option value="all"     {{ $filterPayment === 'all'     ? 'selected' : '' }}>Todos</option>
+                            <option value="paid"    {{ $filterPayment === 'paid'    ? 'selected' : '' }}>Pagadas</option>
+                            <option value="partial" {{ $filterPayment === 'partial' ? 'selected' : '' }}>Con abono</option>
+                            <option value="unpaid"  {{ $filterPayment === 'unpaid'  ? 'selected' : '' }}>Sin pago</option>
+                        </select>
+                        <svg class="absolute right-2.5 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 pointer-events-none"
+                             fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
+                        </svg>
+                    </div>
+                </div>
+            </div>
+
+            @if($filterStatus !== 'all' || $filterPayment !== 'all')
+            <div class="px-4 py-2 bg-blue-50/60 border-t border-blue-100">
+                <span class="text-xs text-blue-600 font-medium">
+                    {{ $total }} {{ $total === 1 ? 'resultado' : 'resultados' }} con los filtros aplicados
+                </span>
+            </div>
+            @endif
+        </form>
+
+        {{-- ── Ganancias por servicio ──────────────────────────── --}}
         @if($earningsByService->count())
         <div class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
-            <div class="px-4 pt-4 pb-2 flex items-center justify-between">
+            <div class="px-4 pt-4 pb-3 flex items-center justify-between border-b border-gray-100">
                 <h2 class="text-sm font-bold text-gray-700">Ganancias por servicio</h2>
-                <span class="text-xs text-gray-400">pagos recibidos</span>
+                <span class="text-xs font-semibold px-2.5 py-1 rounded-full"
+                      style="background:#4a90d915; color:#1e5199">
+                    ${{ number_format($grandTotal, 0, ',', '.') }} total
+                </span>
             </div>
-            @php $grandTotal = $earningsByService->sum('total'); @endphp
             <div class="divide-y divide-gray-100">
                 @foreach($earningsByService as $serviceName => $data)
                 @php $pct = $grandTotal > 0 ? ($data['total'] / $grandTotal * 100) : 0; @endphp
-                <div class="px-4 py-3">
-                    <div class="flex items-center justify-between mb-1.5">
-                        <span class="text-sm font-medium text-gray-800">{{ $serviceName }}</span>
+                <div class="px-4 py-3.5">
+                    <div class="flex items-center justify-between mb-2">
+                        <span class="text-sm font-semibold text-gray-800">{{ $serviceName }}</span>
                         <div class="text-right">
                             <span class="text-sm font-bold text-gray-900">${{ number_format($data['total'], 0, ',', '.') }}</span>
-                            <span class="text-xs text-gray-400 ml-1">· {{ $data['count'] }} {{ $data['count'] === 1 ? 'cita' : 'citas' }}</span>
+                            <span class="text-xs text-gray-400 ml-1.5">{{ $data['count'] }} {{ $data['count'] === 1 ? 'cita' : 'citas' }}</span>
                         </div>
                     </div>
-                    <div class="h-1.5 bg-gray-100 rounded-full overflow-hidden">
-                        <div class="h-full rounded-full" style="width: {{ round($pct) }}%; background: #4a90d9"></div>
+                    <div class="h-2 bg-gray-100 rounded-full overflow-hidden">
+                        <div class="h-full rounded-full transition-all"
+                             style="width: {{ round($pct) }}%; background: linear-gradient(90deg, #4a90d9, #2c6fba)"></div>
                     </div>
+                    <p class="text-right text-xs text-gray-400 mt-1">{{ round($pct) }}% del total</p>
                 </div>
                 @endforeach
-            </div>
-            <div class="px-4 py-3 border-t border-gray-100 flex items-center justify-between bg-gray-50/60">
-                <span class="text-xs font-semibold text-gray-500 uppercase tracking-wide">Total recibido</span>
-                <span class="text-base font-bold text-gray-900">${{ number_format($grandTotal, 0, ',', '.') }}</span>
             </div>
         </div>
         @endif
 
-        {{-- ── Filters ────────────────────────────────────────── --}}
-        <div class="space-y-2">
-
-            {{-- Status filter --}}
-            <div class="flex gap-2 overflow-x-auto pb-1 scrollbar-none">
-                @foreach(['all' => 'Todas', 'confirmed' => 'Confirmadas', 'cancelled' => 'Canceladas', 'pending' => 'Pendientes'] as $val => $label)
-                <a href="{{ route('portal.history', ['token' => $client->portal_token, 'status' => $val, 'payment' => $filterPayment]) }}"
-                   class="shrink-0 px-3 py-1.5 rounded-full text-xs font-semibold transition
-                       {{ $filterStatus === $val
-                           ? 'text-white'
-                           : 'bg-white border border-gray-200 text-gray-500 hover:border-blue-300' }}"
-                   @if($filterStatus === $val) style="background:#4a90d9" @endif>
-                    {{ $label }}
-                </a>
-                @endforeach
-            </div>
-
-            {{-- Payment filter --}}
-            <div class="flex gap-2 overflow-x-auto pb-1 scrollbar-none">
-                @foreach(['all' => 'Todos los pagos', 'paid' => 'Pagadas', 'partial' => 'Con abono', 'unpaid' => 'Sin pago'] as $val => $label)
-                <a href="{{ route('portal.history', ['token' => $client->portal_token, 'status' => $filterStatus, 'payment' => $val]) }}"
-                   class="shrink-0 px-3 py-1.5 rounded-full text-xs font-semibold transition
-                       {{ $filterPayment === $val
-                           ? 'bg-gray-800 text-white'
-                           : 'bg-white border border-gray-200 text-gray-500 hover:border-gray-400' }}">
-                    {{ $label }}
-                </a>
-                @endforeach
-            </div>
-        </div>
-
-        {{-- ── Results count ─────────────────────────────────── --}}
-        <p class="text-xs text-gray-400">
-            {{ $total }} {{ $total === 1 ? 'cita encontrada' : 'citas encontradas' }}
-        </p>
-
-        {{-- ── History list ──────────────────────────────────── --}}
+        {{-- ── Lista del historial ─────────────────────────────── --}}
         @forelse($history as $monthLabel => $appts)
         <div>
             <div class="flex items-center gap-2 mb-2">
@@ -181,7 +232,7 @@
         @endforelse
 
         {{-- Footer --}}
-        <div class="mt-4 text-center">
+        <div class="pt-2 pb-6 text-center">
             <div class="inline-flex items-center gap-2 text-xs text-gray-400">
                 <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
