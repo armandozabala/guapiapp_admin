@@ -59,7 +59,7 @@ class ScheduleEditor extends Component
     {
         return view('livewire.clients.schedule-editor', [
             'dayNames'   => self::DAY_NAMES,
-            'portalLink' => route('portal.agenda', $this->client->portal_token),
+            'portalLink' => route('portal.booking', $this->client->portal_token),
         ]);
     }
 }

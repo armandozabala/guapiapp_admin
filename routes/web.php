@@ -18,6 +18,13 @@ Route::prefix('webhook/whatsapp/{client}')
 Route::get('/portal/{token}', [App\Http\Controllers\ClientPortalController::class, 'show'])
     ->name('portal.agenda');
 
+Route::get('/reservar/{token}', function (string $token) {
+    $client = \App\Models\Client::where('portal_token', $token)
+        ->where('active', true)
+        ->firstOrFail();
+    return view('portal.booking', ['client' => $client]);
+})->name('portal.booking');
+
 Route::get('/', fn () => auth()->check()
     ? redirect()->route('dashboard')
     : redirect()->route('login')
