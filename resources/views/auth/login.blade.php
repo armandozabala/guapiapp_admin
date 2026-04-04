@@ -3,7 +3,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Ingresar — WhatsAdmin</title>
+    <title>Ingresar — Guapi</title>
     <link rel="icon" type="image/svg+xml" href="/favicon.svg">
     <link rel="preconnect" href="https://fonts.bunny.net">
     <link href="https://fonts.bunny.net/css?family=figtree:400,500,600,700&display=swap" rel="stylesheet"/>
@@ -16,35 +16,47 @@
     {{-- Panel izquierdo --}}
     <div class="hidden lg:flex lg:w-1/2 xl:w-3/5 flex-col justify-between bg-gray-900 px-12 py-10 relative overflow-hidden">
         <div class="absolute inset-0 pointer-events-none">
-            <div class="absolute -top-32 -left-32 w-96 h-96 bg-green-500/10 rounded-full blur-3xl"></div>
-            <div class="absolute bottom-0 right-0 w-80 h-80 bg-green-500/5 rounded-full blur-3xl"></div>
+            <div class="absolute -top-32 -left-32 w-96 h-96 bg-indigo-500/10 rounded-full blur-3xl"></div>
+            <div class="absolute bottom-0 right-0 w-80 h-80 bg-violet-500/5 rounded-full blur-3xl"></div>
         </div>
         <div class="relative flex items-center gap-3">
-            <div class="w-10 h-10 bg-green-500 rounded-xl flex items-center justify-center shadow-lg">
-                <svg class="w-6 h-6 text-white" fill="currentColor" viewBox="0 0 24 24">
-                    <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347z"/>
-                    <path d="M12 0C5.373 0 0 5.373 0 12c0 2.126.558 4.121 1.533 5.851L.057 23.786a.5.5 0 00.616.637l6.059-1.527A11.94 11.94 0 0012 24c6.627 0 12-5.373 12-12S18.627 0 12 0zm0 22c-1.907 0-3.698-.51-5.24-1.397l-.373-.222-3.865.974.947-3.77-.239-.386A9.94 9.94 0 012 12C2 6.477 6.477 2 12 2s10 4.477 10 10-4.477 10-10 10z"/>
+            <div class="w-10 h-10 bg-indigo-500 rounded-xl flex items-center justify-center shadow-lg">
+                <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                        d="M13 10V3L4 14h7v7l9-11h-7z"/>
                 </svg>
             </div>
-            <span class="text-white font-bold text-xl tracking-tight">WhatsAdmin</span>
+            <span class="text-white font-bold text-xl tracking-tight">Guapi</span>
         </div>
         <div class="relative space-y-6">
             <h1 class="text-4xl font-bold text-white leading-tight">
                 Gestiona todos tus<br>
-                <span class="text-green-400">negocios en un solo lugar</span>
+                <span class="text-indigo-400">negocios en un solo lugar</span>
             </h1>
             <p class="text-gray-400 text-lg leading-relaxed max-w-md">
-                Bandeja de mensajes unificada, agenda de citas y portal para tus clientes — todo conectado con WhatsApp.
+                Bandeja de mensajes unificada, agenda de citas y portal para tus clientes — todo en un solo lugar.
             </p>
         </div>
         <div class="relative text-xs text-gray-600">
-            &copy; {{ date('Y') }} WhatsAdmin · Todos los derechos reservados
+            &copy; {{ date('Y') }} Guapi · Todos los derechos reservados
         </div>
     </div>
 
     {{-- Panel derecho: formulario --}}
     <div class="flex-1 flex flex-col items-center justify-center px-6 sm:px-12 bg-white">
         <div class="w-full max-w-sm">
+
+            {{-- Logo mobile (solo visible cuando el panel izquierdo está oculto) --}}
+            <div class="lg:hidden flex flex-col items-center mb-8">
+                <div class="w-14 h-14 bg-indigo-500 rounded-2xl flex items-center justify-center shadow-lg mb-3">
+                    <svg class="w-8 h-8 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M13 10V3L4 14h7v7l9-11h-7z"/>
+                    </svg>
+                </div>
+                <span class="text-2xl font-bold text-gray-900 tracking-tight">Guapi</span>
+                <p class="text-sm text-gray-400 mt-1">Panel de administración</p>
+            </div>
 
             <div class="mb-8">
                 <h2 class="text-2xl font-bold text-gray-900">Bienvenido de vuelta</h2>
@@ -74,7 +86,7 @@
                         placeholder="correo@ejemplo.com"
                         class="w-full px-4 py-2.5 bg-white border {{ $errors->has('email') ? 'border-red-400' : 'border-gray-300' }}
                                rounded-lg text-sm text-gray-900
-                               focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent
+                               focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent
                                placeholder-gray-400 transition">
                 </div>
 
@@ -85,7 +97,7 @@
                             Contraseña
                         </label>
                         <a href="{{ route('password.request') }}"
-                            class="text-xs text-green-600 hover:text-green-700 font-medium transition">
+                            class="text-xs text-indigo-600 hover:text-indigo-700 font-medium transition">
                             ¿Olvidaste tu contraseña?
                         </a>
                     </div>
@@ -95,7 +107,7 @@
                             required autocomplete="current-password"
                             placeholder="Tu contraseña"
                             class="w-full px-4 py-2.5 pr-10 bg-white border border-gray-300 rounded-lg text-sm text-gray-900
-                                   focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent
+                                   focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent
                                    placeholder-gray-400 transition">
                         <button type="button" onclick="togglePassword()"
                             class="absolute inset-y-0 right-0 flex items-center px-3 text-gray-400 hover:text-gray-600 transition">
@@ -138,7 +150,7 @@
                 {{-- Recordarme --}}
                 <div class="flex items-center">
                     <input id="remember" type="checkbox" name="remember"
-                        class="w-4 h-4 border-gray-300 rounded text-green-600 focus:ring-green-500 cursor-pointer">
+                        class="w-4 h-4 border-gray-300 rounded text-green-600 focus:ring-indigo-500 cursor-pointer">
                     <label for="remember" class="ml-2 text-sm text-gray-600 cursor-pointer select-none">
                         Mantener sesión iniciada
                     </label>
@@ -146,9 +158,9 @@
 
                 {{-- Botón --}}
                 <button type="submit"
-                    class="w-full bg-green-500 hover:bg-green-600 text-white font-semibold
+                    class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-semibold
                            py-2.5 px-4 rounded-lg transition
-                           focus:outline-none focus:ring-2 focus:ring-green-500 focus:ring-offset-2">
+                           focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2">
                     Ingresar
                 </button>
 

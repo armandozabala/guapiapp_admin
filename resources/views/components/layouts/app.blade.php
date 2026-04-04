@@ -5,7 +5,7 @@
         <meta name="viewport" content="width=device-width, initial-scale=1">
         <meta name="csrf-token" content="{{ csrf_token() }}">
 
-        <title>{{ config('app.name', 'WhatsApp Admin') }}</title>
+        <title>{{ config('app.name', 'Guapi') }}</title>
 
         <link rel="icon" type="image/svg+xml" href="/favicon.svg">
 
@@ -21,7 +21,7 @@
             <livewire:layout.navigation />
 
             <div class="flex-1 flex flex-col overflow-hidden">
-                <main class="flex-1 overflow-hidden flex flex-col">
+                <main class="flex-1 overflow-hidden flex flex-col pb-16 md:pb-0">
                     {{ $slot }}
                 </main>
             </div>
@@ -29,6 +29,60 @@
         </div>
 
         <x-toast />
+
+        {{-- ── Barra inferior mobile (fuera de Livewire para evitar MultipleRootElements) ── --}}
+        @auth
+        <nav class="md:hidden fixed bottom-0 left-0 right-0 z-50 bg-gray-900 border-t border-gray-800 flex items-stretch h-16">
+            @if(auth()->user()->isSuperAdmin())
+                @php $active = 'text-rose-400'; $inactive = 'text-gray-500'; @endphp
+                <a href="{{ route('dashboard') }}" wire:navigate class="flex-1 flex flex-col items-center justify-center gap-0.5 text-xs transition-colors {{ request()->routeIs('dashboard') ? $active : $inactive }}">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>
+                    <span>Inicio</span>
+                </a>
+                <a href="{{ route('superadmin.tenants') }}" wire:navigate class="flex-1 flex flex-col items-center justify-center gap-0.5 text-xs transition-colors {{ request()->routeIs('superadmin.tenants') ? $active : $inactive }}">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z"/></svg>
+                    <span>Orgs</span>
+                </a>
+                <a href="{{ route('superadmin.clients') }}" wire:navigate class="flex-1 flex flex-col items-center justify-center gap-0.5 text-xs transition-colors {{ request()->routeIs('superadmin.clients') ? $active : $inactive }}">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-2 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"/></svg>
+                    <span>Negocios</span>
+                </a>
+                <a href="{{ route('superadmin.users') }}" wire:navigate class="flex-1 flex flex-col items-center justify-center gap-0.5 text-xs transition-colors {{ request()->routeIs('superadmin.users') ? $active : $inactive }}">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+                    <span>Usuarios</span>
+                </a>
+                <a href="{{ route('superadmin.settings') }}" wire:navigate class="flex-1 flex flex-col items-center justify-center gap-0.5 text-xs transition-colors {{ request()->routeIs('superadmin.settings') ? $active : $inactive }}">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+                    <span>Config</span>
+                </a>
+            @else
+                @php $active = 'text-indigo-400'; $inactive = 'text-gray-500'; @endphp
+                <a href="{{ route('dashboard') }}" wire:navigate class="flex-1 flex flex-col items-center justify-center gap-0.5 text-xs transition-colors {{ request()->routeIs('dashboard') ? $active : $inactive }}">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>
+                    <span>Inicio</span>
+                </a>
+                <a href="{{ route('inbox') }}" wire:navigate class="flex-1 flex flex-col items-center justify-center gap-0.5 text-xs transition-colors {{ request()->routeIs('inbox') ? $active : $inactive }}">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z"/></svg>
+                    <span>Bandeja</span>
+                </a>
+                <a href="{{ route('calendar') }}" wire:navigate class="flex-1 flex flex-col items-center justify-center gap-0.5 text-xs transition-colors {{ request()->routeIs('calendar') ? $active : $inactive }}">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+                    <span>Agenda</span>
+                </a>
+                <a href="{{ route('reports.payments') }}" wire:navigate class="flex-1 flex flex-col items-center justify-center gap-0.5 text-xs transition-colors {{ request()->routeIs('reports.payments') ? $active : $inactive }}">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                    <span>Cobros</span>
+                </a>
+                @if(auth()->user()->isAdmin())
+                <a href="{{ route('clients.index') }}" wire:navigate class="flex-1 flex flex-col items-center justify-center gap-0.5 text-xs transition-colors {{ request()->routeIs('clients.*') || request()->routeIs('users.index') || request()->routeIs('settings') ? $active : $inactive }}">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+                    <span>Config</span>
+                </a>
+                @endif
+            @endif
+        </nav>
+        @endauth
+
         @livewireScripts
     </body>
 </html>

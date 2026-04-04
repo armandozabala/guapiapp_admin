@@ -104,19 +104,19 @@
             <div class="flex items-center gap-2 flex-wrap">
                 @if($filterClientId)
                 <button wire:click="openCreate"
-                    class="flex items-center gap-2 bg-green-500 hover:bg-green-600 text-white px-4 py-2 rounded-lg text-sm font-semibold transition shadow-sm shrink-0">
+                    class="flex items-center gap-2 bg-green-500 hover:bg-green-600 text-white px-3 py-2 rounded-lg text-sm font-semibold transition shadow-sm shrink-0">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4"/>
                     </svg>
-                    Nueva cita
+                    <span class="hidden sm:inline">Nueva cita</span>
                 </button>
                 <button wire:click="openBlock"
-                    class="flex items-center gap-2 bg-red-500 hover:bg-red-600 text-white px-4 py-2 rounded-lg text-sm font-semibold transition shadow-sm shrink-0">
+                    class="flex items-center gap-2 bg-red-500 hover:bg-red-600 text-white px-3 py-2 rounded-lg text-sm font-semibold transition shadow-sm shrink-0">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                             d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/>
                     </svg>
-                    Bloquear horario
+                    <span class="hidden sm:inline">Bloquear</span>
                 </button>
                 @endif
                 <button wire:click="openShare"
@@ -125,13 +125,13 @@
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                             d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z"/>
                     </svg>
-                    Compartir
+                    <span class="hidden sm:inline">Compartir</span>
                 </button>
 
                 {{-- Filtro negocio --}}
                 <select wire:model.live="filterClientId"
-                    class="border border-gray-200 rounded-lg px-3 py-2 text-sm text-gray-700 bg-white focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent">
-                    <option value="">Todos los negocios</option>
+                    class="border border-gray-200 rounded-lg px-3 py-2 text-sm text-gray-700 bg-white focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent max-w-[140px] sm:max-w-none">
+                    <option value="">Todos</option>
                     @foreach($clients as $client)
                         <option value="{{ $client->id }}">{{ $client->name }}</option>
                     @endforeach
@@ -157,7 +157,7 @@
                     </button>
                 </div>
 
-                {{-- Vista toggle --}}
+                {{-- Vista toggle — en mobile solo Día y Mes --}}
                 <div class="flex border border-gray-200 rounded-lg overflow-hidden text-xs font-semibold bg-white">
                     <button wire:click="$set('view','day')"
                         class="px-3 py-2 transition
@@ -165,12 +165,12 @@
                         Día
                     </button>
                     <button wire:click="$set('view','4days')"
-                        class="px-3 py-2 border-l border-gray-200 transition
+                        class="hidden sm:block px-3 py-2 border-l border-gray-200 transition
                             {{ $view === '4days' ? 'bg-gray-900 text-white' : 'text-gray-500 hover:bg-gray-50' }}">
                         4 días
                     </button>
                     <button wire:click="$set('view','week')"
-                        class="px-3 py-2 border-l border-gray-200 transition
+                        class="hidden sm:block px-3 py-2 border-l border-gray-200 transition
                             {{ $view === 'week' ? 'bg-gray-900 text-white' : 'text-gray-500 hover:bg-gray-50' }}">
                         Semana
                     </button>
@@ -227,7 +227,7 @@
         @php $dayView = \Carbon\Carbon::parse($currentDate); @endphp
         <div class="border-t border-gray-100 px-5 py-2 flex items-center gap-2">
             <span class="text-sm font-bold {{ $dayView->isToday() ? 'text-green-600' : 'text-gray-700' }}">
-                {{ $dayView->isoFormat('dddd D [de] MMMM') }}
+                {{ $dayView->translatedFormat('l j \d\e F') }}
             </span>
             @if($dayView->isToday())
                 <span class="text-xs bg-green-100 text-green-700 font-semibold px-2 py-0.5 rounded-full">Hoy</span>
@@ -332,7 +332,7 @@
 
     {{-- ── Time grid ──────────────────────────────────────────── --}}
     <div class="flex-1 overflow-auto bg-white">
-        <div class="flex min-h-full">
+        <div class="flex min-h-full min-w-[480px]">
 
             {{-- Hour labels column --}}
             <div class="w-16 shrink-0 bg-white border-r border-gray-100">

@@ -4,14 +4,14 @@
         <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
             <div>
                 <h1 class="text-2xl font-bold text-gray-900">Bienvenido, {{ $user->name }}</h1>
-                <p class="text-gray-500 text-sm mt-1">{{ now()->isoFormat('dddd, D [de] MMMM [de] YYYY') }}</p>
+                <p class="text-gray-500 text-sm mt-1">{{ now()->translatedFormat('l, j \d\e F \d\e Y') }}</p>
             </div>
 
             @if($user->isSuperAdmin())
-            <div class="flex items-center gap-2">
+            <div class="flex items-center gap-2 w-full sm:w-auto">
                 <label class="text-sm text-gray-500 whitespace-nowrap">Organización:</label>
                 <select wire:model.live="filterTenantId"
-                    class="border border-gray-200 rounded-xl px-3.5 py-2 text-sm focus:ring-2 focus:ring-purple-500 focus:border-transparent outline-none transition bg-white text-gray-700 min-w-52">
+                    class="flex-1 sm:flex-none border border-gray-200 rounded-xl px-3.5 py-2 text-sm focus:ring-2 focus:ring-purple-500 focus:border-transparent outline-none transition bg-white text-gray-700 sm:min-w-52">
                     <option value="">Todas las organizaciones</option>
                     @foreach($tenants as $tenant)
                         <option value="{{ $tenant->id }}">{{ $tenant->name }}</option>
@@ -24,7 +24,7 @@
         {{-- Stats --}}
         @if($user->isSuperAdmin())
         {{-- Stats superadmin: organizaciones, negocios, usuarios, citas hoy --}}
-        <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="grid grid-cols-2 md:grid-cols-2 lg:grid-cols-4 gap-4">
 
             <a href="{{ route('superadmin.tenants') }}" class="bg-white rounded-xl p-5 border border-gray-200 hover:shadow-md transition-shadow block">
                 <div class="flex items-center justify-between mb-3">
@@ -81,7 +81,7 @@
         </div>
         @else
         {{-- Stats admin/agente --}}
-        <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="grid grid-cols-2 md:grid-cols-2 lg:grid-cols-4 gap-4">
 
             <div class="bg-white rounded-xl p-5 border border-gray-200">
                 <div class="flex items-center justify-between mb-3">

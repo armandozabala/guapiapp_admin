@@ -7,7 +7,7 @@
     </style>
 
     {{-- ── Columna izquierda: lista de conversaciones ──────── --}}
-    <div class="w-80 xl:w-96 flex flex-col border-r bg-white shrink-0 {{ $activeConversationId ? 'hidden md:flex' : 'flex' }}">
+    <div class="w-full md:w-80 xl:w-96 flex flex-col border-r bg-white shrink-0 {{ $activeConversationId ? 'hidden md:flex' : 'flex' }}">
 
         {{-- Header bandeja --}}
         <div class="px-4 py-4 border-b bg-white shrink-0">

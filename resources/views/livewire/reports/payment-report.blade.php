@@ -107,7 +107,8 @@
         </div>
 
         {{-- Appointments table --}}
-        <table class="w-full text-sm">
+        <div class="overflow-x-auto -mx-1">
+        <table class="w-full text-sm min-w-[480px]">
             <thead>
                 <tr class="border-b border-gray-100">
                     <th class="text-left px-5 py-2.5 text-xs font-semibold text-gray-400 uppercase tracking-wider">Fecha</th>
@@ -170,6 +171,7 @@
                 </tr>
             </tfoot>
         </table>
+        </div>{{-- /overflow-x-auto --}}
     </div>
     @endforeach
 
