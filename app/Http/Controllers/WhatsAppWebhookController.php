@@ -73,7 +73,12 @@ class WhatsAppWebhookController extends Controller
             'type' => $type,
         ]);
 
-        broadcast(new MessageReceived($message));
+        try {
+            broadcast(new MessageReceived($message));
+        } catch (\Exception $e) {
+            // Broadcasting is optional; log and continue
+            logger()->warning('Broadcast failed: ' . $e->getMessage());
+        }
 
         if ($isFirstMessage) {
             SendWelcomeMessage::dispatch($conversation);

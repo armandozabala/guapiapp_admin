@@ -5,16 +5,22 @@ use Illuminate\Http\Request;
 
 define('LARAVEL_START', microtime(true));
 
+// Detect Laravel root: local dev (../), or cPanel (../whatsapp-admin/)
+$laravelRoot = __DIR__ . '/..';
+if (!file_exists($laravelRoot . '/vendor/autoload.php')) {
+    $laravelRoot = __DIR__ . '/../whatsapp-admin';
+}
+
 // Determine if the application is in maintenance mode...
-if (file_exists($maintenance = __DIR__.'/../storage/framework/maintenance.php')) {
+if (file_exists($maintenance = $laravelRoot . '/storage/framework/maintenance.php')) {
     require $maintenance;
 }
 
 // Register the Composer autoloader...
-require __DIR__.'/../vendor/autoload.php';
+require $laravelRoot . '/vendor/autoload.php';
 
 // Bootstrap Laravel and handle the request...
 /** @var Application $app */
-$app = require_once __DIR__.'/../bootstrap/app.php';
+$app = require_once $laravelRoot . '/bootstrap/app.php';
 
 $app->handleRequest(Request::capture());
