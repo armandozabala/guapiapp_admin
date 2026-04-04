@@ -41,15 +41,6 @@ class ClientPortalController extends Controller
             ->get()
             ->groupBy(fn ($a) => $a->scheduled_at->format('Y-m-d'));
 
-        // History: past appointments grouped by month (most recent first)
-        $history = Appointment::with(['contact', 'service', 'payments'])
-            ->where('client_id', $client->id)
-            ->where('scheduled_at', '<', now()->startOfDay())
-            ->orderByDesc('scheduled_at')
-            ->limit(60)
-            ->get()
-            ->groupBy(fn ($a) => $a->scheduled_at->isoFormat('MMMM YYYY'));
-
         return view('portal.agenda', [
             'client'       => $client,
             'appointments' => $appointments,
@@ -58,7 +49,57 @@ class ClientPortalController extends Controller
             'nextDate'     => $currentDate->copy()->addDay()->format('Y-m-d'),
             'weekDays'     => $weekDays,
             'upcoming'     => $upcoming,
-            'history'      => $history,
+        ]);
+    }
+
+    public function history(Request $request, string $token): \Illuminate\View\View
+    {
+        $client = Client::where('portal_token', $token)
+            ->where('active', true)
+            ->firstOrFail();
+
+        $filterStatus  = $request->query('status', 'all');   // all | confirmed | cancelled | pending
+        $filterPayment = $request->query('payment', 'all');  // all | paid | partial | unpaid
+
+        $query = Appointment::with(['contact', 'service', 'payments'])
+            ->where('client_id', $client->id)
+            ->where('scheduled_at', '<', now()->startOfDay())
+            ->orderByDesc('scheduled_at');
+
+        if ($filterStatus !== 'all') {
+            $query->where('status', $filterStatus);
+        }
+
+        $all = $query->get();
+
+        // Apply payment filter in-memory (computed attribute)
+        if ($filterPayment !== 'all') {
+            $all = $all->filter(fn ($a) => $a->payment_status === $filterPayment)->values();
+        }
+
+        $history = $all->groupBy(fn ($a) => $a->scheduled_at->isoFormat('MMMM YYYY'));
+
+        // Earnings summary by service (confirmed only, paid or partial)
+        $earningsByService = Appointment::with(['service', 'payments'])
+            ->where('client_id', $client->id)
+            ->where('scheduled_at', '<', now()->startOfDay())
+            ->where('status', 'confirmed')
+            ->get()
+            ->filter(fn ($a) => $a->payments->isNotEmpty())
+            ->groupBy(fn ($a) => $a->service?->name ?? 'Sin servicio')
+            ->map(fn ($appts) => [
+                'count'  => $appts->count(),
+                'total'  => $appts->sum(fn ($a) => $a->payments->sum('amount')),
+            ])
+            ->sortByDesc('total');
+
+        return view('portal.historial', [
+            'client'            => $client,
+            'history'           => $history,
+            'earningsByService' => $earningsByService,
+            'filterStatus'      => $filterStatus,
+            'filterPayment'     => $filterPayment,
+            'total'             => $all->count(),
         ]);
     }
 }

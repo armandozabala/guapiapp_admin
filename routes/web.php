@@ -18,6 +18,9 @@ Route::prefix('webhook/whatsapp/{client}')
 Route::get('/portal/{token}', [App\Http\Controllers\ClientPortalController::class, 'show'])
     ->name('portal.agenda');
 
+Route::get('/portal/{token}/historial', [App\Http\Controllers\ClientPortalController::class, 'history'])
+    ->name('portal.history');
+
 Route::get('/reservar/{token}', function (string $token) {
     $client = \App\Models\Client::where('portal_token', $token)
         ->where('active', true)
