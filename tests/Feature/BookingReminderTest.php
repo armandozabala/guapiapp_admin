@@ -2,12 +2,14 @@
 
 namespace Tests\Feature;
 
+use App\Mail\BookingReminderMail;
 use App\Models\Appointment;
 use App\Models\Client;
 use App\Models\Contact;
 use App\Models\Service;
 use App\Models\Tenant;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Mail;
 use Tests\TestCase;
 
 class BookingReminderTest extends TestCase
@@ -34,5 +36,30 @@ class BookingReminderTest extends TestCase
 
         $appt->update(['reminder_sent_at' => now()]);
         $this->assertNotNull($appt->fresh()->reminder_sent_at);
+    }
+
+    public function test_booking_reminder_mail_has_correct_subject(): void
+    {
+        $tenant  = Tenant::factory()->create();
+        $client  = Client::factory()->create(['tenant_id' => $tenant->id]);
+        $contact = Contact::factory()->create(['client_id' => $client->id]);
+        $service = Service::factory()->create(['client_id' => $client->id, 'name' => 'Corte de pelo']);
+
+        $appt = Appointment::factory()->create([
+            'client_id'    => $client->id,
+            'contact_id'   => $contact->id,
+            'service_id'   => $service->id,
+            'status'       => 'confirmed',
+            'scheduled_at' => now()->addHours(24),
+            'ends_at'      => now()->addHours(25),
+        ]);
+
+        $appt->load(['client', 'contact', 'service']);
+
+        $mailable = new BookingReminderMail($appt);
+        $subject  = $mailable->envelope()->subject;
+
+        $this->assertStringContainsString('Recordatorio', $subject);
+        $this->assertStringContainsString('Corte de pelo', $subject);
     }
 }
