@@ -15,11 +15,13 @@ class Appointment extends Model
         'client_id', 'contact_id', 'service_id',
         'title', 'scheduled_at', 'ends_at',
         'status', 'notes', 'google_event_id',
+        'reminder_sent_at',
     ];
 
     protected $casts = [
-        'scheduled_at' => 'datetime',
-        'ends_at' => 'datetime',
+        'scheduled_at'     => 'datetime',
+        'ends_at'          => 'datetime',
+        'reminder_sent_at' => 'datetime',
     ];
 
     public function client(): BelongsTo
