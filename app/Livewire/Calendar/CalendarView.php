@@ -22,6 +22,7 @@ class CalendarView extends Component
     public bool $showConfirm = false;
     public ?int $confirmId = null;
     public bool $showShare = false;
+    public ?int $shareClientId = null;
 
     // Block modal
     public bool $showBlock = false;
@@ -280,6 +281,12 @@ class CalendarView extends Component
         app(SyncGoogleCalendar::class)->delete($appointment);
         $this->showConfirm = false;
         $this->confirmId = null;
+    }
+
+    public function openShare(): void
+    {
+        $this->shareClientId = $this->filterClientId;
+        $this->showShare     = true;
     }
 
     public function openBlock(): void
