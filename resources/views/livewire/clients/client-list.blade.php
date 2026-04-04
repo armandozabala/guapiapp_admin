@@ -125,48 +125,48 @@
 
     <div class="mt-4">{{ $clients->links() }}</div>
 
-    {{-- ── Slide-over formulario ───────────────────────────── --}}
+    {{-- ── Modal formulario ───────────────────────────────── --}}
     @if($showForm)
-        {{-- Backdrop --}}
-        <div class="fixed inset-0 bg-black/30 z-40"
-             wire:click="closeForm"
+        <div class="fixed inset-0 z-50 flex items-center justify-center p-4"
              x-data
              x-transition:enter="transition ease-out duration-200"
              x-transition:enter-start="opacity-0"
-             x-transition:enter-end="opacity-100"></div>
+             x-transition:enter-end="opacity-100">
 
-        {{-- Panel --}}
-        <div class="fixed inset-y-0 right-0 w-full max-w-lg bg-white shadow-2xl z-50 flex flex-col"
-             x-data
-             x-transition:enter="transition ease-out duration-300"
-             x-transition:enter-start="translate-x-full"
-             x-transition:enter-end="translate-x-0">
+            {{-- Backdrop --}}
+            <div class="absolute inset-0 bg-black/40" wire:click="closeForm"></div>
 
-            {{-- Header --}}
-            <div class="flex items-center justify-between px-6 py-4 border-b">
-                <div>
-                    <h2 class="text-lg font-semibold text-gray-900">
-                        {{ $editingId ? 'Editar negocio' : 'Nuevo negocio' }}
-                    </h2>
-                    <p class="text-sm text-gray-500 mt-0.5">
-                        {{ $editingId ? 'Modifica los datos del negocio' : 'Conecta un nuevo negocio de WhatsApp' }}
-                    </p>
+            {{-- Dialog --}}
+            <div class="relative w-full max-w-xl bg-white rounded-2xl shadow-2xl flex flex-col max-h-[90vh]"
+                 x-transition:enter="transition ease-out duration-200"
+                 x-transition:enter-start="opacity-0 scale-95"
+                 x-transition:enter-end="opacity-100 scale-100">
+
+                {{-- Header --}}
+                <div class="flex items-center justify-between px-6 py-4 border-b shrink-0">
+                    <div>
+                        <h2 class="text-lg font-semibold text-gray-900">
+                            {{ $editingId ? 'Editar negocio' : 'Nuevo negocio' }}
+                        </h2>
+                        <p class="text-sm text-gray-500 mt-0.5">
+                            {{ $editingId ? 'Modifica los datos del negocio' : 'Conecta un nuevo negocio de WhatsApp' }}
+                        </p>
+                    </div>
+                    <button wire:click="closeForm"
+                        class="p-2 text-gray-400 hover:text-gray-600 hover:bg-gray-100 rounded-lg transition">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+                        </svg>
+                    </button>
                 </div>
-                <button wire:click="closeForm"
-                    class="p-2 text-gray-400 hover:text-gray-600 hover:bg-gray-100 rounded-lg transition">
-                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
-                    </svg>
-                </button>
-            </div>
 
-            {{-- Form content --}}
-            <div class="flex-1 overflow-y-auto px-6 py-6">
-                <livewire:clients.client-form
-                    :client-id="$editingId"
-                    :key="'form-'.($editingId ?? 'new')"
-                    x-on:client-saved.window="$wire.closeForm()"
-                />
+                {{-- Form content --}}
+                <div class="overflow-y-auto px-6 py-6">
+                    <livewire:clients.client-form
+                        :client-id="$editingId"
+                        :key="'form-'.($editingId ?? 'new')"
+                    />
+                </div>
             </div>
         </div>
     @endif

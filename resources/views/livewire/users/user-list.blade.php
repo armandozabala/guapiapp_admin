@@ -7,7 +7,7 @@
             <p class="text-sm text-gray-500 mt-0.5">Gestiona administradores y agentes</p>
         </div>
         <button wire:click="openCreate"
-            class="flex items-center gap-2 bg-green-600 text-white px-4 py-2 rounded-lg hover:bg-green-700 transition text-sm font-medium">
+            class="flex items-center gap-2 bg-red-600 text-white px-4 py-2 rounded-lg hover:bg-red-700 transition text-sm font-medium">
             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/>
             </svg>
@@ -22,19 +22,30 @@
                 <div class="flex items-center gap-4">
                     {{-- Avatar --}}
                     <div class="w-10 h-10 rounded-full flex items-center justify-center shrink-0 font-semibold text-sm text-white
-                        {{ $user->isAdmin() ? 'bg-purple-500' : 'bg-blue-500' }}">
+                        {{ $user->isSuperAdmin() ? 'bg-red-500' : ($user->isAdmin() ? 'bg-purple-500' : 'bg-blue-500') }}">
                         {{ strtoupper(substr($user->name, 0, 1)) }}
                     </div>
                     <div>
                         <div class="flex items-center gap-2">
                             <span class="font-semibold text-gray-900">{{ $user->name }}</span>
-                            <span class="text-xs font-medium px-2 py-0.5 rounded-full
-                                {{ $user->isAdmin() ? 'bg-purple-100 text-purple-700' : 'bg-blue-100 text-blue-700' }}">
-                                {{ $user->isAdmin() ? 'Admin' : 'Agente' }}
-                            </span>
+                            @if($user->isSuperAdmin())
+                                <span class="text-xs font-medium px-2 py-0.5 rounded-full bg-red-100 text-red-700">
+                                    Super Admin
+                                </span>
+                            @elseif($user->isAdmin())
+                                <span class="text-xs font-medium px-2 py-0.5 rounded-full bg-purple-100 text-purple-700">
+                                    Admin
+                                </span>
+                            @else
+                                <span class="text-xs font-medium px-2 py-0.5 rounded-full bg-blue-100 text-blue-700">
+                                    Agente
+                                </span>
+                            @endif
                         </div>
                         <div class="text-sm text-gray-500 mt-0.5">{{ $user->email }}</div>
-                        @if(!$user->isAdmin())
+                        @if($isSuperAdmin && $user->tenant)
+                            <div class="text-xs text-gray-400 mt-0.5">{{ $user->tenant->name }}</div>
+                        @elseif($user->role === 'agent')
                             <div class="text-xs text-gray-400 mt-0.5">
                                 {{ $user->clients->pluck('name')->join(', ') ?: 'Sin negocios asignados' }}
                             </div>
@@ -44,8 +55,8 @@
 
                 <div class="flex items-center gap-3">
                     <span class="inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1 rounded-full
-                        {{ $user->active ? 'bg-green-100 text-green-700' : 'bg-gray-100 text-gray-500' }}">
-                        <span class="w-1.5 h-1.5 rounded-full {{ $user->active ? 'bg-green-500' : 'bg-gray-400' }}"></span>
+                        {{ $user->active ? 'bg-red-100 text-red-700' : 'bg-gray-100 text-gray-500' }}">
+                        <span class="w-1.5 h-1.5 rounded-full {{ $user->active ? 'bg-red-500' : 'bg-gray-400' }}"></span>
                         {{ $user->active ? 'Activo' : 'Inactivo' }}
                     </span>
                     <button wire:click="openEdit({{ $user->id }})"
@@ -65,121 +76,127 @@
         @endforeach
     </div>
 
-    {{-- ── Slide-over formulario ───────────────────────────── --}}
+    {{-- ── Modal formulario ───────────────────────────────── --}}
     @if($showForm)
-        <div class="fixed inset-0 bg-black/30 z-40"
-             wire:click="$set('showForm', false)"
+        <div class="fixed inset-0 z-50 flex items-center justify-center p-4"
              x-data
              x-transition:enter="transition ease-out duration-200"
              x-transition:enter-start="opacity-0"
-             x-transition:enter-end="opacity-100"></div>
+             x-transition:enter-end="opacity-100">
 
-        <div class="fixed inset-y-0 right-0 w-full max-w-lg bg-white shadow-2xl z-50 flex flex-col"
-             x-data
-             x-transition:enter="transition ease-out duration-300"
-             x-transition:enter-start="translate-x-full"
-             x-transition:enter-end="translate-x-0">
+            {{-- Backdrop --}}
+            <div class="absolute inset-0 bg-black/40" wire:click="$set('showForm', false)"></div>
 
-            {{-- Header --}}
-            <div class="flex items-center justify-between px-6 py-4 border-b">
-                <div>
-                    <h2 class="text-lg font-semibold text-gray-900">
-                        {{ $editingId ? 'Editar usuario' : 'Nuevo usuario' }}
-                    </h2>
-                    <p class="text-sm text-gray-500 mt-0.5">
-                        {{ $editingId ? 'Modifica los datos del usuario' : 'Crea un nuevo administrador o agente' }}
-                    </p>
+            {{-- Dialog --}}
+            <div class="relative w-full max-w-lg bg-white rounded-2xl shadow-2xl flex flex-col max-h-[90vh]"
+                 x-transition:enter="transition ease-out duration-200"
+                 x-transition:enter-start="opacity-0 scale-95"
+                 x-transition:enter-end="opacity-100 scale-100">
+
+                {{-- Header --}}
+                <div class="flex items-center justify-between px-6 py-4 border-b shrink-0">
+                    <div>
+                        <h2 class="text-lg font-semibold text-gray-900">
+                            {{ $editingId ? 'Editar usuario' : 'Nuevo usuario' }}
+                        </h2>
+                        <p class="text-sm text-gray-500 mt-0.5">
+                            {{ $editingId ? 'Modifica los datos del usuario' : 'Crea un nuevo administrador o agente' }}
+                        </p>
+                    </div>
+                    <button wire:click="$set('showForm', false)"
+                        class="p-2 text-gray-400 hover:text-gray-600 hover:bg-gray-100 rounded-lg transition">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+                        </svg>
+                    </button>
                 </div>
-                <button wire:click="$set('showForm', false)"
-                    class="p-2 text-gray-400 hover:text-gray-600 hover:bg-gray-100 rounded-lg transition">
-                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
-                    </svg>
-                </button>
-            </div>
 
-            {{-- Form --}}
-            <div class="flex-1 overflow-y-auto px-6 py-6">
-                <form wire:submit="save" class="space-y-5">
+                {{-- Form --}}
+                <div class="overflow-y-auto px-6 py-6">
+                    <form wire:submit="save" class="space-y-5">
 
-                    <div class="grid grid-cols-2 gap-4">
-                        <div>
-                            <label class="block text-sm font-medium text-gray-700 mb-1.5">
-                                Nombre <span class="text-red-500">*</span>
-                            </label>
-                            <input wire:model="name" type="text" placeholder="Nombre completo"
-                                class="w-full border border-gray-300 rounded-lg px-3 py-2.5 text-sm focus:ring-2 focus:ring-green-500 focus:border-transparent transition">
-                            @error('name') <p class="text-red-500 text-xs mt-1">{{ $message }}</p> @enderror
-                        </div>
-                        <div>
-                            <label class="block text-sm font-medium text-gray-700 mb-1.5">
-                                Rol <span class="text-red-500">*</span>
-                            </label>
-                            <select wire:model="role"
-                                class="w-full border border-gray-300 rounded-lg px-3 py-2.5 text-sm focus:ring-2 focus:ring-green-500 focus:border-transparent transition bg-white">
-                                <option value="agent">Agente</option>
-                                <option value="admin">Administrador</option>
-                            </select>
-                        </div>
-                    </div>
-
-                    <div>
-                        <label class="block text-sm font-medium text-gray-700 mb-1.5">
-                            Email <span class="text-red-500">*</span>
-                        </label>
-                        <input wire:model="email" type="email" placeholder="correo@ejemplo.com"
-                            class="w-full border border-gray-300 rounded-lg px-3 py-2.5 text-sm focus:ring-2 focus:ring-green-500 focus:border-transparent transition">
-                        @error('email') <p class="text-red-500 text-xs mt-1">{{ $message }}</p> @enderror
-                    </div>
-
-                    <div>
-                        <label class="block text-sm font-medium text-gray-700 mb-1.5">
-                            Contraseña
-                            @if($editingId)
-                                <span class="text-gray-400 font-normal">(dejar vacío para no cambiar)</span>
-                            @else
-                                <span class="text-red-500">*</span>
-                            @endif
-                        </label>
-                        <input wire:model="password" type="password" placeholder="Mínimo 8 caracteres"
-                            class="w-full border border-gray-300 rounded-lg px-3 py-2.5 text-sm focus:ring-2 focus:ring-green-500 focus:border-transparent transition">
-                        @error('password') <p class="text-red-500 text-xs mt-1">{{ $message }}</p> @enderror
-                    </div>
-
-                    @if($role === 'agent')
-                        <div>
-                            <label class="block text-sm font-medium text-gray-700 mb-2">Negocios asignados</label>
-                            <div class="space-y-2 border border-gray-200 rounded-lg p-3 bg-gray-50">
-                                @foreach($clients as $client)
-                                    <label class="flex items-center gap-3 text-sm cursor-pointer">
-                                        <input type="checkbox"
-                                            wire:model="selectedClients"
-                                            value="{{ $client->id }}"
-                                            class="w-4 h-4 rounded border-gray-300 text-green-600 focus:ring-green-500">
-                                        <span class="text-gray-700">{{ $client->name }}</span>
-                                    </label>
-                                @endforeach
-                                @if($clients->isEmpty())
-                                    <p class="text-xs text-gray-400">No hay negocios activos</p>
-                                @endif
+                        <div class="grid grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-1.5">
+                                    Nombre <span class="text-red-500">*</span>
+                                </label>
+                                <input wire:model="name" type="text" placeholder="Nombre completo"
+                                    class="w-full border border-gray-300 rounded-lg px-3 py-2.5 text-sm focus:ring-2 focus:ring-red-500 focus:border-transparent transition">
+                                @error('name') <p class="text-red-500 text-xs mt-1">{{ $message }}</p> @enderror
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-1.5">
+                                    Rol <span class="text-red-500">*</span>
+                                </label>
+                                <select wire:model="role"
+                                    class="w-full border border-gray-300 rounded-lg px-3 py-2.5 text-sm focus:ring-2 focus:ring-red-500 focus:border-transparent transition bg-white">
+                                    <option value="agent">Agente</option>
+                                    <option value="admin">Administrador</option>
+                                    @if($isSuperAdmin)
+                                        <option value="superadmin">Super Admin</option>
+                                    @endif
+                                </select>
                             </div>
                         </div>
-                    @endif
 
-                    <div class="flex gap-3 pt-2">
-                        <button type="submit"
-                            class="flex-1 bg-green-600 text-white px-4 py-2.5 rounded-lg hover:bg-green-700 transition text-sm font-medium"
-                            wire:loading.attr="disabled"
-                            wire:loading.class="opacity-70">
-                            <span wire:loading.remove>{{ $editingId ? 'Guardar cambios' : 'Crear usuario' }}</span>
-                            <span wire:loading>Guardando...</span>
-                        </button>
-                        <button type="button" wire:click="$set('showForm', false)"
-                            class="px-4 py-2.5 border border-gray-300 rounded-lg hover:bg-gray-50 transition text-sm font-medium text-gray-700">
-                            Cancelar
-                        </button>
-                    </div>
-                </form>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1.5">
+                                Email <span class="text-red-500">*</span>
+                            </label>
+                            <input wire:model="email" type="email" placeholder="correo@ejemplo.com"
+                                class="w-full border border-gray-300 rounded-lg px-3 py-2.5 text-sm focus:ring-2 focus:ring-red-500 focus:border-transparent transition">
+                            @error('email') <p class="text-red-500 text-xs mt-1">{{ $message }}</p> @enderror
+                        </div>
+
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1.5">
+                                Contraseña
+                                @if($editingId)
+                                    <span class="text-gray-400 font-normal">(dejar vacío para no cambiar)</span>
+                                @else
+                                    <span class="text-red-500">*</span>
+                                @endif
+                            </label>
+                            <input wire:model="password" type="password" placeholder="Mínimo 8 caracteres"
+                                class="w-full border border-gray-300 rounded-lg px-3 py-2.5 text-sm focus:ring-2 focus:ring-red-500 focus:border-transparent transition">
+                            @error('password') <p class="text-red-500 text-xs mt-1">{{ $message }}</p> @enderror
+                        </div>
+
+                        @if($role === 'agent')
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">Negocios asignados</label>
+                                <div class="space-y-2 border border-gray-200 rounded-lg p-3 bg-gray-50">
+                                    @foreach($clients as $client)
+                                        <label class="flex items-center gap-3 text-sm cursor-pointer">
+                                            <input type="checkbox"
+                                                wire:model="selectedClients"
+                                                value="{{ $client->id }}"
+                                                class="w-4 h-4 rounded border-gray-300 text-red-600 focus:ring-red-500">
+                                            <span class="text-gray-700">{{ $client->name }}</span>
+                                        </label>
+                                    @endforeach
+                                    @if($clients->isEmpty())
+                                        <p class="text-xs text-gray-400">No hay negocios activos</p>
+                                    @endif
+                                </div>
+                            </div>
+                        @endif
+
+                        <div class="flex gap-3 pt-2">
+                            <button type="submit"
+                                class="flex-1 bg-red-600 text-white px-4 py-2.5 rounded-lg hover:bg-red-700 transition text-sm font-medium"
+                                wire:loading.attr="disabled"
+                                wire:loading.class="opacity-70">
+                                <span wire:loading.remove>{{ $editingId ? 'Guardar cambios' : 'Crear usuario' }}</span>
+                                <span wire:loading>Guardando...</span>
+                            </button>
+                            <button type="button" wire:click="$set('showForm', false)"
+                                class="px-4 py-2.5 border border-gray-300 rounded-lg hover:bg-gray-50 transition text-sm font-medium text-gray-700">
+                                Cancelar
+                            </button>
+                        </div>
+                    </form>
+                </div>
             </div>
         </div>
     @endif

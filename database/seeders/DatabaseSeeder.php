@@ -2,6 +2,8 @@
 
 namespace Database\Seeders;
 
+use App\Models\Appointment;
+use App\Models\AppointmentPayment;
 use App\Models\Client;
 use App\Models\Contact;
 use App\Models\Conversation;
@@ -27,32 +29,35 @@ class DatabaseSeeder extends Seeder
 
         // Superadmin (no tenant)
         User::factory()->create([
-            'name'      => 'Super Admin',
-            'email'     => 'superadmin@admin.com',
-            'password'  => bcrypt('admin123'),
-            'role'      => 'superadmin',
-            'active'    => true,
-            'tenant_id' => null,
+            'name'              => 'Super Admin',
+            'email'             => 'superadmin@admin.com',
+            'password'          => bcrypt('admin123'),
+            'role'              => 'superadmin',
+            'active'            => true,
+            'tenant_id'         => null,
+            'email_verified_at' => now(),
         ]);
 
         // Admin del tenant
         $admin = User::factory()->create([
-            'name'      => 'Admin',
-            'email'     => 'admin@admin.com',
-            'password'  => bcrypt('admin123'),
-            'role'      => 'admin',
-            'active'    => true,
-            'tenant_id' => $tenant->id,
+            'name'              => 'Admin',
+            'email'             => 'admin@admin.com',
+            'password'          => bcrypt('admin123'),
+            'role'              => 'admin',
+            'active'            => true,
+            'tenant_id'         => $tenant->id,
+            'email_verified_at' => now(),
         ]);
 
         // Agente
         $agent = User::factory()->create([
-            'name'      => 'Carlos Agente',
-            'email'     => 'agente@admin.com',
-            'password'  => bcrypt('admin123'),
-            'role'      => 'agent',
-            'active'    => true,
-            'tenant_id' => $tenant->id,
+            'name'              => 'Carlos Agente',
+            'email'             => 'agente@admin.com',
+            'password'          => bcrypt('admin123'),
+            'role'              => 'agent',
+            'active'            => true,
+            'tenant_id'         => $tenant->id,
+            'email_verified_at' => now(),
         ]);
 
         // Negocio 1: Barbería
@@ -66,10 +71,10 @@ class DatabaseSeeder extends Seeder
         ]);
 
         Service::factory()->createMany([
-            ['client_id' => $barberia->id, 'name' => 'Corte de cabello',  'duration_minutes' => 30, 'active' => true],
-            ['client_id' => $barberia->id, 'name' => 'Corte + barba',     'duration_minutes' => 45, 'active' => true],
-            ['client_id' => $barberia->id, 'name' => 'Afeitado clásico',  'duration_minutes' => 30, 'active' => true],
-            ['client_id' => $barberia->id, 'name' => 'Coloración',        'duration_minutes' => 90, 'active' => true],
+            ['client_id' => $barberia->id, 'name' => 'Corte de cabello',  'duration_minutes' => 30, 'price' => 25000,  'active' => true],
+            ['client_id' => $barberia->id, 'name' => 'Corte + barba',     'duration_minutes' => 45, 'price' => 40000,  'active' => true],
+            ['client_id' => $barberia->id, 'name' => 'Afeitado clásico',  'duration_minutes' => 30, 'price' => 20000,  'active' => true],
+            ['client_id' => $barberia->id, 'name' => 'Coloración',        'duration_minutes' => 90, 'price' => 80000,  'active' => true],
         ]);
 
         // Negocio 2: Salón
@@ -83,11 +88,11 @@ class DatabaseSeeder extends Seeder
         ]);
 
         Service::factory()->createMany([
-            ['client_id' => $salon->id, 'name' => 'Manicure',        'duration_minutes' => 45,  'active' => true],
-            ['client_id' => $salon->id, 'name' => 'Pedicure',        'duration_minutes' => 60,  'active' => true],
-            ['client_id' => $salon->id, 'name' => 'Tinte',           'duration_minutes' => 120, 'active' => true],
-            ['client_id' => $salon->id, 'name' => 'Corte femenino',  'duration_minutes' => 45,  'active' => true],
-            ['client_id' => $salon->id, 'name' => 'Peinado',         'duration_minutes' => 60,  'active' => true],
+            ['client_id' => $salon->id, 'name' => 'Manicure',        'duration_minutes' => 45,  'price' => 35000,  'active' => true],
+            ['client_id' => $salon->id, 'name' => 'Pedicure',        'duration_minutes' => 60,  'price' => 40000,  'active' => true],
+            ['client_id' => $salon->id, 'name' => 'Tinte',           'duration_minutes' => 120, 'price' => 120000, 'active' => true],
+            ['client_id' => $salon->id, 'name' => 'Corte femenino',  'duration_minutes' => 45,  'price' => 45000,  'active' => true],
+            ['client_id' => $salon->id, 'name' => 'Peinado',         'duration_minutes' => 60,  'price' => 50000,  'active' => true],
         ]);
 
         // Asignar agente a ambos negocios
@@ -160,6 +165,51 @@ class DatabaseSeeder extends Seeder
 
             Message::create(['conversation_id' => $conv->id, 'direction' => 'inbound',  'body' => $lastMsg[0], 'wa_message_id' => 'demo_' . uniqid(), 'type' => 'text']);
             Message::create(['conversation_id' => $conv->id, 'direction' => 'outbound', 'body' => $lastMsg[2], 'wa_message_id' => 'demo_' . uniqid(), 'type' => 'text']);
+        }
+
+        // ── Citas pasadas con pagos ──────────────────────────────────
+        $salonServices  = $salon->services;
+        $barberServices = $barberia->services;
+
+        $salonContacts   = Contact::where('client_id', $salon->id)->get();
+        $barberContacts  = Contact::where('client_id', $barberia->id)->get();
+
+        // Helper para crear cita + pago
+        $makeAppt = function (Client $client, $contacts, $services, int $daysAgo, string $payType = null) {
+            $service = $services->random();
+            $contact = $contacts->random();
+            $at = now()->subDays($daysAgo)->setHour(rand(9, 17))->setMinute([0,30][rand(0,1)])->setSecond(0);
+            $appt = Appointment::create([
+                'client_id'    => $client->id,
+                'contact_id'   => $contact->id,
+                'service_id'   => $service->id,
+                'title'        => $service->name . ' — ' . $contact->name,
+                'scheduled_at' => $at,
+                'ends_at'      => $at->copy()->addMinutes($service->duration_minutes),
+                'status'       => 'confirmed',
+            ]);
+            if ($payType) {
+                AppointmentPayment::create([
+                    'appointment_id' => $appt->id,
+                    'type'           => $payType,
+                    'amount'         => $payType === 'final' ? $service->price : round($service->price * 0.4),
+                    'notes'          => $payType === 'final' ? 'Pago completo' : 'Abono inicial',
+                    'paid_at'        => $at,
+                ]);
+            }
+            return $appt;
+        };
+
+        // Salón — últimos 3 meses (mix de pagadas, abono y sin pago)
+        foreach ([1,3,5,8,12,15,20,25,35,42,55,62,75,80] as $days) {
+            $pay = $days % 3 === 0 ? 'final' : ($days % 3 === 1 ? 'abono' : null);
+            $makeAppt($salon, $salonContacts, $salonServices, $days, $pay);
+        }
+
+        // Barbería — últimos 2 meses
+        foreach ([2,4,7,10,18,22,30,45,50,60] as $days) {
+            $pay = $days % 2 === 0 ? 'final' : 'abono';
+            $makeAppt($barberia, $barberContacts, $barberServices, $days, $pay);
         }
     }
 }

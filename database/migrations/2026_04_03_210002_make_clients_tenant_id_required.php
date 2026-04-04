@@ -16,14 +16,19 @@ return new class extends Migration
         }
 
         Schema::table('clients', function (Blueprint $table) {
+            // Drop FK that uses ON DELETE SET NULL (incompatible with NOT NULL)
+            $table->dropForeign(['tenant_id']);
             $table->unsignedBigInteger('tenant_id')->nullable(false)->change();
+            $table->foreign('tenant_id')->references('id')->on('tenants')->onDelete('cascade');
         });
     }
 
     public function down(): void
     {
         Schema::table('clients', function (Blueprint $table) {
+            $table->dropForeign(['tenant_id']);
             $table->unsignedBigInteger('tenant_id')->nullable()->change();
+            $table->foreign('tenant_id')->references('id')->on('tenants')->onDelete('set null');
         });
     }
 };

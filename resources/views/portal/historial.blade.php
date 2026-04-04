@@ -35,33 +35,49 @@
             </div>
 
             {{-- Stats row --}}
-            <div class="grid grid-cols-2 gap-3">
-                {{-- Total ganancias --}}
-                <div class="bg-white/15 border border-white/20 rounded-2xl px-4 py-3.5">
-                    <p class="text-white/60 text-xs font-medium mb-1">Total recibido</p>
-                    <p class="text-2xl font-bold text-white leading-none">${{ number_format($grandTotal, 0, ',', '.') }}</p>
-                    <p class="text-white/50 text-xs mt-1">en pagos confirmados</p>
+            <div class="grid grid-cols-2 gap-2 mb-2">
+                {{-- Total facturado --}}
+                <div class="bg-white/15 border border-white/20 rounded-2xl px-4 py-3">
+                    <p class="text-white/60 text-xs font-medium mb-1">Facturado</p>
+                    <p class="text-xl font-bold text-white leading-none">${{ number_format($totalCost, 0, ',', '.') }}</p>
+                    <p class="text-white/50 text-xs mt-1">costo servicios</p>
                 </div>
-                {{-- Total citas --}}
-                <div class="bg-white/15 border border-white/20 rounded-2xl px-4 py-3.5">
-                    <p class="text-white/60 text-xs font-medium mb-1">Citas pasadas</p>
-                    <p class="text-2xl font-bold text-white leading-none">{{ $total }}</p>
-                    <p class="text-white/50 text-xs mt-1">
-                        {{ $filterStatus !== 'all' || $filterPayment !== 'all' ? 'con filtro activo' : 'en el historial' }}
-                    </p>
+                {{-- Total cobrado (solo pagos al 100%) --}}
+                <div class="bg-white/15 border border-white/20 rounded-2xl px-4 py-3">
+                    <p class="text-white/60 text-xs font-medium mb-1">Cobrado</p>
+                    <p class="text-xl font-bold text-white leading-none">${{ number_format($totalCollected, 0, ',', '.') }}</p>
+                    <p class="text-white/50 text-xs mt-1">pagadas al 100%</p>
                 </div>
             </div>
+            {{-- Rema --}}
+            @if($totalRemainder > 0)
+            <div class="bg-white/10 border border-white/15 rounded-2xl px-4 py-3 flex items-center justify-between">
+                <div>
+                    <p class="text-white/60 text-xs font-medium">Por cobrar</p>
+                    <p class="text-white/50 text-xs mt-0.5">diferencia pendiente</p>
+                </div>
+                <p class="text-2xl font-bold text-white/90">${{ number_format($totalRemainder, 0, ',', '.') }}</p>
+            </div>
+            @else
+            <div class="bg-white/10 border border-white/15 rounded-2xl px-4 py-3 flex items-center justify-between">
+                <p class="text-white/60 text-xs font-medium">Todo cobrado</p>
+                <span class="text-xs font-bold px-2.5 py-1 rounded-full bg-white/20 text-white">$0</span>
+            </div>
+            @endif
         </div>
     </div>
 
     <div class="max-w-lg mx-auto px-4 py-5 space-y-4">
 
         {{-- ── Filtros ─────────────────────────────────────────── --}}
-        @php $hasFilter = $filterStatus !== 'all' || $filterPayment !== 'all'; @endphp
+        @php
+            $hasFilter  = $filterMonth !== 'all' || $filterPayment !== 'all';
+            $payBg      = ['paid' => '#059669', 'partial' => '#ea580c', 'unpaid' => '#6b7280'];
+            $payColor   = $payBg[$filterPayment] ?? null;
+        @endphp
         <form method="GET" action="{{ route('portal.history', $client->portal_token) }}" id="filter-form">
         <div class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
 
-            {{-- Header --}}
             <div class="flex items-center justify-between px-4 py-3 border-b border-gray-100">
                 <div class="flex items-center gap-2">
                     <svg class="w-4 h-4 {{ $hasFilter ? '' : 'text-gray-400' }}"
@@ -70,40 +86,39 @@
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                             d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2a1 1 0 01-.293.707L13 13.414V19a1 1 0 01-.553.894l-4 2A1 1 0 017 21v-7.586L3.293 6.707A1 1 0 013 6V4z"/>
                     </svg>
-                    <span class="text-sm font-semibold text-gray-700">Filtrar</span>
+                    <span class="text-sm font-semibold text-gray-700">Filtros</span>
                     @if($hasFilter)
-                        <span class="text-xs font-bold px-2 py-0.5 rounded-full text-white" style="background:#4a90d9">
-                            {{ ($filterStatus !== 'all' ? 1 : 0) + ($filterPayment !== 'all' ? 1 : 0) }}
+                        <span class="text-xs font-bold px-1.5 py-0.5 rounded-full text-white"
+                              style="background:#4a90d9">
+                            {{ ($filterMonth !== 'all' ? 1 : 0) + ($filterPayment !== 'all' ? 1 : 0) }}
                         </span>
                     @endif
                 </div>
                 @if($hasFilter)
                     <a href="{{ route('portal.history', $client->portal_token) }}"
-                       class="text-xs font-semibold" style="color:#4a90d9">
-                        Limpiar
-                    </a>
+                       class="text-xs font-semibold" style="color:#4a90d9">Limpiar</a>
                 @endif
             </div>
 
-            {{-- Two dropdowns side by side --}}
             <div class="grid grid-cols-2 gap-3 px-4 py-3">
-
-                {{-- Estado --}}
+                {{-- Mes --}}
                 <div>
-                    <label class="block text-xs font-semibold text-gray-400 mb-1.5 ml-0.5">Estado</label>
+                    <label class="block text-xs font-semibold text-gray-400 mb-1.5 ml-0.5">Mes</label>
                     <div class="relative">
-                        <select name="status" onchange="document.getElementById('filter-form').submit()"
-                            class="w-full appearance-none rounded-xl border-2 px-3.5 py-2.5 pr-9 text-sm font-semibold
+                        <select name="month" onchange="document.getElementById('filter-form').submit()"
+                            class="w-full appearance-none rounded-xl border-2 px-3 py-2.5 pr-8 text-sm font-semibold
                                    cursor-pointer transition-all focus:outline-none
-                                   {{ $filterStatus !== 'all' ? 'text-white' : 'bg-white border-gray-200 text-gray-700' }}"
-                            @if($filterStatus !== 'all') style="background:#4a90d9; border-color:#4a90d9" @endif>
-                            <option value="all"       {{ $filterStatus === 'all'       ? 'selected' : '' }}>Todas</option>
-                            <option value="confirmed" {{ $filterStatus === 'confirmed' ? 'selected' : '' }}>Confirmadas</option>
-                            <option value="cancelled" {{ $filterStatus === 'cancelled' ? 'selected' : '' }}>Canceladas</option>
-                            <option value="pending"   {{ $filterStatus === 'pending'   ? 'selected' : '' }}>Pendientes</option>
+                                   {{ $filterMonth !== 'all' ? 'text-white' : 'bg-white border-gray-200 text-gray-700' }}"
+                            @if($filterMonth !== 'all') style="background:#4a90d9; border-color:#4a90d9" @endif>
+                            <option value="all" {{ $filterMonth === 'all' ? 'selected' : '' }}>Todos</option>
+                            @foreach($availableMonths as $ym)
+                                <option value="{{ $ym }}" {{ $filterMonth === $ym ? 'selected' : '' }}>
+                                    {{ \Carbon\Carbon::parse($ym.'-01')->isoFormat('MMM YYYY') }}
+                                </option>
+                            @endforeach
                         </select>
-                        <svg class="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 pointer-events-none
-                                    {{ $filterStatus !== 'all' ? 'text-white/70' : 'text-gray-400' }}"
+                        <svg class="absolute right-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 pointer-events-none
+                                    {{ $filterMonth !== 'all' ? 'text-white/70' : 'text-gray-400' }}"
                              fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
                         </svg>
@@ -111,24 +126,20 @@
                 </div>
 
                 {{-- Pago --}}
-                @php
-                    $payBg    = ['paid' => '#059669', 'partial' => '#ea580c', 'unpaid' => '#6b7280'];
-                    $payColor = $payBg[$filterPayment] ?? null;
-                @endphp
                 <div>
                     <label class="block text-xs font-semibold text-gray-400 mb-1.5 ml-0.5">Pago</label>
                     <div class="relative">
                         <select name="payment" onchange="document.getElementById('filter-form').submit()"
-                            class="w-full appearance-none rounded-xl border-2 px-3.5 py-2.5 pr-9 text-sm font-semibold
+                            class="w-full appearance-none rounded-xl border-2 px-3 py-2.5 pr-8 text-sm font-semibold
                                    cursor-pointer transition-all focus:outline-none
                                    {{ $filterPayment !== 'all' ? 'text-white' : 'bg-white border-gray-200 text-gray-700' }}"
                             @if($payColor) style="background:{{ $payColor }}; border-color:{{ $payColor }}" @endif>
                             <option value="all"     {{ $filterPayment === 'all'     ? 'selected' : '' }}>Todos</option>
                             <option value="paid"    {{ $filterPayment === 'paid'    ? 'selected' : '' }}>Pagadas</option>
-                            <option value="partial" {{ $filterPayment === 'partial' ? 'selected' : '' }}>Con abono</option>
+                            <option value="partial" {{ $filterPayment === 'partial' ? 'selected' : '' }}>Abono</option>
                             <option value="unpaid"  {{ $filterPayment === 'unpaid'  ? 'selected' : '' }}>Sin pago</option>
                         </select>
-                        <svg class="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 pointer-events-none
+                        <svg class="absolute right-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 pointer-events-none
                                     {{ $filterPayment !== 'all' ? 'text-white/70' : 'text-gray-400' }}"
                              fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
@@ -137,7 +148,6 @@
                 </div>
             </div>
 
-            {{-- Results bar --}}
             @if($hasFilter)
             <div class="px-4 py-2 border-t flex items-center gap-2" style="border-color:#e5e7eb; background:#f9fafb">
                 <span class="w-1.5 h-1.5 rounded-full shrink-0" style="background:#4a90d9"></span>
@@ -149,46 +159,29 @@
         </div>
         </form>
 
-        {{-- ── Ganancias por servicio ──────────────────────────── --}}
-        @if($earningsByService->count())
-        @php $allTimeTotal = $earningsByService->sum('total'); @endphp
-        <div class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
-            <div class="px-4 pt-4 pb-3 flex items-center justify-between border-b border-gray-100">
-                <h2 class="text-sm font-bold text-gray-700">Ganancias por servicio</h2>
-                <span class="text-xs font-semibold px-2.5 py-1 rounded-full"
-                      style="background:#4a90d915; color:#1e5199">
-                    ${{ number_format($allTimeTotal, 0, ',', '.') }} total
-                </span>
-            </div>
-            <div class="divide-y divide-gray-100">
-                @foreach($earningsByService as $serviceName => $data)
-                @php $pct = $allTimeTotal > 0 ? ($data['total'] / $allTimeTotal * 100) : 0; @endphp
-                <div class="px-4 py-3.5">
-                    <div class="flex items-center justify-between mb-2">
-                        <span class="text-sm font-semibold text-gray-800">{{ $serviceName }}</span>
-                        <div class="text-right">
-                            <span class="text-sm font-bold text-gray-900">${{ number_format($data['total'], 0, ',', '.') }}</span>
-                            <span class="text-xs text-gray-400 ml-1.5">{{ $data['count'] }} {{ $data['count'] === 1 ? 'cita' : 'citas' }}</span>
-                        </div>
-                    </div>
-                    <div class="h-2 bg-gray-100 rounded-full overflow-hidden">
-                        <div class="h-full rounded-full transition-all"
-                             style="width: {{ round($pct) }}%; background: linear-gradient(90deg, #4a90d9, #2c6fba)"></div>
-                    </div>
-                    <p class="text-right text-xs text-gray-400 mt-1">{{ round($pct) }}% del total</p>
-                </div>
-                @endforeach
-            </div>
-        </div>
-        @endif
 
         {{-- ── Lista del historial ─────────────────────────────── --}}
         @forelse($history as $monthLabel => $appts)
+        @php
+            $monthCost      = (float) $appts->sum(fn ($a) => (float) ($a->service->price ?? 0));
+            $monthCollected = (float) $appts->sum(fn ($a) => (float) $a->payments->sum('amount'));
+            $monthRemainder = max(0, $monthCost - $monthCollected);
+        @endphp
         <div>
             <div class="flex items-center gap-2 mb-2">
                 <span class="text-xs font-bold text-gray-400 uppercase tracking-wider capitalize">{{ $monthLabel }}</span>
                 <div class="flex-1 h-px bg-gray-200"></div>
-                <span class="text-xs text-gray-400">{{ $appts->count() }} {{ $appts->count() === 1 ? 'cita' : 'citas' }}</span>
+                <div class="flex items-center gap-1.5 shrink-0">
+                    <span class="text-xs text-gray-400">${{ number_format($monthCost, 0, ',', '.') }}</span>
+                    @if($monthCollected > 0)
+                        <span class="text-gray-300 text-xs">·</span>
+                        <span class="text-xs font-semibold" style="color:#2c6fba">${{ number_format($monthCollected, 0, ',', '.') }} cobrado</span>
+                    @endif
+                    @if($monthRemainder > 0)
+                        <span class="text-gray-300 text-xs">·</span>
+                        <span class="text-xs font-semibold text-orange-500">${{ number_format($monthRemainder, 0, ',', '.') }} pendiente</span>
+                    @endif
+                </div>
             </div>
 
             <div class="bg-white rounded-2xl shadow-sm overflow-hidden divide-y divide-gray-100 border border-gray-100">
@@ -220,29 +213,26 @@
                             <span class="text-gray-300 text-xs">·</span>
                             <span class="text-sm text-gray-600 truncate">{{ $appt->contact->name ?? 'Cliente' }}</span>
                         </div>
-                        <div class="text-sm text-gray-500 truncate">{{ $appt->service->name }}</div>
+                        <div class="flex items-center gap-1.5">
+                            <span class="text-sm text-gray-500 truncate">{{ $appt->service->name }}</span>
+                            @if($appt->service->price)
+                                <span class="text-xs text-gray-400 shrink-0">${{ number_format((float)$appt->service->price, 0, ',', '.') }}</span>
+                            @endif
+                        </div>
                     </div>
 
-                    {{-- Badges --}}
-                    <div class="shrink-0 flex flex-col items-end gap-1">
-                        @if($appt->status === 'cancelled')
-                            <span class="text-xs font-semibold px-2 py-0.5 rounded-full bg-red-50 text-red-500">Cancelada</span>
-                        @elseif($appt->status === 'confirmed')
-                            <span class="text-xs font-semibold px-2 py-0.5 rounded-full bg-blue-50 text-blue-600">Confirmada</span>
-                        @else
-                            <span class="text-xs font-semibold px-2 py-0.5 rounded-full bg-amber-50 text-amber-600">Pendiente</span>
-                        @endif
-
+                    {{-- Badge de pago --}}
+                    <div class="shrink-0">
                         @if($payStatus === 'paid')
-                            <span class="text-xs font-semibold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-600">
+                            <span class="text-xs font-semibold px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-600">
                                 Pagado · ${{ number_format($totalPaid, 0, ',', '.') }}
                             </span>
                         @elseif($payStatus === 'partial')
-                            <span class="text-xs font-semibold px-2 py-0.5 rounded-full bg-orange-50 text-orange-500">
+                            <span class="text-xs font-semibold px-2.5 py-1 rounded-full bg-orange-50 text-orange-500">
                                 Abono · ${{ number_format($totalPaid, 0, ',', '.') }}
                             </span>
                         @else
-                            <span class="text-xs font-semibold px-2 py-0.5 rounded-full bg-gray-100 text-gray-400">Sin pago</span>
+                            <span class="text-xs font-semibold px-2.5 py-1 rounded-full bg-gray-100 text-gray-400">Sin pago</span>
                         @endif
                     </div>
                 </div>

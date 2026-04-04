@@ -414,9 +414,13 @@ class CalendarView extends Component
             default  => [$date->copy()->startOfDay(), $date->copy()->endOfDay()],
         };
 
-        $clientIds = $user->isAdmin()
-            ? null
-            : $user->clients()->pluck('clients.id');
+        if ($user->isSuperAdmin()) {
+            $clientIds = null; // ve todo
+        } elseif ($user->isAdmin()) {
+            $clientIds = Client::where('tenant_id', $user->tenant_id)->pluck('id');
+        } else {
+            $clientIds = $user->clients()->pluck('clients.id');
+        }
 
         $query = Appointment::with(['contact', 'client', 'service', 'payments'])
             ->whereBetween('scheduled_at', [$start, $end])
@@ -425,13 +429,17 @@ class CalendarView extends Component
 
         if ($this->filterClientId) {
             $query->where('client_id', $this->filterClientId);
-        } elseif ($clientIds) {
+        } elseif ($clientIds !== null) {
             $query->whereIn('client_id', $clientIds);
         }
 
-        $clients = $user->isAdmin()
-            ? Client::where('active', true)->orderBy('name')->get()
-            : $user->clients()->where('active', true)->orderBy('name')->get();
+        if ($user->isSuperAdmin()) {
+            $clients = Client::where('active', true)->orderBy('name')->get();
+        } elseif ($user->isAdmin()) {
+            $clients = Client::where('tenant_id', $user->tenant_id)->where('active', true)->orderBy('name')->get();
+        } else {
+            $clients = $user->clients()->where('active', true)->orderBy('name')->get();
+        }
 
         $date = Carbon::parse($this->currentDate);
         $dateLabel = match($this->view) {
@@ -456,7 +464,7 @@ class CalendarView extends Component
         $blocksQuery = AgendaBlock::overlapping($start, $end);
         if ($this->filterClientId) {
             $blocksQuery->where('client_id', $this->filterClientId);
-        } elseif ($clientIds) {
+        } elseif ($clientIds !== null) {
             $blocksQuery->whereIn('client_id', $clientIds);
         }
         $blocks = $blocksQuery->get();

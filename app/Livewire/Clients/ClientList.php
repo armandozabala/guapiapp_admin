@@ -76,8 +76,12 @@ class ClientList extends Component
 
     public function render()
     {
-        return view('livewire.clients.client-list', [
-            'clients' => Client::orderBy('name')->paginate(15),
-        ]);
+        $tenantId = auth()->user()->tenant_id;
+
+        $clients = Client::when($tenantId, fn ($q) => $q->where('tenant_id', $tenantId))
+            ->orderBy('name')
+            ->paginate(15);
+
+        return view('livewire.clients.client-list', ['clients' => $clients]);
     }
 }

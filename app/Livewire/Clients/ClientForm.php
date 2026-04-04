@@ -28,7 +28,12 @@ class ClientForm extends Component
             'email'            => 'nullable|email|max:255',
             'description'      => 'nullable|string|max:2000',
             'address'          => 'nullable|string|max:255',
-            'phone_number_id'  => 'required|string|max:255|unique:clients,phone_number_id' . ($this->clientId ? ",{$this->clientId}" : ''),
+            'phone_number_id'  => [
+                'required', 'string', 'max:255',
+                \Illuminate\Validation\Rule::unique('clients', 'phone_number_id')
+                    ->where('tenant_id', auth()->user()->tenant_id)
+                    ->ignore($this->clientId),
+            ],
             'wa_access_token'  => 'required|string',
             'google_calendar_id' => 'nullable|string|max:255',
             'logo'             => 'nullable|image|max:2048',

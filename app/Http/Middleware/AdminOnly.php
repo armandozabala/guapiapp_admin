@@ -9,9 +9,12 @@ class AdminOnly
 {
     public function handle(Request $request, Closure $next)
     {
-        if (!$request->user()?->isAdmin()) {
+        $user = $request->user();
+
+        if (!$user?->isAdmin() || $user->isSuperAdmin()) {
             abort(403);
         }
+
         return $next($request);
     }
 }

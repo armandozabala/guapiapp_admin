@@ -158,8 +158,15 @@ new #[Layout('layouts.guest')] class extends Component
 
     </form>
 
+    <p class="mt-6 text-center text-sm text-gray-500">
+        ¿No tenés cuenta?
+        <a href="{{ route('register.organization') }}" wire:navigate class="text-green-600 hover:text-green-700 font-semibold transition">
+            Crear organización
+        </a>
+    </p>
+
     {{-- Credenciales de demo --}}
-    <div class="mt-6 p-3 bg-gray-50 border border-gray-200 rounded-lg">
+    <div class="mt-4 p-3 bg-gray-50 border border-gray-200 rounded-lg">
         <p class="text-xs text-gray-500 text-center font-medium mb-1">Credenciales de demo</p>
         <div class="flex justify-center gap-4 text-xs text-gray-600">
             <span><span class="text-gray-400">Email:</span> admin@admin.com</span>

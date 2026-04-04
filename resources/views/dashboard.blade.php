@@ -1,40 +1,89 @@
-<x-app-layout>
-    @php
-        $user = auth()->user();
-        $clientIds = $user->isAdmin()
-            ? \App\Models\Client::where('active', true)->pluck('id')
-            : $user->clients()->where('active', true)->pluck('clients.id');
-
-        $openConversations = \App\Models\Conversation::whereIn('client_id', $clientIds)
-            ->where('status', 'open')->count();
-        $unreadMessages = \App\Models\Conversation::whereIn('client_id', $clientIds)
-            ->sum('unread_count');
-        $activeClients = \App\Models\Client::whereIn('id', $clientIds)->count();
-        $todayAppointments = \App\Models\Appointment::whereHas('client', fn($q) => $q->whereIn('id', $clientIds))
-            ->whereDate('scheduled_at', today())
-            ->whereIn('status', ['pending', 'confirmed'])
-            ->count();
-
-        $recentConversations = \App\Models\Conversation::whereIn('client_id', $clientIds)
-            ->with(['contact', 'client'])
-            ->where('status', 'open')
-            ->orderByDesc('last_message_at')
-            ->limit(5)
-            ->get();
-    @endphp
-
-    <div class="p-6 space-y-6">
+<div class="p-6 space-y-6 overflow-auto h-full">
 
         {{-- Header --}}
-        <div>
-            <h1 class="text-2xl font-bold text-gray-900">Bienvenido, {{ $user->name }} 👋</h1>
-            <p class="text-gray-500 text-sm mt-1">{{ now()->format('l, d \d\e F \d\e Y') }}</p>
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+            <div>
+                <h1 class="text-2xl font-bold text-gray-900">Bienvenido, {{ $user->name }}</h1>
+                <p class="text-gray-500 text-sm mt-1">{{ now()->isoFormat('dddd, D [de] MMMM [de] YYYY') }}</p>
+            </div>
+
+            @if($user->isSuperAdmin())
+            <div class="flex items-center gap-2">
+                <label class="text-sm text-gray-500 whitespace-nowrap">Organización:</label>
+                <select wire:model.live="filterTenantId"
+                    class="border border-gray-200 rounded-xl px-3.5 py-2 text-sm focus:ring-2 focus:ring-purple-500 focus:border-transparent outline-none transition bg-white text-gray-700 min-w-52">
+                    <option value="">Todas las organizaciones</option>
+                    @foreach($tenants as $tenant)
+                        <option value="{{ $tenant->id }}">{{ $tenant->name }}</option>
+                    @endforeach
+                </select>
+            </div>
+            @endif
         </div>
 
         {{-- Stats --}}
+        @if($user->isSuperAdmin())
+        {{-- Stats superadmin: organizaciones, negocios, usuarios, citas hoy --}}
         <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
 
-            <a href="{{ route('inbox') }}" class="bg-white rounded-xl p-5 border border-gray-200 hover:shadow-md transition-shadow">
+            <a href="{{ route('superadmin.tenants') }}" class="bg-white rounded-xl p-5 border border-gray-200 hover:shadow-md transition-shadow block">
+                <div class="flex items-center justify-between mb-3">
+                    <div class="w-10 h-10 bg-purple-100 rounded-lg flex items-center justify-center">
+                        <svg class="w-5 h-5 text-purple-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z"/>
+                        </svg>
+                    </div>
+                </div>
+                <div class="text-3xl font-bold text-gray-900">{{ $totalTenants }}</div>
+                <div class="text-sm text-gray-500 mt-1">Organizaciones</div>
+            </a>
+
+            <a href="{{ route('superadmin.clients') }}" class="bg-white rounded-xl p-5 border border-gray-200 hover:shadow-md transition-shadow block">
+                <div class="flex items-center justify-between mb-3">
+                    <div class="w-10 h-10 bg-emerald-100 rounded-lg flex items-center justify-center">
+                        <svg class="w-5 h-5 text-emerald-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-2 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"/>
+                        </svg>
+                    </div>
+                </div>
+                <div class="text-3xl font-bold text-gray-900">{{ $activeClients }}</div>
+                <div class="text-sm text-gray-500 mt-1">Negocios activos</div>
+            </a>
+
+            <a href="{{ route('superadmin.users') }}" class="bg-white rounded-xl p-5 border border-gray-200 hover:shadow-md transition-shadow block">
+                <div class="flex items-center justify-between mb-3">
+                    <div class="w-10 h-10 bg-blue-100 rounded-lg flex items-center justify-center">
+                        <svg class="w-5 h-5 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/>
+                        </svg>
+                    </div>
+                </div>
+                <div class="text-3xl font-bold text-gray-900">{{ $totalUsers }}</div>
+                <div class="text-sm text-gray-500 mt-1">Usuarios totales</div>
+            </a>
+
+            <a href="{{ route('superadmin.stats') }}" class="bg-white rounded-xl p-5 border border-gray-200 hover:shadow-md transition-shadow block">
+                <div class="flex items-center justify-between mb-3">
+                    <div class="w-10 h-10 bg-orange-100 rounded-lg flex items-center justify-center">
+                        <svg class="w-5 h-5 text-orange-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/>
+                        </svg>
+                    </div>
+                </div>
+                <div class="text-3xl font-bold text-gray-900">{{ $todayAppointments }}</div>
+                <div class="text-sm text-gray-500 mt-1">Citas hoy (global)</div>
+            </a>
+
+        </div>
+        @else
+        {{-- Stats admin/agente --}}
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+
+            <div class="bg-white rounded-xl p-5 border border-gray-200">
                 <div class="flex items-center justify-between mb-3">
                     <div class="w-10 h-10 bg-blue-100 rounded-lg flex items-center justify-center">
                         <svg class="w-5 h-5 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -45,9 +94,9 @@
                 </div>
                 <div class="text-3xl font-bold text-gray-900">{{ $openConversations }}</div>
                 <div class="text-sm text-gray-500 mt-1">Conversaciones abiertas</div>
-            </a>
+            </div>
 
-            <a href="{{ route('inbox') }}" class="bg-white rounded-xl p-5 border border-gray-200 hover:shadow-md transition-shadow">
+            <div class="bg-white rounded-xl p-5 border border-gray-200">
                 <div class="flex items-center justify-between mb-3">
                     <div class="w-10 h-10 bg-red-100 rounded-lg flex items-center justify-center">
                         <svg class="w-5 h-5 text-red-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -58,9 +107,9 @@
                 </div>
                 <div class="text-3xl font-bold text-gray-900">{{ $unreadMessages }}</div>
                 <div class="text-sm text-gray-500 mt-1">Mensajes sin leer</div>
-            </a>
+            </div>
 
-            <a href="{{ route('calendar') }}" class="bg-white rounded-xl p-5 border border-gray-200 hover:shadow-md transition-shadow">
+            <div class="bg-white rounded-xl p-5 border border-gray-200">
                 <div class="flex items-center justify-between mb-3">
                     <div class="w-10 h-10 bg-green-100 rounded-lg flex items-center justify-center">
                         <svg class="w-5 h-5 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -71,10 +120,9 @@
                 </div>
                 <div class="text-3xl font-bold text-gray-900">{{ $todayAppointments }}</div>
                 <div class="text-sm text-gray-500 mt-1">Citas hoy</div>
-            </a>
+            </div>
 
-            @if($user->isAdmin())
-            <a href="{{ route('clients.index') }}" class="bg-white rounded-xl p-5 border border-gray-200 hover:shadow-md transition-shadow">
+            <a href="{{ route('clients.index') }}" class="bg-white rounded-xl p-5 border border-gray-200 hover:shadow-md transition-shadow block">
                 <div class="flex items-center justify-between mb-3">
                     <div class="w-10 h-10 bg-purple-100 rounded-lg flex items-center justify-center">
                         <svg class="w-5 h-5 text-purple-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -86,11 +134,12 @@
                 <div class="text-3xl font-bold text-gray-900">{{ $activeClients }}</div>
                 <div class="text-sm text-gray-500 mt-1">Negocios activos</div>
             </a>
-            @endif
 
         </div>
+        @endif
 
-        {{-- Conversaciones recientes --}}
+        {{-- Conversaciones recientes (solo para admin/agente) --}}
+        @if(!$user->isSuperAdmin())
         <div class="bg-white rounded-xl border border-gray-200">
             <div class="flex items-center justify-between px-5 py-4 border-b border-gray-100">
                 <h2 class="font-semibold text-gray-900">Conversaciones recientes</h2>
@@ -100,8 +149,7 @@
             </div>
 
             @forelse($recentConversations as $conv)
-                <a href="{{ route('inbox') }}"
-                   class="flex items-center gap-4 px-5 py-3.5 hover:bg-gray-50 transition-colors border-b border-gray-50 last:border-0">
+                <div class="flex items-center gap-4 px-5 py-3.5 border-b border-gray-50 last:border-0">
                     <div class="w-9 h-9 bg-gray-200 rounded-full flex items-center justify-center shrink-0">
                         <span class="text-sm font-semibold text-gray-600">
                             {{ strtoupper(substr($conv->contact->name ?? $conv->contact->phone, 0, 1)) }}
@@ -117,7 +165,7 @@
                             </span>
                         </div>
                         <div class="flex items-center gap-2 mt-0.5">
-                            <span class="text-xs text-gray-400 truncate">{{ $conv->client->name }}</span>
+                            <span class="text-xs text-gray-400 truncate">{{ $conv->client?->name }}</span>
                             <span class="text-gray-300">·</span>
                             <span class="text-xs text-gray-500 truncate">{{ $conv->last_message_body ?? '...' }}</span>
                         </div>
@@ -127,13 +175,14 @@
                             {{ $conv->unread_count }}
                         </span>
                     @endif
-                </a>
+                </div>
             @empty
                 <div class="text-center py-10 text-gray-400">
                     <p class="text-sm">Sin conversaciones aún</p>
                 </div>
             @endforelse
         </div>
+        @endif
 
     </div>
-</x-app-layout>
+</div>

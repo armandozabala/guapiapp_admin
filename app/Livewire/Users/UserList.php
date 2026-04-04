@@ -21,12 +21,13 @@ class UserList extends Component
 
     protected function rules(): array
     {
+        $allowedRoles = auth()->user()->isSuperAdmin() ? 'admin,agent,superadmin' : 'admin,agent';
         return [
-            'name' => 'required|string|max:255',
-            'email' => 'required|email|unique:users,email' . ($this->editingId ? ",{$this->editingId}" : ''),
-            'password' => $this->editingId ? 'nullable|min:8' : 'required|min:8',
-            'role' => 'required|in:admin,agent',
-            'selectedClients' => 'array',
+            'name'              => 'required|string|max:255',
+            'email'             => 'required|email|unique:users,email' . ($this->editingId ? ",{$this->editingId}" : ''),
+            'password'          => $this->editingId ? 'nullable|min:8' : 'required|min:8',
+            'role'              => "required|in:{$allowedRoles}",
+            'selectedClients'   => 'array',
             'selectedClients.*' => 'exists:clients,id',
         ];
     }
@@ -65,11 +66,12 @@ class UserList extends Component
             $user->update($data);
         } else {
             $user = User::create([
-                'name'      => $validated['name'],
-                'email'     => $validated['email'],
-                'password'  => Hash::make($validated['password']),
-                'role'      => $validated['role'],
-                'tenant_id' => auth()->user()->tenant_id,
+                'name'              => $validated['name'],
+                'email'             => $validated['email'],
+                'password'          => Hash::make($validated['password']),
+                'role'              => $validated['role'],
+                'tenant_id'         => auth()->user()->tenant_id,
+                'email_verified_at' => now(),
             ]);
         }
 
@@ -102,9 +104,27 @@ class UserList extends Component
 
     public function render()
     {
+        $authUser = auth()->user();
+
+        $usersQuery = User::with('clients')->orderBy('name');
+
+        if ($authUser->isSuperAdmin()) {
+            // Superadmin ve todos los usuarios de todos los tenants
+        } else {
+            // Admin ve solo usuarios de su tenant (sin superadmins)
+            $usersQuery->whereIn('role', ['admin', 'agent'])
+                       ->where('tenant_id', $authUser->tenant_id);
+        }
+
+        $clientsQuery = Client::where('active', true)->orderBy('name');
+        if (!$authUser->isSuperAdmin()) {
+            $clientsQuery->where('tenant_id', $authUser->tenant_id);
+        }
+
         return view('livewire.users.user-list', [
-            'users' => User::whereIn('role', ['admin', 'agent'])->with('clients')->orderBy('name')->get(),
-            'clients' => Client::where('active', true)->orderBy('name')->get(),
+            'users'   => $usersQuery->get(),
+            'clients' => $clientsQuery->get(),
+            'isSuperAdmin' => $authUser->isSuperAdmin(),
         ]);
     }
 }

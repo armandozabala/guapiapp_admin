@@ -58,53 +58,60 @@ class ClientPortalController extends Controller
             ->where('active', true)
             ->firstOrFail();
 
-        $filterStatus  = $request->query('status', 'all');   // all | confirmed | cancelled | pending
+        $filterMonth   = $request->query('month', 'all');    // all | Y-m
         $filterPayment = $request->query('payment', 'all');  // all | paid | partial | unpaid
 
-        $query = Appointment::with(['contact', 'service', 'payments'])
+        // All past appointments (including today's that have already occurred)
+        $base = Appointment::with(['contact', 'service', 'payments'])
             ->where('client_id', $client->id)
-            ->where('scheduled_at', '<', now()->startOfDay())
-            ->orderByDesc('scheduled_at');
+            ->where('scheduled_at', '<=', now())
+            ->orderByDesc('scheduled_at')
+            ->get();
 
-        if ($filterStatus !== 'all') {
-            $query->where('status', $filterStatus);
+        // Available months for the filter dropdown
+        $availableMonths = $base
+            ->groupBy(fn ($a) => $a->scheduled_at->format('Y-m'))
+            ->keys()
+            ->sortDesc()
+            ->values();
+
+        // Apply filters in-memory
+        $all = $base;
+        if ($filterMonth !== 'all') {
+            $all = $all->filter(fn ($a) => $a->scheduled_at->format('Y-m') === $filterMonth)->values();
         }
-
-        $all = $query->get();
-
-        // Apply payment filter in-memory (computed attribute)
         if ($filterPayment !== 'all') {
             $all = $all->filter(fn ($a) => $a->payment_status === $filterPayment)->values();
         }
 
         $history = $all->groupBy(fn ($a) => $a->scheduled_at->isoFormat('MMMM YYYY'));
 
-        // Earnings summary by service — always from ALL past confirmed appointments (not filtered)
-        $earningsByService = Appointment::with(['service', 'payments'])
-            ->where('client_id', $client->id)
-            ->where('scheduled_at', '<', now()->startOfDay())
-            ->where('status', 'confirmed')
-            ->get()
-            ->filter(fn ($a) => $a->payments->isNotEmpty())
-            ->groupBy(fn ($a) => $a->service?->name ?? 'Sin servicio')
-            ->map(fn ($appts) => [
-                'count'  => $appts->count(),
-                'total'  => (float) $appts->sum(fn ($a) => (float) $a->payments->sum('amount')),
-            ])
-            ->sortByDesc('total');
+        // Total billed = sum of service prices for all appointments in the filtered set
+        $totalCost = (float) $all->sum(fn ($a) => (float) ($a->service->price ?? 0));
 
-        // Grand total = sum of payments on the currently filtered appointments
-        $grandTotal = (float) $all
+        // Cobrado = only fully paid appointments (100%)
+        $totalCollected = (float) $all
+            ->filter(fn ($a) => $a->payment_status === 'paid')
             ->sum(fn ($a) => (float) $a->payments->sum('amount'));
 
+        // Grand total same as collected (kept for blade compatibility)
+        $grandTotal = $totalCollected;
+
+        // Remainder = cost minus all money received (paid + abonos)
+        $allPayments = (float) $all->sum(fn ($a) => (float) $a->payments->sum('amount'));
+        $totalRemainder = max(0, $totalCost - $allPayments);
+
         return view('portal.historial', [
-            'client'            => $client,
-            'history'           => $history,
-            'earningsByService' => $earningsByService,
-            'grandTotal'        => $grandTotal,
-            'filterStatus'      => $filterStatus,
-            'filterPayment'     => $filterPayment,
-            'total'             => $all->count(),
+            'client'          => $client,
+            'history'         => $history,
+            'grandTotal'      => $grandTotal,
+            'totalCost'       => $totalCost,
+            'totalCollected'  => $totalCollected,
+            'totalRemainder'  => $totalRemainder,
+            'filterMonth'     => $filterMonth,
+            'filterPayment'   => $filterPayment,
+            'availableMonths' => $availableMonths,
+            'total'           => $all->count(),
         ]);
     }
 }

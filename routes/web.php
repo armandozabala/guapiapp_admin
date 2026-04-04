@@ -3,6 +3,7 @@
 use App\Livewire\Calendar\CalendarView;
 use App\Livewire\Clients\ClientList;
 use App\Livewire\Inbox\InboxPanel;
+use App\Livewire\Reports\PaymentReport;
 use App\Livewire\Users\UserList;
 use Illuminate\Support\Facades\Route;
 
@@ -33,7 +34,11 @@ Route::get('/', fn () => auth()->check()
     : redirect()->route('login')
 );
 
-Route::view('dashboard', 'dashboard')
+Livewire\Volt\Volt::route('/registro', 'pages.auth.register-organization')
+    ->middleware('guest')
+    ->name('register.organization');
+
+Route::get('dashboard', \App\Livewire\Dashboard::class)
     ->middleware(['auth', 'verified', 'tenant'])
     ->name('dashboard');
 
@@ -41,12 +46,13 @@ Route::view('profile', 'profile')
     ->middleware(['auth', 'tenant'])
     ->name('profile');
 
-Route::middleware(['auth', 'tenant'])->group(function () {
+Route::middleware(['auth', 'verified', 'tenant'])->group(function () {
     Route::get('/bandeja', InboxPanel::class)->name('inbox');
     Route::get('/agenda', CalendarView::class)->name('calendar');
+    Route::get('/cobros', PaymentReport::class)->name('reports.payments');
 });
 
-Route::middleware(['auth', 'tenant', 'admin-only'])->group(function () {
+Route::middleware(['auth', 'verified', 'tenant', 'admin-only'])->group(function () {
     Route::view('/configuracion', 'settings')->name('settings');
     Route::get('/negocios', ClientList::class)->name('clients.index');
     Route::get('/negocios/{client}/servicios', function (App\Models\Client $client) {
@@ -55,9 +61,12 @@ Route::middleware(['auth', 'tenant', 'admin-only'])->group(function () {
     Route::get('/usuarios', UserList::class)->name('users.index');
 });
 
-Route::middleware(['auth', 'superadmin'])->prefix('superadmin')->name('superadmin.')->group(function () {
+Route::middleware(['auth', 'verified', 'superadmin'])->prefix('superadmin')->name('superadmin.')->group(function () {
     Route::get('/tenants', \App\Livewire\SuperAdmin\TenantList::class)->name('tenants');
+    Route::get('/negocios', \App\Livewire\SuperAdmin\ClientsOverview::class)->name('clients');
     Route::get('/trazabilidad', \App\Livewire\SuperAdmin\AppointmentStats::class)->name('stats');
+    Route::get('/usuarios', UserList::class)->name('users');
+    Route::view('/configuracion', 'settings')->name('settings');
 });
 
 require __DIR__.'/auth.php';

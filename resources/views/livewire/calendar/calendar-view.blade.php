@@ -518,7 +518,7 @@
                                                  style="color: {{ $color }}">
                                                 {{ $appt->scheduled_at->format('H:i') }}
                                                 · {{ $appt->contact->name ?? $appt->contact->phone }}
-                                                <span style="opacity:0.7"> · {{ $appt->service->name }}</span>
+                                                <span style="opacity:0.7"> · {{ $appt->service?->name ?? '—' }}</span>
                                             </div>
                                         @else
                                             <div class="text-xs font-bold leading-tight truncate"
@@ -528,12 +528,12 @@
                                             </div>
                                             <div class="text-xs leading-tight truncate mt-0.5 font-medium"
                                                  style="color: {{ $color }}; opacity: 0.75">
-                                                {{ $appt->service->name }}
+                                                {{ $appt->service?->name ?? '—' }}
                                             </div>
                                             @if($height >= 58)
                                                 <div class="text-xs leading-tight truncate mt-0.5"
                                                      style="color: {{ $color }}; opacity: 0.55">
-                                                    {{ $appt->client->name }}
+                                                    {{ $appt->client?->name ?? '—' }}
                                                 </div>
                                             @endif
                                         @endif
@@ -968,23 +968,37 @@
 
                             {{-- Resumen de pagos (siempre visible si hay datos) --}}
                             @if($servicePrice || $abonoPayment || $finalPayment)
-                                <div class="space-y-1 mb-2">
+                                @php
+                                    $totalPagado  = ($abonoPayment?->amount ?? 0) + ($finalPayment?->amount ?? 0);
+                                    $restante     = $servicePrice ? max(0, $servicePrice - $totalPagado) : null;
+                                @endphp
+                                <div class="rounded-xl border border-gray-100 bg-gray-50 p-3 space-y-2 mb-3">
                                     @if($servicePrice)
                                         <div class="flex justify-between text-sm">
-                                            <span class="text-gray-500">Total del servicio:</span>
-                                            <span class="font-semibold">${{ number_format($servicePrice, 0, ',', '.') }}</span>
+                                            <span class="text-gray-500">Precio del servicio</span>
+                                            <span class="font-semibold text-gray-800">${{ number_format($servicePrice, 2, '.', ',') }}</span>
                                         </div>
                                     @endif
                                     @if($abonoPayment)
                                         <div class="flex justify-between text-sm">
-                                            <span class="text-gray-500">Abono ({{ $abonoPayment->method }}):</span>
-                                            <span class="text-yellow-600 font-semibold">${{ number_format($abonoPayment->amount, 0, ',', '.') }}</span>
+                                            <span class="text-gray-500">Abono ({{ $abonoPayment->method }})</span>
+                                            <span class="text-yellow-600 font-semibold">- ${{ number_format($abonoPayment->amount, 2, '.', ',') }}</span>
                                         </div>
                                     @endif
                                     @if($finalPayment)
                                         <div class="flex justify-between text-sm">
-                                            <span class="text-gray-500">Pago final ({{ $finalPayment->method }}):</span>
-                                            <span class="text-green-600 font-semibold">${{ number_format($finalPayment->amount, 0, ',', '.') }}</span>
+                                            <span class="text-gray-500">Pago final ({{ $finalPayment->method }})</span>
+                                            <span class="text-green-600 font-semibold">- ${{ number_format($finalPayment->amount, 2, '.', ',') }}</span>
+                                        </div>
+                                    @endif
+                                    @if($restante !== null && !$finalPayment)
+                                        <div class="border-t border-gray-200 pt-2 flex justify-between items-center">
+                                            <span class="text-sm font-semibold {{ $restante > 0 ? 'text-red-600' : 'text-green-600' }}">
+                                                {{ $restante > 0 ? 'Restante' : 'Saldo' }}
+                                            </span>
+                                            <span class="text-base font-bold {{ $restante > 0 ? 'text-red-600' : 'text-green-600' }}">
+                                                ${{ number_format($restante, 2, '.', ',') }}
+                                            </span>
                                         </div>
                                     @endif
                                 </div>

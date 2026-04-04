@@ -18,10 +18,58 @@ class TenantList extends Component
     public string $newAdminEmail = '';
     public ?string $createdPassword = null;
 
+    public bool   $showEdit = false;
+    public ?int   $editId   = null;
+    public string $editName = '';
+    public bool   $editActive = true;
+
+    public bool $showConfirm = false;
+    public ?int $confirmId   = null;
+
+    public function openEdit(int $id): void
+    {
+        $tenant = Tenant::findOrFail($id);
+        $this->editId     = $id;
+        $this->editName   = $tenant->name;
+        $this->editActive = (bool) $tenant->active;
+        $this->showEdit   = true;
+    }
+
+    public function saveEdit(): void
+    {
+        $this->validate([
+            'editName' => 'required|string|max:255',
+        ], [
+            'editName.required' => 'El nombre es requerido.',
+        ]);
+
+        Tenant::findOrFail($this->editId)->update([
+            'name'   => $this->editName,
+            'active' => $this->editActive,
+        ]);
+
+        $this->showEdit = false;
+    }
+
     public function toggleActive(int $id): void
     {
         $tenant = Tenant::findOrFail($id);
         $tenant->update(['active' => !$tenant->active]);
+    }
+
+    public function askDelete(int $id): void
+    {
+        $this->confirmId   = $id;
+        $this->showConfirm = true;
+    }
+
+    public function deleteTenant(): void
+    {
+        if ($this->confirmId) {
+            Tenant::findOrFail($this->confirmId)->delete();
+            $this->showConfirm = false;
+            $this->confirmId   = null;
+        }
     }
 
     public function openCreate(): void
@@ -48,12 +96,13 @@ class TenantList extends Component
         $tenant = Tenant::create(['name' => $this->newOrgName]);
 
         User::create([
-            'name'      => $this->newAdminName,
-            'email'     => $this->newAdminEmail,
-            'password'  => Hash::make($password),
-            'role'      => 'admin',
-            'tenant_id' => $tenant->id,
-            'active'    => true,
+            'name'              => $this->newAdminName,
+            'email'             => $this->newAdminEmail,
+            'password'          => Hash::make($password),
+            'role'              => 'admin',
+            'tenant_id'         => $tenant->id,
+            'active'            => true,
+            'email_verified_at' => now(),
         ]);
 
         $this->createdPassword = $password;
