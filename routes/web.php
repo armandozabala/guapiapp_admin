@@ -18,7 +18,10 @@ Route::prefix('webhook/whatsapp/{client}')
 Route::get('/portal/{token}', [App\Http\Controllers\ClientPortalController::class, 'show'])
     ->name('portal.agenda');
 
-Route::view('/', 'welcome');
+Route::get('/', fn () => auth()->check()
+    ? redirect()->route('dashboard')
+    : redirect()->route('login')
+);
 
 Route::view('dashboard', 'dashboard')
     ->middleware(['auth', 'verified'])
@@ -34,6 +37,7 @@ Route::middleware(['auth'])->group(function () {
 });
 
 Route::middleware(['auth', \App\Http\Middleware\AdminOnly::class])->group(function () {
+    Route::view('/configuracion', 'settings')->name('settings');
     Route::get('/negocios', ClientList::class)->name('clients.index');
     Route::get('/negocios/{client}/servicios', function (App\Models\Client $client) {
         return view('clients.show', ['client' => $client]);

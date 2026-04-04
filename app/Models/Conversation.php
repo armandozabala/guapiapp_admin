@@ -12,7 +12,7 @@ class Conversation extends Model
     use HasFactory;
 
     protected $fillable = [
-        'client_id', 'contact_id', 'status', 'unread_count', 'last_message_at',
+        'client_id', 'contact_id', 'status', 'unread_count', 'last_message_at', 'last_message_body',
     ];
 
     protected $casts = [

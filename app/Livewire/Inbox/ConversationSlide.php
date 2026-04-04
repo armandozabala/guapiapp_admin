@@ -25,11 +25,16 @@ class ConversationSlide extends Component
         $conversation = Conversation::findOrFail($this->conversationId);
         $this->authorize('access-client', $conversation->client);
 
-        $message = $action->execute($conversation, $this->messageText);
-        broadcast(new MessageReceived($message));
-
-        $this->messageText = '';
-        $this->dispatch('message-sent');
+        try {
+            $message = $action->execute($conversation, $this->messageText);
+            broadcast(new MessageReceived($message));
+            $this->messageText = '';
+            $this->dispatch('message-sent');
+        } catch (\Illuminate\Http\Client\RequestException $e) {
+            $this->addError('messageText', 'Error al enviar: token de WhatsApp inválido o expirado.');
+        } catch (\Throwable $e) {
+            $this->addError('messageText', 'Error al enviar el mensaje. Intenta de nuevo.');
+        }
     }
 
     public function resolveConversation(): void

@@ -30,7 +30,7 @@ class SendWhatsAppMessage
             'type' => 'text',
         ]);
 
-        $conversation->update(['last_message_at' => now()]);
+        $conversation->update(['last_message_at' => now(), 'last_message_body' => $body]);
 
         return $message;
     }

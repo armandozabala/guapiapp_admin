@@ -63,7 +63,7 @@ class WhatsAppWebhookController extends Controller
         );
 
         $conversation->increment('unread_count');
-        $conversation->update(['last_message_at' => now()]);
+        $conversation->update(['last_message_at' => now(), 'last_message_body' => $body]);
 
         $message = Message::create([
             'conversation_id' => $conversation->id,

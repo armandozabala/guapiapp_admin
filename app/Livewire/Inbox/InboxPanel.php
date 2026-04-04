@@ -53,7 +53,7 @@ class InboxPanel extends Component
 
         $clients = Client::whereIn('id', $clientIds)
             ->with(['conversations' => function ($q) {
-                $q->with(['contact', 'messages' => fn($q) => $q->latest()->limit(1)]);
+                $q->with(['contact']);
 
                 match ($this->filter) {
                     'unread' => $q->where('unread_count', '>', 0),

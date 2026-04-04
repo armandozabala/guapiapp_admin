@@ -4,68 +4,245 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Agenda — {{ $client->name }}</title>
+    <link rel="preconnect" href="https://fonts.bunny.net">
+    <link href="https://fonts.bunny.net/css?family=figtree:400,500,600,700&display=swap" rel="stylesheet"/>
     @vite('resources/css/app.css')
+    <style>
+        body { font-family: 'Figtree', sans-serif; }
+    </style>
 </head>
-<body class="bg-gray-50 min-h-screen">
+<body class="bg-gray-100 min-h-screen">
 
-    <div class="max-w-lg mx-auto py-8 px-4">
+    {{-- ── Header ───────────────────────────────────────────── --}}
+    <div class="bg-gray-900 text-white">
+        <div class="max-w-lg mx-auto px-4 pt-8 pb-6">
 
-        {{-- Header --}}
-        <div class="text-center mb-6">
-            <h1 class="text-2xl font-bold text-gray-800">📅 {{ $client->name }}</h1>
-            <p class="text-gray-500 text-sm mt-1">Agenda del día</p>
-        </div>
-
-        {{-- Navegación de fechas --}}
-        <div class="flex items-center justify-between bg-white rounded-xl border p-3 mb-6">
-            <a href="?date={{ $prevDate }}"
-               class="p-2 rounded-lg hover:bg-gray-100 text-gray-500">←</a>
-            <div class="text-center">
-                <div class="font-semibold">{{ $currentDate->isoFormat('dddd') }}</div>
-                <div class="text-sm text-gray-500">{{ $currentDate->isoFormat('D [de] MMMM YYYY') }}</div>
+            {{-- Logo + nombre --}}
+            <div class="flex items-center gap-3 mb-6">
+                <div class="w-11 h-11 bg-green-500 rounded-2xl flex items-center justify-center text-white font-bold text-lg shadow-lg shrink-0">
+                    {{ strtoupper(mb_substr($client->name, 0, 1)) }}
+                </div>
+                <div>
+                    <h1 class="text-lg font-bold leading-tight">{{ $client->name }}</h1>
+                    <p class="text-gray-400 text-xs mt-0.5 flex items-center gap-1">
+                        <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/>
+                        </svg>
+                        Agenda de citas
+                    </p>
+                </div>
             </div>
-            <a href="?date={{ $nextDate }}"
-               class="p-2 rounded-lg hover:bg-gray-100 text-gray-500">→</a>
+
+            {{-- Navegación fecha --}}
+            <div class="flex items-center justify-between mb-4">
+                <a href="?date={{ $prevDate }}"
+                   class="w-9 h-9 rounded-xl bg-white/10 hover:bg-white/20 flex items-center justify-center transition">
+                    <svg class="w-4 h-4 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/>
+                    </svg>
+                </a>
+                <div class="text-center">
+                    <div class="text-xl font-bold capitalize">
+                        {{ $currentDate->isoFormat('dddd') }}
+                    </div>
+                    <div class="text-gray-400 text-sm capitalize">
+                        {{ $currentDate->isoFormat('D [de] MMMM YYYY') }}
+                    </div>
+                </div>
+                <a href="?date={{ $nextDate }}"
+                   class="w-9 h-9 rounded-xl bg-white/10 hover:bg-white/20 flex items-center justify-center transition">
+                    <svg class="w-4 h-4 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/>
+                    </svg>
+                </a>
+            </div>
+
+            {{-- Strip semanal --}}
+            <div class="grid grid-cols-7 gap-1">
+                @foreach($weekDays as $day)
+                    @php
+                        $isActive  = $day->format('Y-m-d') === $currentDate->format('Y-m-d');
+                        $isToday   = $day->isToday();
+                    @endphp
+                    <a href="?date={{ $day->format('Y-m-d') }}"
+                       class="flex flex-col items-center py-2 rounded-xl transition
+                           {{ $isActive
+                               ? 'bg-green-500 text-white shadow-lg'
+                               : 'bg-white/10 text-gray-300 hover:bg-white/20' }}">
+                        <span class="text-xs font-semibold uppercase tracking-wide">
+                            {{ $day->isoFormat('ddd') }}
+                        </span>
+                        <span class="text-base font-bold mt-0.5 leading-none">
+                            {{ $day->format('j') }}
+                        </span>
+                        @if($isToday && !$isActive)
+                            <span class="w-1 h-1 rounded-full bg-green-400 mt-1"></span>
+                        @endif
+                    </a>
+                @endforeach
+            </div>
+
+        </div>
+    </div>
+
+    {{-- ── Citas del día ─────────────────────────────────────── --}}
+    <div class="max-w-lg mx-auto px-4 py-5">
+
+        {{-- Resumen --}}
+        <div class="flex items-center justify-between mb-4">
+            <h2 class="text-sm font-bold text-gray-700">
+                {{ $appointments->count() === 0 ? 'Sin citas' : $appointments->count().' '.($appointments->count() === 1 ? 'cita' : 'citas') }}
+            </h2>
+            @if($currentDate->isToday())
+                <span class="text-xs bg-green-100 text-green-700 font-semibold px-2 py-1 rounded-full">Hoy</span>
+            @endif
         </div>
 
-        {{-- Lista de citas --}}
-        <div class="space-y-3">
-            @forelse($appointments as $appointment)
-                <div class="bg-white border rounded-xl p-4 shadow-sm">
-                    <div class="flex items-start justify-between">
-                        <div>
-                            <div class="font-semibold text-gray-800">
-                                {{ $appointment->contact->name ?? 'Cliente' }}
+        @forelse($appointments as $i => $appt)
+            @php
+                $dur     = $appt->service?->duration_minutes ?? 0;
+                $durText = $dur >= 60
+                    ? floor($dur/60).'h'.($dur%60 ? ' '.($dur%60).'min' : '')
+                    : $dur.'min';
+                $colors  = ['#3b82f6','#8b5cf6','#0d9488','#f97316','#e11d48','#6366f1'];
+                $color   = $colors[$i % count($colors)];
+            @endphp
+            <div class="bg-white rounded-2xl shadow-sm overflow-hidden mb-3 flex">
+                {{-- Color bar --}}
+                <div class="w-1.5 shrink-0" style="background-color: {{ $color }}"></div>
+
+                <div class="flex-1 px-4 py-4">
+                    <div class="flex items-start justify-between gap-3">
+
+                        {{-- Info principal --}}
+                        <div class="flex-1 min-w-0">
+                            {{-- Hora --}}
+                            <div class="flex items-center gap-2 mb-2">
+                                <span class="text-lg font-bold text-gray-900">
+                                    {{ $appt->scheduled_at->format('H:i') }}
+                                </span>
+                                <span class="text-gray-400 text-sm">→</span>
+                                <span class="text-sm font-semibold text-gray-500">
+                                    {{ $appt->ends_at->format('H:i') }}
+                                </span>
+                                <span class="text-xs px-2 py-0.5 rounded-full font-semibold"
+                                      style="background-color: {{ $color }}18; color: {{ $color }}">
+                                    {{ $durText }}
+                                </span>
                             </div>
-                            <div class="text-sm text-gray-500 mt-0.5">
-                                {{ $appointment->service->name }}
+
+                            {{-- Contacto --}}
+                            <div class="flex items-center gap-2 mb-1">
+                                <div class="w-7 h-7 rounded-full flex items-center justify-center text-white text-xs font-bold shrink-0"
+                                     style="background-color: {{ $color }}">
+                                    {{ strtoupper(mb_substr($appt->contact->name ?? $appt->contact->phone, 0, 1)) }}
+                                </div>
+                                <div>
+                                    <div class="text-sm font-semibold text-gray-900 leading-tight">
+                                        {{ $appt->contact->name ?? 'Cliente' }}
+                                    </div>
+                                    @if($appt->contact->name && $appt->contact->phone)
+                                        <div class="text-xs text-gray-400">{{ $appt->contact->phone }}</div>
+                                    @endif
+                                </div>
                             </div>
-                            @if($appointment->notes)
-                                <div class="text-xs text-gray-400 mt-1">
-                                    {{ $appointment->notes }}
+
+                            {{-- Servicio --}}
+                            <div class="flex items-center gap-1.5 mt-2">
+                                <svg class="w-3.5 h-3.5 text-gray-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                        d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/>
+                                </svg>
+                                <span class="text-xs text-gray-500 font-medium">{{ $appt->service->name }}</span>
+                            </div>
+
+                            {{-- Notas --}}
+                            @if($appt->notes)
+                                <div class="mt-2 flex items-start gap-1.5">
+                                    <svg class="w-3.5 h-3.5 text-gray-300 shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                            d="M7 8h10M7 12h4m1 8l-4-4H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-3l-4 4z"/>
+                                    </svg>
+                                    <span class="text-xs text-gray-400 italic">{{ $appt->notes }}</span>
                                 </div>
                             @endif
                         </div>
-                        <div class="text-right shrink-0 ml-4">
-                            <div class="font-medium text-green-600">
-                                {{ $appointment->scheduled_at->format('H:i') }}
-                            </div>
-                            <div class="text-xs text-gray-400">
-                                hasta {{ $appointment->ends_at->format('H:i') }}
-                            </div>
+
+                        {{-- Status badge --}}
+                        <div class="shrink-0">
+                            @if($appt->status === 'confirmed')
+                                <span class="inline-flex items-center gap-1 text-xs font-semibold px-2.5 py-1 rounded-full bg-green-100 text-green-700">
+                                    <span class="w-1.5 h-1.5 rounded-full bg-green-500"></span>
+                                    Confirmada
+                                </span>
+                            @else
+                                <span class="inline-flex items-center gap-1 text-xs font-semibold px-2.5 py-1 rounded-full bg-amber-100 text-amber-700">
+                                    <span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>
+                                    Pendiente
+                                </span>
+                            @endif
                         </div>
                     </div>
                 </div>
-            @empty
-                <div class="text-center py-16 text-gray-400">
-                    <div class="text-5xl mb-3">✨</div>
-                    <p class="font-medium">Sin citas para este día</p>
+            </div>
+        @empty
+            <div class="bg-white rounded-2xl shadow-sm p-10 text-center">
+                <div class="w-16 h-16 bg-gray-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                    <svg class="w-8 h-8 text-gray-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"
+                            d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/>
+                    </svg>
                 </div>
-            @endforelse
+                <p class="text-gray-500 font-semibold text-sm">Sin citas para este día</p>
+                <p class="text-gray-400 text-xs mt-1">Navega a otro día para ver la agenda</p>
+            </div>
+        @endforelse
+
+        {{-- ── Próximas citas ─────────────────────────────── --}}
+        @if($upcoming->count())
+            <div class="mt-6">
+                <h2 class="text-sm font-bold text-gray-700 mb-3">Próximos días</h2>
+                <div class="bg-white rounded-2xl shadow-sm overflow-hidden divide-y divide-gray-100">
+                    @foreach($upcoming as $dateKey => $appts)
+                        @php $upcomingDate = \Carbon\Carbon::parse($dateKey); @endphp
+                        <div class="px-4 py-3">
+                            <div class="text-xs font-bold text-gray-400 uppercase tracking-wider mb-2 capitalize">
+                                {{ $upcomingDate->isToday() ? 'Hoy' : ($upcomingDate->isTomorrow() ? 'Mañana' : $upcomingDate->isoFormat('ddd D [de] MMM')) }}
+                            </div>
+                            @foreach($appts as $appt)
+                                <a href="?date={{ $dateKey }}"
+                                   class="flex items-center gap-3 py-1.5 hover:bg-gray-50 rounded-lg px-1 -mx-1 transition">
+                                    <span class="text-sm font-bold text-green-600 tabular-nums shrink-0 w-10">
+                                        {{ $appt->scheduled_at->format('H:i') }}
+                                    </span>
+                                    <div class="flex-1 min-w-0">
+                                        <span class="text-sm font-medium text-gray-800 truncate block">
+                                            {{ $appt->contact->name ?? 'Cliente' }}
+                                        </span>
+                                        <span class="text-xs text-gray-400 truncate block">{{ $appt->service->name }}</span>
+                                    </div>
+                                    <svg class="w-4 h-4 text-gray-300 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/>
+                                    </svg>
+                                </a>
+                            @endforeach
+                        </div>
+                    @endforeach
+                </div>
+            </div>
+        @endif
+
+        {{-- Footer --}}
+        <div class="mt-8 text-center">
+            <div class="inline-flex items-center gap-2 text-xs text-gray-400">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                        d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/>
+                </svg>
+                Vista de solo lectura · {{ $client->name }}
+            </div>
         </div>
-
-        <p class="text-center text-xs text-gray-300 mt-8">Solo lectura • No compartir esta URL</p>
-
     </div>
 
 </body>

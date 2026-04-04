@@ -11,9 +11,12 @@ class UserList extends Component
 {
     public bool $showForm = false;
     public ?int $editingId = null;
+    public bool $showConfirm = false;
+    public ?int $confirmId = null;
     public string $name = '';
     public string $email = '';
     public string $password = '';
+    public string $role = 'agent';
     public array $selectedClients = [];
 
     protected function rules(): array
@@ -22,6 +25,7 @@ class UserList extends Component
             'name' => 'required|string|max:255',
             'email' => 'required|email|unique:users,email' . ($this->editingId ? ",{$this->editingId}" : ''),
             'password' => $this->editingId ? 'nullable|min:8' : 'required|min:8',
+            'role' => 'required|in:admin,agent',
             'selectedClients' => 'array',
             'selectedClients.*' => 'exists:clients,id',
         ];
@@ -31,6 +35,7 @@ class UserList extends Component
     {
         $this->authorize('manage-users');
         $this->reset(['name', 'email', 'password', 'selectedClients', 'editingId']);
+        $this->role = 'agent';
         $this->showForm = true;
     }
 
@@ -41,6 +46,7 @@ class UserList extends Component
         $this->editingId = $id;
         $this->name = $user->name;
         $this->email = $user->email;
+        $this->role = $user->role ?? 'agent';
         $this->selectedClients = $user->clients->pluck('id')->toArray();
         $this->showForm = true;
     }
@@ -52,7 +58,7 @@ class UserList extends Component
 
         if ($this->editingId) {
             $user = User::findOrFail($this->editingId);
-            $data = ['name' => $validated['name'], 'email' => $validated['email']];
+            $data = ['name' => $validated['name'], 'email' => $validated['email'], 'role' => $validated['role']];
             if (!empty($validated['password'])) {
                 $data['password'] = Hash::make($validated['password']);
             }
@@ -62,7 +68,7 @@ class UserList extends Component
                 'name' => $validated['name'],
                 'email' => $validated['email'],
                 'password' => Hash::make($validated['password']),
-                'role' => 'agent',
+                'role' => $validated['role'],
             ]);
         }
 
@@ -77,16 +83,26 @@ class UserList extends Component
         $user->update(['active' => !$user->active]);
     }
 
-    public function delete(int $id): void
+    public function askDelete(int $id): void
+    {
+        $this->confirmId = $id;
+        $this->showConfirm = true;
+    }
+
+    public function delete(): void
     {
         $this->authorize('manage-users');
-        User::findOrFail($id)->delete();
+        if ($this->confirmId) {
+            User::findOrFail($this->confirmId)->delete();
+            $this->showConfirm = false;
+            $this->confirmId = null;
+        }
     }
 
     public function render()
     {
         return view('livewire.users.user-list', [
-            'users' => User::where('role', 'agent')->with('clients')->orderBy('name')->get(),
+            'users' => User::whereIn('role', ['admin', 'agent'])->with('clients')->orderBy('name')->get(),
             'clients' => Client::where('active', true)->orderBy('name')->get(),
         ]);
     }

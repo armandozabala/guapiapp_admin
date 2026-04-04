@@ -12,6 +12,8 @@ class ClientList extends Component
 
     public bool $showForm = false;
     public ?int $editingId = null;
+    public bool $showConfirm = false;
+    public ?int $confirmId = null;
 
     public function openCreate(): void
     {
@@ -34,10 +36,20 @@ class ClientList extends Component
         $client->update(['active' => !$client->active]);
     }
 
-    public function delete(int $id): void
+    public function askDelete(int $id): void
+    {
+        $this->confirmId = $id;
+        $this->showConfirm = true;
+    }
+
+    public function delete(): void
     {
         $this->authorize('manage-clients');
-        Client::findOrFail($id)->delete();
+        if ($this->confirmId) {
+            Client::findOrFail($this->confirmId)->delete();
+            $this->showConfirm = false;
+            $this->confirmId = null;
+        }
     }
 
     public function closeForm(): void
