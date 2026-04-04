@@ -254,14 +254,22 @@ class BookingWizard extends Component
 
         // Notificar al negocio
         if ($this->client->booking_email) {
-            Mail::to($this->client->booking_email)
-                ->send(new BookingConfirmedMail($loaded));
+            try {
+                Mail::to($this->client->booking_email)
+                    ->send(new BookingConfirmedMail($loaded));
+            } catch (\Throwable) {
+                // Mail no crítico — la reserva ya fue creada
+            }
         }
 
         // Notificar al cliente
         if ($this->customerEmail) {
-            Mail::to($this->customerEmail)
-                ->send(new BookingCustomerMail($loaded));
+            try {
+                Mail::to($this->customerEmail)
+                    ->send(new BookingCustomerMail($loaded));
+            } catch (\Throwable) {
+                // Mail no crítico — la reserva ya fue creada
+            }
         }
 
         $this->booked = true;

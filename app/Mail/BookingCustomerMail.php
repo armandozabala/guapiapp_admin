@@ -18,7 +18,7 @@ class BookingCustomerMail extends Mailable
     public function envelope(): Envelope
     {
         $service = $this->appointment->service->name;
-        $date    = $this->appointment->scheduled_at->isoFormat('D [de] MMMM, H:mm');
+        $date    = $this->appointment->scheduled_at->format('d/m/Y H:i');
         return new Envelope(subject: "Tu reserva confirmada — {$service} — {$date}");
     }
 
