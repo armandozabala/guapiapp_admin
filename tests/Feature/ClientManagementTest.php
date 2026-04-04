@@ -61,7 +61,8 @@ class ClientManagementTest extends TestCase
 
         Livewire::actingAs($admin)
             ->test(ClientList::class)
-            ->call('delete', $client->id);
+            ->call('askDelete', $client->id)
+            ->call('delete');
 
         $this->assertDatabaseMissing('clients', ['id' => $client->id]);
     }

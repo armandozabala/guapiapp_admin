@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Livewire\Calendar\CalendarView;
 use App\Models\AgendaBlock;
+use App\Models\Client;
 use App\Models\Tenant;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -17,10 +18,12 @@ class AgendaBlockTest extends TestCase
     public function test_admin_can_create_block(): void
     {
         $tenant = Tenant::factory()->create();
-        $admin = User::factory()->create(['role' => 'admin', 'tenant_id' => $tenant->id]);
+        $admin  = User::factory()->create(['role' => 'admin', 'tenant_id' => $tenant->id]);
+        $client = Client::factory()->create(['tenant_id' => $tenant->id]);
 
         Livewire::actingAs($admin)
             ->test(CalendarView::class)
+            ->set('filterClientId', $client->id)
             ->call('openBlock')
             ->set('blockDate', '2026-05-10')
             ->set('blockAllDay', false)
@@ -30,8 +33,9 @@ class AgendaBlockTest extends TestCase
             ->call('saveBlock');
 
         $this->assertDatabaseHas('agenda_blocks', [
-            'reason'  => 'Mantenimiento',
-            'all_day' => false,
+            'client_id' => $client->id,
+            'reason'    => 'Mantenimiento',
+            'all_day'   => false,
         ]);
     }
 
@@ -51,17 +55,19 @@ class AgendaBlockTest extends TestCase
     public function test_admin_can_create_all_day_block(): void
     {
         $tenant = Tenant::factory()->create();
-        $admin = User::factory()->create(['role' => 'admin', 'tenant_id' => $tenant->id]);
+        $admin  = User::factory()->create(['role' => 'admin', 'tenant_id' => $tenant->id]);
+        $client = Client::factory()->create(['tenant_id' => $tenant->id]);
 
         Livewire::actingAs($admin)
             ->test(CalendarView::class)
+            ->set('filterClientId', $client->id)
             ->call('openBlock')
             ->set('blockDate', '2026-05-10')
             ->set('blockAllDay', true)
             ->set('blockReason', 'Feriado')
             ->call('saveBlock');
 
-        $block = AgendaBlock::first();
+        $block = AgendaBlock::where('client_id', $client->id)->first();
         $this->assertNotNull($block);
         $this->assertTrue($block->all_day);
         $this->assertEquals('2026-05-10 00:00:00', $block->starts_at->format('Y-m-d H:i:s'));
