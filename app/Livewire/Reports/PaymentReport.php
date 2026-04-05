@@ -25,9 +25,16 @@ class PaymentReport extends Component
     {
         $user = auth()->user();
 
-        $clients = $user->isAdmin()
-            ? Client::where('active', true)->orderBy('name')->get()
-            : $user->clients()->where('active', true)->orderBy('name')->get();
+        if ($user->isSuperAdmin()) {
+            $clients = Client::where('active', true)->orderBy('name')->get();
+            $tenantClientIds = null; // ve todo
+        } elseif ($user->isAdmin()) {
+            $clients = Client::where('tenant_id', $user->tenant_id)->where('active', true)->orderBy('name')->get();
+            $tenantClientIds = $clients->pluck('id');
+        } else {
+            $clients = $user->clients()->where('active', true)->orderBy('name')->get();
+            $tenantClientIds = $clients->pluck('id');
+        }
 
         $query = Appointment::with(['contact', 'service', 'client', 'payments'])
             ->whereHas('payments')
@@ -37,16 +44,16 @@ class PaymentReport extends Component
             $period = Carbon::parse($this->filterMonth . '-01');
             $query->whereYear('scheduled_at', $period->year)
                   ->whereMonth('scheduled_at', $period->month);
-            $periodLabel = $period->isoFormat('MMMM [de] YYYY');
+            $periodLabel = $period->translatedFormat('F \d\e Y');
         } else {
             $query->whereDate('scheduled_at', $this->filterDate);
-            $periodLabel = Carbon::parse($this->filterDate)->isoFormat('dddd, D [de] MMMM YYYY');
+            $periodLabel = Carbon::parse($this->filterDate)->translatedFormat('l, j \d\e F \d\e Y');
         }
 
         if ($this->filterClientId) {
             $query->where('client_id', $this->filterClientId);
-        } elseif (!$user->isAdmin()) {
-            $query->whereIn('client_id', $user->clients()->pluck('clients.id'));
+        } elseif ($tenantClientIds !== null) {
+            $query->whereIn('client_id', $tenantClientIds);
         }
 
         $appointments = $query->get()->filter(fn ($a) => $a->client !== null);

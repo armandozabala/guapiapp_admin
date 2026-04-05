@@ -77,42 +77,82 @@
     {{-- ── Top bar ───────────────────────────────────────────── --}}
     <div class="bg-white border-b shrink-0 shadow-sm">
 
-        {{-- Title row --}}
-        <div class="flex items-center justify-between px-5 pt-4 pb-3 gap-4 flex-wrap">
-            <div class="flex items-center gap-3">
-                {{-- Icono calendario --}}
-                <div class="w-9 h-9 bg-green-500 rounded-xl flex items-center justify-center shadow-sm shrink-0">
-                    <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        {{-- Mobile: 2 filas -- Desktop: 1 fila --}}
+
+        {{-- Fila única en desktop / Fila 1 en mobile: título + acciones --}}
+        <div class="flex items-center gap-3 px-4 pt-3 pb-2 sm:pb-3 sm:pt-4">
+
+            {{-- Título --}}
+            <div class="flex items-center gap-2.5 min-w-0 flex-1">
+                <div class="w-8 h-8 sm:w-9 sm:h-9 bg-green-500 rounded-xl flex items-center justify-center shadow-sm shrink-0">
+                    <svg class="w-4 h-4 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                             d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/>
                     </svg>
                 </div>
-                <div>
-                    <h1 class="text-lg font-bold text-gray-900 leading-tight">Agenda</h1>
-                    <p class="text-xs text-gray-400 leading-none capitalize">
-                        @if($filterClientId)
-                            @php $selected = $clients->firstWhere('id', $filterClientId); @endphp
-                            {{ $selected?->name ?? 'Negocio' }}
-                        @else
-                            Todos los negocios
-                        @endif
+                <div class="min-w-0">
+                    <h1 class="text-base font-bold text-gray-900 leading-tight">Agenda</h1>
+                    <p class="text-xs text-gray-400 leading-none truncate sm:hidden">
+                        {{ $appointments->count() }} {{ $appointments->count() === 1 ? 'cita' : 'citas' }}
+                        · <span class="capitalize">{{ $dateLabel }}</span>
                     </p>
                 </div>
             </div>
 
-            {{-- Acciones --}}
-            <div class="flex items-center gap-2 flex-wrap">
+            {{-- Controles desktop (ocultos en mobile) --}}
+            <div class="hidden sm:flex items-center gap-2">
+                {{-- Nav fecha --}}
+                <div class="flex items-center border border-gray-200 rounded-lg overflow-hidden bg-white">
+                    <button wire:click="previous" class="p-2 hover:bg-gray-50 transition text-gray-500 hover:text-gray-800">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/>
+                        </svg>
+                    </button>
+                    <button wire:click="goToday" class="px-3 py-2 text-xs font-semibold text-gray-600 hover:bg-gray-50 transition border-x border-gray-200">Hoy</button>
+                    <button wire:click="next" class="p-2 hover:bg-gray-50 transition text-gray-500 hover:text-gray-800">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/>
+                        </svg>
+                    </button>
+                </div>
+
+                {{-- Filtro negocio --}}
+                <div class="relative">
+                    <select wire:model.live="filterClientId"
+                        class="appearance-none border border-gray-200 rounded-lg pl-3 pr-8 py-2 text-sm text-gray-700 bg-white focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent max-w-[180px]">
+                        <option value="">Todos los negocios</option>
+                        @foreach($clients as $client)
+                            <option value="{{ $client->id }}">{{ $client->name }}</option>
+                        @endforeach
+                    </select>
+                    <svg class="absolute right-2.5 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 pointer-events-none"
+                         fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
+                    </svg>
+                </div>
+
+                {{-- Vista toggle desktop --}}
+                <div class="flex border border-gray-200 rounded-lg overflow-hidden text-xs font-semibold bg-white">
+                    <button wire:click="$set('view','day')" class="px-3 py-2 transition {{ $view === 'day' ? 'bg-gray-900 text-white' : 'text-gray-500 hover:bg-gray-50' }}">Día</button>
+                    <button wire:click="$set('view','4days')" class="px-3 py-2 border-l border-gray-200 transition {{ $view === '4days' ? 'bg-gray-900 text-white' : 'text-gray-500 hover:bg-gray-50' }}">4 días</button>
+                    <button wire:click="$set('view','week')" class="px-3 py-2 border-l border-gray-200 transition {{ $view === 'week' ? 'bg-gray-900 text-white' : 'text-gray-500 hover:bg-gray-50' }}">Semana</button>
+                    <button wire:click="$set('view','month')" class="px-3 py-2 border-l border-gray-200 transition {{ $view === 'month' ? 'bg-gray-900 text-white' : 'text-gray-500 hover:bg-gray-50' }}">Mes</button>
+                </div>
+            </div>
+
+            {{-- Botones de acción --}}
+            <div class="flex items-center gap-1.5 shrink-0">
                 @if($filterClientId)
                 <button wire:click="openCreate"
-                    class="flex items-center gap-2 bg-green-500 hover:bg-green-600 text-white px-3 py-2 rounded-lg text-sm font-semibold transition shadow-sm shrink-0">
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    class="flex items-center gap-1.5 bg-green-500 hover:bg-green-600 text-white px-2.5 py-2 rounded-lg text-sm font-semibold transition shadow-sm">
+                    <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4"/>
                     </svg>
                     <span class="hidden sm:inline">Nueva cita</span>
                 </button>
                 <button wire:click="openBlock"
-                    class="flex items-center gap-2 bg-red-500 hover:bg-red-600 text-white px-3 py-2 rounded-lg text-sm font-semibold transition shadow-sm shrink-0">
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    class="flex items-center gap-1.5 bg-red-500 hover:bg-red-600 text-white px-2.5 py-2 rounded-lg text-sm font-semibold transition shadow-sm">
+                    <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                             d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/>
                     </svg>
@@ -120,74 +160,54 @@
                 </button>
                 @endif
                 <button wire:click="openShare"
-                    class="flex items-center gap-1.5 border border-gray-200 text-gray-600 px-3 py-2 rounded-lg text-sm font-medium hover:bg-gray-50 hover:border-gray-300 transition shrink-0">
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    class="flex items-center gap-1.5 border border-gray-200 text-gray-600 px-2.5 py-2 rounded-lg text-sm font-medium hover:bg-gray-50 transition">
+                    <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                             d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z"/>
                     </svg>
                     <span class="hidden sm:inline">Compartir</span>
                 </button>
+            </div>
+        </div>
 
-                {{-- Filtro negocio --}}
+        {{-- Fila 2 mobile: controles de navegación y filtro --}}
+        <div class="flex items-center gap-2 px-4 pb-3 sm:hidden">
+            {{-- Nav fecha --}}
+            <div class="flex items-center border border-gray-200 rounded-lg overflow-hidden bg-white shrink-0">
+                <button wire:click="previous" class="p-2 hover:bg-gray-50 transition text-gray-500">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/>
+                    </svg>
+                </button>
+                <button wire:click="goToday" class="px-2.5 py-2 text-xs font-semibold text-gray-600 hover:bg-gray-50 transition border-x border-gray-200">Hoy</button>
+                <button wire:click="next" class="p-2 hover:bg-gray-50 transition text-gray-500">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/>
+                    </svg>
+                </button>
+            </div>
+
+            {{-- Filtro negocio --}}
+            <div class="relative flex-1 min-w-0">
                 <select wire:model.live="filterClientId"
-                    class="border border-gray-200 rounded-lg px-3 py-2 text-sm text-gray-700 bg-white focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent max-w-[140px] sm:max-w-none">
-                    <option value="">Todos</option>
+                    class="w-full appearance-none border border-gray-200 rounded-lg pl-3 pr-7 py-2 text-sm text-gray-700 bg-white focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent">
+                    <option value="">Todos los negocios</option>
                     @foreach($clients as $client)
                         <option value="{{ $client->id }}">{{ $client->name }}</option>
                     @endforeach
                 </select>
-
-                {{-- Nav fecha --}}
-                <div class="flex items-center gap-1 border border-gray-200 rounded-lg overflow-hidden bg-white">
-                    <button wire:click="previous"
-                        class="p-2 hover:bg-gray-50 transition text-gray-500 hover:text-gray-800">
-                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/>
-                        </svg>
-                    </button>
-                    <button wire:click="goToday"
-                        class="px-3 py-2 text-xs font-semibold text-gray-600 hover:bg-gray-50 transition border-x border-gray-200">
-                        Hoy
-                    </button>
-                    <button wire:click="next"
-                        class="p-2 hover:bg-gray-50 transition text-gray-500 hover:text-gray-800">
-                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/>
-                        </svg>
-                    </button>
-                </div>
-
-                {{-- Vista toggle — en mobile solo Día y Mes --}}
-                <div class="flex border border-gray-200 rounded-lg overflow-hidden text-xs font-semibold bg-white">
-                    <button wire:click="$set('view','day')"
-                        class="px-3 py-2 transition
-                            {{ $view === 'day' ? 'bg-gray-900 text-white' : 'text-gray-500 hover:bg-gray-50' }}">
-                        Día
-                    </button>
-                    <button wire:click="$set('view','4days')"
-                        class="hidden sm:block px-3 py-2 border-l border-gray-200 transition
-                            {{ $view === '4days' ? 'bg-gray-900 text-white' : 'text-gray-500 hover:bg-gray-50' }}">
-                        4 días
-                    </button>
-                    <button wire:click="$set('view','week')"
-                        class="hidden sm:block px-3 py-2 border-l border-gray-200 transition
-                            {{ $view === 'week' ? 'bg-gray-900 text-white' : 'text-gray-500 hover:bg-gray-50' }}">
-                        Semana
-                    </button>
-                    <button wire:click="$set('view','month')"
-                        class="px-3 py-2 border-l border-gray-200 transition
-                            {{ $view === 'month' ? 'bg-gray-900 text-white' : 'text-gray-500 hover:bg-gray-50' }}">
-                        Mes
-                    </button>
-                </div>
+                <svg class="absolute right-2 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-gray-400 pointer-events-none"
+                     fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
+                </svg>
             </div>
-        </div>
 
-        {{-- Date label --}}
-        <div class="px-5 pb-3 flex items-center gap-2">
-            <span class="text-sm font-semibold text-gray-700 capitalize">{{ $dateLabel }}</span>
-            <span class="text-xs text-gray-400">·</span>
-            <span class="text-xs text-gray-400">{{ $appointments->count() }} {{ $appointments->count() === 1 ? 'cita' : 'citas' }}</span>
+            {{-- Vista toggle mobile --}}
+            <div class="flex border border-gray-200 rounded-lg overflow-hidden text-xs font-semibold bg-white shrink-0">
+                <button wire:click="$set('view','day')" class="px-2.5 py-2 transition {{ $view === 'day' ? 'bg-gray-900 text-white' : 'text-gray-500 hover:bg-gray-50' }}">1d</button>
+                <button wire:click="$set('view','4days')" class="px-2.5 py-2 border-l border-gray-200 transition {{ $view === '4days' ? 'bg-gray-900 text-white' : 'text-gray-500 hover:bg-gray-50' }}">2d</button>
+                <button wire:click="$set('view','month')" class="px-2.5 py-2 border-l border-gray-200 transition {{ $view === 'month' ? 'bg-gray-900 text-white' : 'text-gray-500 hover:bg-gray-50' }}">Mes</button>
+            </div>
         </div>
 
         {{-- Day headers (week / 3days view) --}}
@@ -202,7 +222,7 @@
                     $hdrSchedule  = $getDaySchedule($day);
                     $hdrInactive  = $filterClientId && (!$hdrSchedule || !$hdrSchedule->active);
                 @endphp
-                <div class="flex-1 text-center py-2.5 border-r border-gray-100 last:border-r-0
+                <div class="flex-1 text-center py-2.5 border-r border-gray-100 last:border-r-0 {{ $loop->index >= 2 ? 'hidden sm:block' : '' }}
                     {{ $hdrInactive ? 'bg-gray-100/70' : ($isToday ? 'bg-green-50' : ($isWeekend ? 'bg-gray-50/50' : '')) }}">
                     <div class="text-xs font-medium uppercase tracking-wider
                         {{ $hdrInactive ? 'text-gray-300' : ($isToday ? 'text-green-600' : 'text-gray-400') }}">
@@ -225,8 +245,8 @@
         {{-- Day header (day view) --}}
         @if($view === 'day')
         @php $dayView = \Carbon\Carbon::parse($currentDate); @endphp
-        <div class="border-t border-gray-100 px-5 py-2 flex items-center gap-2">
-            <span class="text-sm font-bold {{ $dayView->isToday() ? 'text-green-600' : 'text-gray-700' }}">
+        <div class="border-t border-gray-100 px-4 py-2 flex items-center gap-2">
+            <span class="text-sm font-bold {{ $dayView->isToday() ? 'text-green-600' : 'text-gray-700' }} capitalize">
                 {{ $dayView->translatedFormat('l j \d\e F') }}
             </span>
             @if($dayView->isToday())
@@ -278,7 +298,7 @@
                             $isWeekend = $day->isWeekend();
                             $dayAppts  = $byDay[$dayKey] ?? [];
                         @endphp
-                        <div class="border-r last:border-r-0 p-1.5 min-h-[110px] relative
+                        <div class="border-r last:border-r-0 p-1 sm:p-1.5 min-h-[72px] sm:min-h-[110px] relative
                             {{ $isToday ? 'bg-green-50/60' : (!$inMonth ? 'bg-gray-50/80' : ($isWeekend ? 'bg-gray-50/40' : 'bg-white')) }}">
                             {{-- Day number --}}
                             <div class="flex items-center justify-between mb-1.5">
@@ -302,10 +322,11 @@
                                      style="background-color: {{ $color }}18;">
                                     <div class="w-1 self-stretch shrink-0 rounded-l-md"
                                          style="background-color: {{ $color }}"></div>
-                                    <span class="truncate flex-1 text-xs px-1.5 py-0.5 cursor-pointer font-medium"
+                                    <span class="truncate flex-1 text-xs px-1 py-0.5 cursor-pointer font-medium leading-tight"
                                           style="color: {{ $color }}"
                                           wire:click="openEdit({{ $appt->id }})">
-                                        {{ $appt->scheduled_at->format('H:i') }} {{ $appt->contact->name ?? $appt->contact->phone }}
+                                        <span class="font-bold">{{ $appt->scheduled_at->format('H:i') }}</span>
+                                        <span class="hidden sm:inline"> {{ $appt->contact->name ?? $appt->contact->phone }}</span>
                                     </span>
                                     @php $ps = $appt->payment_status; @endphp
                                     <span class="shrink-0 w-2 h-2 rounded-full mr-1 self-center
@@ -332,7 +353,7 @@
 
     {{-- ── Time grid ──────────────────────────────────────────── --}}
     <div class="flex-1 overflow-auto bg-white">
-        <div class="flex min-h-full min-w-[480px]">
+        <div class="flex min-h-full min-w-[320px] sm:min-w-[480px]">
 
             {{-- Hour labels column --}}
             <div class="w-16 shrink-0 bg-white border-r border-gray-100">
@@ -373,6 +394,7 @@
                     }
                 @endphp
                 <div class="flex-1 border-r border-gray-100 last:border-r-0 relative
+                    {{ $loop->index >= 2 ? 'hidden sm:flex sm:flex-col' : '' }}
                     {{ $isToday ? 'bg-green-50/30' : ($isWeekend ? 'bg-gray-50/60' : 'bg-white') }}"
                      style="min-height: {{ $totalHeight + 12 }}px">
 
@@ -563,7 +585,7 @@
                             </div>
 
                             {{-- ── Tira lateral de pago ── --}}
-                            <div class="shrink-0 w-20 flex flex-col items-center justify-center gap-1 rounded-r-xl px-1"
+                            <div class="shrink-0 w-14 sm:w-20 flex flex-col items-center justify-center gap-1 rounded-r-xl px-1"
                                  style="background-color: {{ $payBg }};">
                                 {{-- Icono SVG --}}
                                 @if($ps === 'paid')
@@ -641,25 +663,25 @@
     {{-- ── Pending actions bar ────────────────────────────────── --}}
     @php $pending = $appointments->where('status', 'pending'); @endphp
     @if($pending->count())
-    <div class="border-t border-amber-200 bg-amber-50 px-4 py-2 shrink-0">
-        <div class="flex items-center gap-3 flex-wrap">
-            <span class="text-xs font-semibold text-amber-700 flex items-center gap-1.5 shrink-0">
+    <div class="border-t border-amber-200 bg-amber-50 px-3 py-2 shrink-0">
+        <div class="flex items-start gap-2 flex-wrap">
+            <span class="text-xs font-semibold text-amber-700 flex items-center gap-1.5 shrink-0 pt-1">
                 <span class="w-2 h-2 rounded-full bg-amber-400 inline-block"></span>
                 Por confirmar
             </span>
-            <div class="flex flex-wrap gap-2">
+            <div class="flex flex-wrap gap-1.5">
                 @foreach($pending as $appt)
-                    <div class="flex items-center gap-2 bg-white border border-amber-200 rounded-lg px-3 py-1.5 text-xs shadow-sm">
-                        <span class="text-gray-700 font-medium">
+                    <div class="flex items-center gap-1.5 bg-white border border-amber-200 rounded-lg px-2.5 py-1.5 text-xs shadow-sm">
+                        <span class="text-gray-700 font-medium truncate max-w-[120px]">
                             {{ $appt->scheduled_at->format('H:i') }}
                             · {{ $appt->contact->name ?? $appt->contact->phone }}
                         </span>
                         <button wire:click="confirm({{ $appt->id }})"
-                            class="text-green-700 font-bold hover:text-green-800 transition">
-                            ✓ Confirmar
+                            class="text-green-700 font-bold hover:text-green-800 transition shrink-0">
+                            ✓
                         </button>
                         <button wire:click="askCancel({{ $appt->id }})"
-                            class="text-red-500 hover:text-red-700 transition font-medium">
+                            class="text-red-500 hover:text-red-700 transition font-medium shrink-0">
                             ✕
                         </button>
                     </div>

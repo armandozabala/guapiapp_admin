@@ -1,11 +1,80 @@
 <div class="p-4 sm:p-6 space-y-5">
 
     {{-- ── Filters ─────────────────────────────────────────── --}}
-    <div class="space-y-3">
 
-        {{-- Row 1: mode + date --}}
+    {{-- Desktop: todo en una fila con summary a la derecha (original) --}}
+    <div class="hidden md:flex flex-wrap items-end gap-4">
+
+        {{-- Mode toggle --}}
+        <div>
+            <label class="block text-xs font-semibold text-gray-500 mb-1.5">Ver por</label>
+            <div class="flex rounded-xl border border-gray-300 overflow-hidden text-sm">
+                <button wire:click="$set('filterMode', 'day')"
+                    class="px-4 py-2 transition font-medium
+                        {{ $filterMode === 'day' ? 'bg-blue-600 text-white' : 'bg-white text-gray-600 hover:bg-gray-50' }}">
+                    Día
+                </button>
+                <button wire:click="$set('filterMode', 'month')"
+                    class="px-4 py-2 transition font-medium border-l border-gray-300
+                        {{ $filterMode === 'month' ? 'bg-blue-600 text-white' : 'bg-white text-gray-600 hover:bg-gray-50' }}">
+                    Mes
+                </button>
+            </div>
+        </div>
+
+        {{-- Date / Month picker --}}
+        @if($filterMode === 'day')
+        <div>
+            <label class="block text-xs font-semibold text-gray-500 mb-1.5">Día</label>
+            <input type="date" wire:model.live="filterDate"
+                class="border border-gray-300 rounded-xl px-3 py-2 text-sm text-gray-700
+                       focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none">
+        </div>
+        @else
+        <div>
+            <label class="block text-xs font-semibold text-gray-500 mb-1.5">Mes</label>
+            <input type="month" wire:model.live="filterMonth"
+                class="border border-gray-300 rounded-xl px-3 py-2 text-sm text-gray-700
+                       focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none">
+        </div>
+        @endif
+
+        {{-- Business filter --}}
+        <div class="min-w-48">
+            <label class="block text-xs font-semibold text-gray-500 mb-1.5">Negocio</label>
+            <div class="relative">
+                <select wire:model.live="filterClientId"
+                    class="w-full appearance-none border border-gray-300 rounded-xl px-3 py-2 pr-8
+                           text-sm text-gray-700 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none">
+                    <option value="">Todos los negocios</option>
+                    @foreach($clients as $c)
+                        <option value="{{ $c->id }}">{{ $c->name }}</option>
+                    @endforeach
+                </select>
+                <svg class="absolute right-2.5 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 pointer-events-none"
+                     fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
+                </svg>
+            </div>
+        </div>
+
+        {{-- Summary chips (ml-auto, pegados a la derecha) --}}
+        <div class="flex items-center gap-3 ml-auto">
+            <div class="text-right">
+                <p class="text-xs text-gray-400 capitalize">{{ $periodLabel }}</p>
+                <p class="text-xl font-bold text-gray-900">${{ number_format($grandTotal, 0, ',', '.') }}</p>
+            </div>
+            <div class="w-px h-10 bg-gray-200"></div>
+            <div class="text-right">
+                <p class="text-xs text-gray-400">Citas pagadas</p>
+                <p class="text-xl font-bold text-gray-900">{{ $grandCount }}</p>
+            </div>
+        </div>
+    </div>
+
+    {{-- Mobile: filtros apilados + summary como card --}}
+    <div class="md:hidden space-y-3">
         <div class="flex flex-wrap items-end gap-3">
-
             {{-- Mode toggle --}}
             <div>
                 <label class="block text-xs font-semibold text-gray-500 mb-1.5">Ver por</label>
@@ -22,32 +91,30 @@
                     </button>
                 </div>
             </div>
-
-            {{-- Date / Month picker --}}
+            {{-- Date picker --}}
             @if($filterMode === 'day')
-            <div class="flex-1 min-w-[140px]">
+            <div class="flex-1 min-w-[130px]">
                 <label class="block text-xs font-semibold text-gray-500 mb-1.5">Día</label>
                 <input type="date" wire:model.live="filterDate"
                     class="w-full border border-gray-300 rounded-xl px-3 py-2 text-sm text-gray-700
                            focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none">
             </div>
             @else
-            <div class="flex-1 min-w-[140px]">
+            <div class="flex-1 min-w-[130px]">
                 <label class="block text-xs font-semibold text-gray-500 mb-1.5">Mes</label>
                 <input type="month" wire:model.live="filterMonth"
                     class="w-full border border-gray-300 rounded-xl px-3 py-2 text-sm text-gray-700
                            focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none">
             </div>
             @endif
-
-            {{-- Business filter --}}
-            <div class="flex-1 min-w-[160px]">
+            {{-- Negocio --}}
+            <div class="w-full">
                 <label class="block text-xs font-semibold text-gray-500 mb-1.5">Negocio</label>
                 <div class="relative">
                     <select wire:model.live="filterClientId"
                         class="w-full appearance-none border border-gray-300 rounded-xl px-3 py-2 pr-8
                                text-sm text-gray-700 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none">
-                        <option value="">Todos</option>
+                        <option value="">Todos los negocios</option>
                         @foreach($clients as $c)
                             <option value="{{ $c->id }}">{{ $c->name }}</option>
                         @endforeach
@@ -59,8 +126,7 @@
                 </div>
             </div>
         </div>
-
-        {{-- Summary row --}}
+        {{-- Summary card --}}
         <div class="flex items-center gap-4 bg-white border border-gray-200 rounded-xl px-4 py-3">
             <div>
                 <p class="text-xs text-gray-400 capitalize">{{ $periodLabel }}</p>
@@ -104,8 +170,8 @@
                 </div>
             </div>
             <div class="text-right">
-                <p class="text-xs text-gray-400">Total</p>
-                <p class="text-base font-bold text-gray-900">${{ number_format($group['total'], 0, ',', '.') }}</p>
+                <p class="text-xs text-gray-400">Total del período</p>
+                <p class="text-lg font-bold text-gray-900">${{ number_format($group['total'], 0, ',', '.') }}</p>
             </div>
         </div>
 

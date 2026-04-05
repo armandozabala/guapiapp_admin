@@ -47,9 +47,11 @@ class InboxPanel extends Component
     {
         $user = auth()->user();
 
-        $clientIds = $user->isAdmin()
+        $clientIds = $user->isSuperAdmin()
             ? Client::where('active', true)->pluck('id')
-            : $user->clients()->where('active', true)->pluck('clients.id');
+            : ($user->isAdmin()
+                ? Client::where('tenant_id', $user->tenant_id)->where('active', true)->pluck('id')
+                : $user->clients()->where('active', true)->pluck('clients.id'));
 
         $clients = Client::whereIn('id', $clientIds)
             ->with(['conversations' => function ($q) {

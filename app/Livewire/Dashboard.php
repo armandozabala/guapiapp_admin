@@ -25,7 +25,7 @@ class Dashboard extends Component
             }
             $clientIds = $clientQuery->pluck('id');
         } elseif ($user->isAdmin()) {
-            $clientIds = Client::where('active', true)->pluck('id');
+            $clientIds = Client::where('tenant_id', $user->tenant_id)->where('active', true)->pluck('id');
         } else {
             $clientIds = $user->clients()->where('active', true)->pluck('clients.id');
         }
