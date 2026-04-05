@@ -1,72 +1,75 @@
-<div class="p-6 space-y-6">
+<div class="p-4 sm:p-6 space-y-5">
 
     {{-- ── Filters ─────────────────────────────────────────── --}}
-    <div class="flex flex-wrap items-end gap-4">
+    <div class="space-y-3">
 
-        {{-- Mode toggle --}}
-        <div>
-            <label class="block text-xs font-semibold text-gray-500 mb-1.5">Ver por</label>
-            <div class="flex rounded-xl border border-gray-300 overflow-hidden text-sm">
-                <button wire:click="$set('filterMode', 'day')"
-                    class="px-4 py-2 transition font-medium
-                        {{ $filterMode === 'day' ? 'bg-blue-600 text-white' : 'bg-white text-gray-600 hover:bg-gray-50' }}">
-                    Día
-                </button>
-                <button wire:click="$set('filterMode', 'month')"
-                    class="px-4 py-2 transition font-medium border-l border-gray-300
-                        {{ $filterMode === 'month' ? 'bg-blue-600 text-white' : 'bg-white text-gray-600 hover:bg-gray-50' }}">
-                    Mes
-                </button>
+        {{-- Row 1: mode + date --}}
+        <div class="flex flex-wrap items-end gap-3">
+
+            {{-- Mode toggle --}}
+            <div>
+                <label class="block text-xs font-semibold text-gray-500 mb-1.5">Ver por</label>
+                <div class="flex rounded-xl border border-gray-300 overflow-hidden text-sm">
+                    <button wire:click="$set('filterMode', 'day')"
+                        class="px-4 py-2 transition font-medium
+                            {{ $filterMode === 'day' ? 'bg-blue-600 text-white' : 'bg-white text-gray-600 hover:bg-gray-50' }}">
+                        Día
+                    </button>
+                    <button wire:click="$set('filterMode', 'month')"
+                        class="px-4 py-2 transition font-medium border-l border-gray-300
+                            {{ $filterMode === 'month' ? 'bg-blue-600 text-white' : 'bg-white text-gray-600 hover:bg-gray-50' }}">
+                        Mes
+                    </button>
+                </div>
+            </div>
+
+            {{-- Date / Month picker --}}
+            @if($filterMode === 'day')
+            <div class="flex-1 min-w-[140px]">
+                <label class="block text-xs font-semibold text-gray-500 mb-1.5">Día</label>
+                <input type="date" wire:model.live="filterDate"
+                    class="w-full border border-gray-300 rounded-xl px-3 py-2 text-sm text-gray-700
+                           focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none">
+            </div>
+            @else
+            <div class="flex-1 min-w-[140px]">
+                <label class="block text-xs font-semibold text-gray-500 mb-1.5">Mes</label>
+                <input type="month" wire:model.live="filterMonth"
+                    class="w-full border border-gray-300 rounded-xl px-3 py-2 text-sm text-gray-700
+                           focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none">
+            </div>
+            @endif
+
+            {{-- Business filter --}}
+            <div class="flex-1 min-w-[160px]">
+                <label class="block text-xs font-semibold text-gray-500 mb-1.5">Negocio</label>
+                <div class="relative">
+                    <select wire:model.live="filterClientId"
+                        class="w-full appearance-none border border-gray-300 rounded-xl px-3 py-2 pr-8
+                               text-sm text-gray-700 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none">
+                        <option value="">Todos</option>
+                        @foreach($clients as $c)
+                            <option value="{{ $c->id }}">{{ $c->name }}</option>
+                        @endforeach
+                    </select>
+                    <svg class="absolute right-2.5 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 pointer-events-none"
+                         fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
+                    </svg>
+                </div>
             </div>
         </div>
 
-        {{-- Day picker --}}
-        @if($filterMode === 'day')
-        <div>
-            <label class="block text-xs font-semibold text-gray-500 mb-1.5">Día</label>
-            <input type="date" wire:model.live="filterDate"
-                class="border border-gray-300 rounded-xl px-3 py-2 text-sm text-gray-700
-                       focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none">
-        </div>
-        @else
-        {{-- Month picker --}}
-        <div>
-            <label class="block text-xs font-semibold text-gray-500 mb-1.5">Mes</label>
-            <input type="month" wire:model.live="filterMonth"
-                class="border border-gray-300 rounded-xl px-3 py-2 text-sm text-gray-700
-                       focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none">
-        </div>
-        @endif
-
-        {{-- Business filter --}}
-        <div class="min-w-48">
-            <label class="block text-xs font-semibold text-gray-500 mb-1.5">Negocio</label>
-            <div class="relative">
-                <select wire:model.live="filterClientId"
-                    class="w-full appearance-none border border-gray-300 rounded-xl px-3 py-2 pr-8
-                           text-sm text-gray-700 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none">
-                    <option value="">Todos los negocios</option>
-                    @foreach($clients as $c)
-                        <option value="{{ $c->id }}">{{ $c->name }}</option>
-                    @endforeach
-                </select>
-                <svg class="absolute right-2.5 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 pointer-events-none"
-                     fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
-                </svg>
-            </div>
-        </div>
-
-        {{-- Summary chips --}}
-        <div class="flex items-center gap-3 ml-auto">
-            <div class="text-right">
+        {{-- Summary row --}}
+        <div class="flex items-center gap-4 bg-white border border-gray-200 rounded-xl px-4 py-3">
+            <div>
                 <p class="text-xs text-gray-400 capitalize">{{ $periodLabel }}</p>
-                <p class="text-xl font-bold text-gray-900">${{ number_format($grandTotal, 0, ',', '.') }}</p>
+                <p class="text-lg font-bold text-gray-900">${{ number_format($grandTotal, 0, ',', '.') }}</p>
             </div>
-            <div class="w-px h-10 bg-gray-200"></div>
-            <div class="text-right">
+            <div class="w-px h-8 bg-gray-200"></div>
+            <div>
                 <p class="text-xs text-gray-400">Citas pagadas</p>
-                <p class="text-xl font-bold text-gray-900">{{ $grandCount }}</p>
+                <p class="text-lg font-bold text-gray-900">{{ $grandCount }}</p>
             </div>
         </div>
     </div>
@@ -83,12 +86,12 @@
         </div>
     @endif
 
-    {{-- ── Per-client tables ───────────────────────────────── --}}
+    {{-- ── Per-client groups ───────────────────────────────── --}}
     @foreach($byClient as $group)
     <div class="bg-white rounded-2xl border border-gray-200 overflow-hidden">
 
         {{-- Client header --}}
-        <div class="flex items-center justify-between px-5 py-3.5 border-b border-gray-100 bg-gray-50/60">
+        <div class="flex items-center justify-between px-4 py-3 border-b border-gray-100 bg-gray-50/60">
             <div class="flex items-center gap-3">
                 <div class="w-8 h-8 rounded-xl bg-blue-100 flex items-center justify-center shrink-0">
                     <span class="text-blue-700 text-xs font-bold">
@@ -101,41 +104,73 @@
                 </div>
             </div>
             <div class="text-right">
-                <p class="text-xs text-gray-400">Total del mes</p>
-                <p class="text-lg font-bold text-gray-900">${{ number_format($group['total'], 0, ',', '.') }}</p>
+                <p class="text-xs text-gray-400">Total</p>
+                <p class="text-base font-bold text-gray-900">${{ number_format($group['total'], 0, ',', '.') }}</p>
             </div>
         </div>
 
-        {{-- Appointments table --}}
-        <div class="overflow-x-auto -mx-1">
-        <table class="w-full text-sm min-w-[480px]">
+        {{-- Mobile: cards --}}
+        <div class="md:hidden divide-y divide-gray-100">
+            @foreach($group['rows'] as $row)
+            <div class="px-4 py-3 flex items-start justify-between gap-3">
+                <div class="flex-1 min-w-0">
+                    <div class="flex items-center gap-2 flex-wrap">
+                        <span class="text-sm font-medium text-gray-800 truncate">
+                            {{ $row['appt']->contact->name ?? $row['appt']->contact->phone }}
+                        </span>
+                        @if($row['status'] === 'paid')
+                            <span class="inline-flex items-center gap-1 text-xs font-semibold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700">
+                                <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>Pagado
+                            </span>
+                        @elseif($row['status'] === 'partial')
+                            <span class="inline-flex items-center gap-1 text-xs font-semibold px-2 py-0.5 rounded-full bg-orange-50 text-orange-600">
+                                <span class="w-1.5 h-1.5 rounded-full bg-orange-400"></span>Abono
+                            </span>
+                        @endif
+                    </div>
+                    <p class="text-xs text-gray-400 mt-0.5">
+                        {{ $row['appt']->scheduled_at->format('d/m/Y') }}
+                        <span class="ml-1">{{ $row['appt']->scheduled_at->format('H:i') }}</span>
+                        · {{ $row['appt']->service->name }}
+                    </p>
+                </div>
+                <div class="text-right shrink-0">
+                    <p class="text-sm font-bold text-gray-900">${{ number_format($row['paid'], 0, ',', '.') }}</p>
+                </div>
+            </div>
+            @endforeach
+            <div class="px-4 py-3 bg-gray-50 flex justify-between items-center">
+                <span class="text-xs font-bold text-gray-500 uppercase tracking-wide">Total cobrado</span>
+                <span class="text-sm font-bold text-gray-900">${{ number_format($group['total'], 0, ',', '.') }}</span>
+            </div>
+        </div>
+
+        {{-- Desktop: table --}}
+        <div class="hidden md:block overflow-x-auto">
+        <table class="w-full text-sm">
             <thead>
                 <tr class="border-b border-gray-100">
                     <th class="text-left px-5 py-2.5 text-xs font-semibold text-gray-400 uppercase tracking-wider">Fecha</th>
                     <th class="text-left px-3 py-2.5 text-xs font-semibold text-gray-400 uppercase tracking-wider">Cliente</th>
-                    <th class="text-left px-3 py-2.5 text-xs font-semibold text-gray-400 uppercase tracking-wider hidden sm:table-cell">Servicio</th>
-                    <th class="text-left px-3 py-2.5 text-xs font-semibold text-gray-400 uppercase tracking-wider">Estado pago</th>
+                    <th class="text-left px-3 py-2.5 text-xs font-semibold text-gray-400 uppercase tracking-wider">Servicio</th>
+                    <th class="text-left px-3 py-2.5 text-xs font-semibold text-gray-400 uppercase tracking-wider">Estado</th>
                     <th class="text-right px-5 py-2.5 text-xs font-semibold text-gray-400 uppercase tracking-wider">Cobrado</th>
-                    <th class="text-right px-5 py-2.5 text-xs font-semibold text-gray-400 uppercase tracking-wider hidden md:table-cell">Acumulado</th>
+                    <th class="text-right px-5 py-2.5 text-xs font-semibold text-gray-400 uppercase tracking-wider">Acumulado</th>
                 </tr>
             </thead>
             <tbody class="divide-y divide-gray-50">
                 @foreach($group['rows'] as $row)
                 <tr class="hover:bg-gray-50/50 transition-colors">
-                    {{-- Date --}}
                     <td class="px-5 py-3 text-sm text-gray-700 tabular-nums whitespace-nowrap">
-                        {{ $row['appt']->scheduled_at->isoFormat('D MMM') }}
+                        {{ $row['appt']->scheduled_at->format('d/m/Y') }}
                         <span class="text-gray-400 text-xs ml-1">{{ $row['appt']->scheduled_at->format('H:i') }}</span>
                     </td>
-                    {{-- Contact --}}
                     <td class="px-3 py-3 text-sm font-medium text-gray-800 max-w-[120px] truncate">
                         {{ $row['appt']->contact->name ?? $row['appt']->contact->phone }}
                     </td>
-                    {{-- Service --}}
-                    <td class="px-3 py-3 text-sm text-gray-500 hidden sm:table-cell max-w-[140px] truncate">
+                    <td class="px-3 py-3 text-sm text-gray-500 max-w-[140px] truncate">
                         {{ $row['appt']->service->name }}
                     </td>
-                    {{-- Payment status --}}
                     <td class="px-3 py-3">
                         @if($row['status'] === 'paid')
                             <span class="inline-flex items-center gap-1 text-xs font-semibold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700">
@@ -147,18 +182,15 @@
                             </span>
                         @endif
                     </td>
-                    {{-- Amount --}}
                     <td class="px-5 py-3 text-sm font-bold text-gray-900 text-right tabular-nums">
                         ${{ number_format($row['paid'], 0, ',', '.') }}
                     </td>
-                    {{-- Cumulative --}}
-                    <td class="px-5 py-3 text-sm text-blue-600 font-semibold text-right tabular-nums hidden md:table-cell">
+                    <td class="px-5 py-3 text-sm text-blue-600 font-semibold text-right tabular-nums">
                         ${{ number_format($row['cumulative'], 0, ',', '.') }}
                     </td>
                 </tr>
                 @endforeach
             </tbody>
-            {{-- Footer total --}}
             <tfoot>
                 <tr class="border-t-2 border-gray-200 bg-gray-50/80">
                     <td colspan="4" class="px-5 py-3 text-xs font-bold text-gray-500 uppercase tracking-wider">
@@ -167,11 +199,12 @@
                     <td class="px-5 py-3 text-base font-bold text-gray-900 text-right tabular-nums">
                         ${{ number_format($group['total'], 0, ',', '.') }}
                     </td>
-                    <td class="hidden md:table-cell"></td>
+                    <td></td>
                 </tr>
             </tfoot>
         </table>
-        </div>{{-- /overflow-x-auto --}}
+        </div>
+
     </div>
     @endforeach
 
