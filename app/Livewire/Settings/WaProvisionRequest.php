@@ -2,8 +2,10 @@
 
 namespace App\Livewire\Settings;
 
+use App\Mail\WhatsAppRequestedMail;
 use App\Models\Client;
 use App\Models\WhatsAppProvisionRequest;
+use Illuminate\Support\Facades\Mail;
 use Livewire\Component;
 
 class WaProvisionRequest extends Component
@@ -84,13 +86,22 @@ class WaProvisionRequest extends Component
             return;
         }
 
-        WhatsAppProvisionRequest::create([
+        $req = WhatsAppProvisionRequest::create([
             'client_id'       => $client->id,
             'tenant_id'       => $user->tenant_id,
             'requested_by'    => $user->id,
             'requested_phone' => trim($this->requestCountryCode) . trim($this->requestPhoneNumber),
             'status'          => 'pending',
         ]);
+
+        // Notificar al superadmin
+        try {
+            $notifyEmail = config('guapi.superadmin_notify_email', 'superadmin@admin.com');
+            $req->load(['client', 'tenant', 'requestedBy']);
+            Mail::to($notifyEmail)->send(new WhatsAppRequestedMail($req));
+        } catch (\Throwable) {
+            // No bloquear el flujo si el mail falla
+        }
 
         $this->cancelRequest();
         $this->dispatch('toast', message: 'Solicitud enviada — el equipo de Guapi la procesará pronto', type: 'success');
