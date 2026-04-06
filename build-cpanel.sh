@@ -48,6 +48,7 @@ EXCLUDE=(
     "tests"
     ".env"
     "*.zip"
+    "*.sql"
     "build-cpanel.sh"
     "phpunit.xml"
     "vite.config.js"
@@ -58,6 +59,7 @@ EXCLUDE=(
     "README.md"
     "docs"
     ".DS_Store"
+    "public/storage"
 )
 
 RSYNC_EXCLUDES=()
@@ -81,6 +83,20 @@ touch "$TMP_DIR/whatsapp-admin/storage/framework/sessions/.gitkeep"
 touch "$TMP_DIR/whatsapp-admin/storage/framework/views/.gitkeep"
 touch "$TMP_DIR/whatsapp-admin/storage/app/public/.gitkeep"
 touch "$TMP_DIR/whatsapp-admin/bootstrap/cache/.gitkeep"
+
+# ─── 5b. REEMPLAZAR SYMLINK public/storage POR CARPETA REAL ──
+# En cPanel los symlinks no funcionan entre directorios.
+# Eliminamos el symlink y creamos una carpeta real que apunta
+# al mismo contenido que storage/app/public.
+echo "▶ Convirtiendo public/storage de symlink a carpeta real..."
+rm -f "$TMP_DIR/whatsapp-admin/public/storage"
+mkdir -p "$TMP_DIR/whatsapp-admin/public/storage"
+# Copiar archivos subidos (logos, etc.) si existen localmente
+if [ -d "$PROJECT_DIR/storage/app/public" ] && [ "$(ls -A "$PROJECT_DIR/storage/app/public" 2>/dev/null)" ]; then
+    cp -r "$PROJECT_DIR/storage/app/public/." "$TMP_DIR/whatsapp-admin/public/storage/"
+fi
+touch "$TMP_DIR/whatsapp-admin/public/storage/.gitkeep"
+echo "  ✅ public/storage como carpeta real"
 
 # ─── 6. GENERAR .env listo para usar ─────────────────────────
 echo "▶ Generando .env..."

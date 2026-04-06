@@ -110,13 +110,25 @@ try {
 }
 
 // ─── STORAGE LINK ─────────────────────────────────────────────────────────────
-echo "=== STORAGE LINK ===\n";
-try {
-    Artisan::call('storage:link', ['--force' => true]);
-    echo Artisan::output();
-    echo "<span class='ok'>✅ Storage link creado</span>\n\n";
-} catch (Exception $e) {
-    echo "<span class='warn'>⚠️ " . $e->getMessage() . " (puede ignorarse si ya existe)</span>\n\n";
+// En cPanel los symlinks no funcionan entre directorios.
+// Si public/storage ya es una carpeta real (caso del ZIP generado), lo saltamos.
+echo "=== STORAGE ===\n";
+$publicStorage = $laravelPath . '/public/storage';
+if (is_dir($publicStorage) && !is_link($publicStorage)) {
+    echo "<span class='ok'>✅ public/storage ya es una carpeta real (cPanel-compatible)</span>\n\n";
+} else {
+    try {
+        // Eliminar symlink si existe y crear carpeta real
+        if (is_link($publicStorage)) {
+            unlink($publicStorage);
+        }
+        if (!is_dir($publicStorage)) {
+            mkdir($publicStorage, 0755, true);
+        }
+        echo "<span class='ok'>✅ public/storage creado como carpeta real</span>\n\n";
+    } catch (Exception $e) {
+        echo "<span class='warn'>⚠️ " . $e->getMessage() . "</span>\n\n";
+    }
 }
 
 // ─── CACHE DE PRODUCCIÓN ──────────────────────────────────────────────────────

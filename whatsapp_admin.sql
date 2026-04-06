@@ -142,6 +142,7 @@ CREATE TABLE `cache` (
 
 LOCK TABLES `cache` WRITE;
 /*!40000 ALTER TABLE `cache` DISABLE KEYS */;
+INSERT INTO `cache` VALUES ('laravel-cache-da4b9237bacccdf19c0760cab7aec4a8359010b0','i:1;',1775449609),('laravel-cache-da4b9237bacccdf19c0760cab7aec4a8359010b0:timer','i:1775449609;',1775449609);
 /*!40000 ALTER TABLE `cache` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -244,8 +245,8 @@ CREATE TABLE `clients` (
   `logo_path` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   `description` text COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   `address` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
-  `phone_number_id` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `wa_access_token` text COLLATE utf8mb4_unicode_ci NOT NULL,
+  `phone_number_id` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '',
+  `wa_access_token` text COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   `google_calendar_id` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   `portal_token` char(36) COLLATE utf8mb4_unicode_ci NOT NULL,
   `active` tinyint(1) NOT NULL DEFAULT 1,
@@ -257,7 +258,7 @@ CREATE TABLE `clients` (
   UNIQUE KEY `clients_portal_token_unique` (`portal_token`),
   KEY `clients_tenant_id_foreign` (`tenant_id`),
   CONSTRAINT `clients_tenant_id_foreign` FOREIGN KEY (`tenant_id`) REFERENCES `tenants` (`id`) ON DELETE CASCADE
-) ENGINE=InnoDB AUTO_INCREMENT=4 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=5 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -266,7 +267,7 @@ CREATE TABLE `clients` (
 
 LOCK TABLES `clients` WRITE;
 /*!40000 ALTER TABLE `clients` DISABLE KEYS */;
-INSERT INTO `clients` VALUES (1,'Barbería Don Luis','','a@g.com','logos/GCHfvm5XS2G9NgajhwzssoTO4XpJF22jo85BvMQ1.jpg','orem Ipsum is simply dummy text of the printing and typesetting industry. Lorem Ipsum has been the industry\'s standard dummy text ever since the 1500s, when an unknown printer took a galley of type and scrambled it to make a type specimen book. It has survived not only five centuries, but also the leap into electronic typesetting, remaining essentially unchanged. It was popularised in the 1960s with the release of Letraset sheets containing Lorem Ipsum passages, and more recently with desktop publishing software like Aldus PageMaker including versions of Lorem Ipsum.','Calle 95 #71-45','1234567889','EAAAAAAAAAA','','08b85fa0-1249-4d37-9b2c-4f521f266fe1',1,'2026-04-04 08:12:08','2026-04-06 09:06:11',2),(2,'Salón Belleza Total','','p@g.com','logos/rqdJYdR1cEQ8yAOZVszes9xAawRErIX5zCWjsntd.jpg','orem Ipsum is simply dummy text of the printing and typesetting industry. Lorem Ipsum has been the industry\'s standard dummy text ever since the 1500s, when an unknown printer took a galley of type and scrambled it to make a type specimen book. It has survived not only five centuries, but also the leap into electronic typesetting, remaining essentially unchanged. It was popularised in the 1960s with the release of Letraset sheets containing Lorem Ipsum passages, and more recently with desktop publishing software like Aldus PageMaker including versions of Lorem Ipsum.','Calle 123','32442424234','EAAA2342342334234234234','','8ac9f3e2-1f53-4542-a3e6-862f212ca01a',1,'2026-04-04 08:12:08','2026-04-06 06:22:39',2),(3,'Negocio 1','negocio@gmail.com',NULL,'logos/3GPFkAHOXmw8ieXkljpnlqhim2Lg58tCYa3Nok9q.jpg','negocio','Calle 127','3016070088','EAAXXXXXXXXXXXX','','e49c3bcc-c2ba-41fe-92e4-5921a564bbaf',1,'2026-04-04 09:24:17','2026-04-04 09:24:17',4);
+INSERT INTO `clients` VALUES (1,'Barbería Don Luis','','a@g.com','logos/GCHfvm5XS2G9NgajhwzssoTO4XpJF22jo85BvMQ1.jpg','orem Ipsum is simply dummy text of the printing and typesetting industry. Lorem Ipsum has been the industry\'s standard dummy text ever since the 1500s, when an unknown printer took a galley of type and scrambled it to make a type specimen book. It has survived not only five centuries, but also the leap into electronic typesetting, remaining essentially unchanged. It was popularised in the 1960s with the release of Letraset sheets containing Lorem Ipsum passages, and more recently with desktop publishing software like Aldus PageMaker including versions of Lorem Ipsum.','Calle 95 #71-45','1234567889','EAAAAAAAAAA','','08b85fa0-1249-4d37-9b2c-4f521f266fe1',1,'2026-04-04 08:12:08','2026-04-06 09:06:11',2),(2,'Salón Belleza Total','','p@g.com','logos/rqdJYdR1cEQ8yAOZVszes9xAawRErIX5zCWjsntd.jpg','orem Ipsum is simply dummy text of the printing and typesetting industry. Lorem Ipsum has been the industry\'s standard dummy text ever since the 1500s, when an unknown printer took a galley of type and scrambled it to make a type specimen book. It has survived not only five centuries, but also the leap into electronic typesetting, remaining essentially unchanged. It was popularised in the 1960s with the release of Letraset sheets containing Lorem Ipsum passages, and more recently with desktop publishing software like Aldus PageMaker including versions of Lorem Ipsum.','Calle 123','32442424234','EAAA2342342334234234234','','8ac9f3e2-1f53-4542-a3e6-862f212ca01a',1,'2026-04-04 08:12:08','2026-04-06 06:22:39',2),(3,'Negocio 1','negocio@gmail.com',NULL,'logos/3GPFkAHOXmw8ieXkljpnlqhim2Lg58tCYa3Nok9q.jpg','negocio','Calle 127','3016070088','EAAXXXXXXXXXXXX','','e49c3bcc-c2ba-41fe-92e4-5921a564bbaf',1,'2026-04-04 09:24:17','2026-04-04 09:24:17',4),(4,'Luisa Manicurista','mani@gmail.com',NULL,'logos/9F5mIo5w3RdZkX1XBcYeSWK2gUxPIr55Ch1n4GT5.jpg','manicurista','Calle 127','',NULL,'','5914bc84-1ac6-4f66-aa9f-f4fd7863db2c',1,'2026-04-06 09:26:51','2026-04-06 09:26:51',2);
 /*!40000 ALTER TABLE `clients` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -472,7 +473,7 @@ CREATE TABLE `migrations` (
   `migration` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
   `batch` int(11) NOT NULL,
   PRIMARY KEY (`id`)
-) ENGINE=InnoDB AUTO_INCREMENT=27 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=28 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -481,7 +482,7 @@ CREATE TABLE `migrations` (
 
 LOCK TABLES `migrations` WRITE;
 /*!40000 ALTER TABLE `migrations` DISABLE KEYS */;
-INSERT INTO `migrations` VALUES (1,'0001_01_01_000000_create_users_table',1),(2,'0001_01_01_000001_create_cache_table',1),(3,'0001_01_01_000002_create_jobs_table',1),(4,'2026_04_02_043419_create_clients_table',1),(5,'2026_04_02_043422_add_role_to_users_table',1),(6,'2026_04_02_043422_create_client_user_table',1),(7,'2026_04_02_043422_create_services_table',1),(8,'2026_04_02_050021_create_contacts_table',1),(9,'2026_04_02_050038_create_conversations_table',1),(10,'2026_04_02_050038_create_messages_table',1),(11,'2026_04_02_052545_create_appointments_table',1),(12,'2026_04_02_062157_add_last_message_body_to_conversations_table',1),(13,'2026_04_03_192816_add_price_to_services_table',1),(14,'2026_04_03_192816_create_agenda_blocks_table',1),(15,'2026_04_03_192817_create_appointment_payments_table',1),(16,'2026_04_03_195358_add_client_id_to_agenda_blocks_table',1),(17,'2026_04_03_203434_add_extra_fields_to_clients_table',1),(18,'2026_04_03_204512_change_description_to_text_in_clients_table',1),(19,'2026_04_03_210000_create_tenants_and_add_tenant_id',1),(20,'2026_04_03_210001_add_superadmin_role_to_users',1),(21,'2026_04_03_210002_make_clients_tenant_id_required',1),(22,'2026_04_03_213133_add_booking_fields_to_clients_and_contacts',1),(23,'2026_04_03_213133_create_client_schedules_table',1),(24,'2026_04_03_220000_add_reminder_sent_at_to_appointments',1),(25,'2026_04_04_033905_add_soft_deletes_to_tenants_table',2),(26,'2026_04_05_000000_create_whatsapp_provision_requests_table',3);
+INSERT INTO `migrations` VALUES (1,'0001_01_01_000000_create_users_table',1),(2,'0001_01_01_000001_create_cache_table',1),(3,'0001_01_01_000002_create_jobs_table',1),(4,'2026_04_02_043419_create_clients_table',1),(5,'2026_04_02_043422_add_role_to_users_table',1),(6,'2026_04_02_043422_create_client_user_table',1),(7,'2026_04_02_043422_create_services_table',1),(8,'2026_04_02_050021_create_contacts_table',1),(9,'2026_04_02_050038_create_conversations_table',1),(10,'2026_04_02_050038_create_messages_table',1),(11,'2026_04_02_052545_create_appointments_table',1),(12,'2026_04_02_062157_add_last_message_body_to_conversations_table',1),(13,'2026_04_03_192816_add_price_to_services_table',1),(14,'2026_04_03_192816_create_agenda_blocks_table',1),(15,'2026_04_03_192817_create_appointment_payments_table',1),(16,'2026_04_03_195358_add_client_id_to_agenda_blocks_table',1),(17,'2026_04_03_203434_add_extra_fields_to_clients_table',1),(18,'2026_04_03_204512_change_description_to_text_in_clients_table',1),(19,'2026_04_03_210000_create_tenants_and_add_tenant_id',1),(20,'2026_04_03_210001_add_superadmin_role_to_users',1),(21,'2026_04_03_210002_make_clients_tenant_id_required',1),(22,'2026_04_03_213133_add_booking_fields_to_clients_and_contacts',1),(23,'2026_04_03_213133_create_client_schedules_table',1),(24,'2026_04_03_220000_add_reminder_sent_at_to_appointments',1),(25,'2026_04_04_033905_add_soft_deletes_to_tenants_table',2),(26,'2026_04_05_000000_create_whatsapp_provision_requests_table',3),(27,'2026_04_06_000000_set_defaults_on_clients_wa_fields',4);
 /*!40000 ALTER TABLE `migrations` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -567,7 +568,7 @@ CREATE TABLE `sessions` (
 
 LOCK TABLES `sessions` WRITE;
 /*!40000 ALTER TABLE `sessions` DISABLE KEYS */;
-INSERT INTO `sessions` VALUES ('0ROdqRON2ElSSQMOXhvkT11ZJs4Dif6DndCYf5gK',2,'127.0.0.1','Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/146.0.0.0 Safari/537.36','eyJfdG9rZW4iOiJNV1d5R1YxdWo1anNRSVRDZWVyV0JSRVhMaFpZR2xwemZackFTMGZqIiwiX3ByZXZpb3VzIjp7InVybCI6Imh0dHA6XC9cL2xvY2FsaG9zdDo4MDAwXC9kYXNoYm9hcmQiLCJyb3V0ZSI6ImRhc2hib2FyZCJ9LCJfZmxhc2giOnsib2xkIjpbXSwibmV3IjpbXX0sInVybCI6W10sImxvZ2luX3dlYl81OWJhMzZhZGRjMmIyZjk0MDE1ODBmMDE0YzdmNThlYTRlMzA5ODlkIjoyfQ==',1775445723),('xL1MoKtqZMO4lRjEigMvnJ1nN2nf3hTZKq3zSPLq',2,'127.0.0.1','Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/146.0.0.0 Safari/537.36','eyJfdG9rZW4iOiJCM3FmVEVqSmFlZzc2NmdjM3pkTlptcVJ1emRsZDNhemVzNHFPZ0hrIiwiX2ZsYXNoIjp7Im9sZCI6W10sIm5ldyI6W119LCJfcHJldmlvdXMiOnsidXJsIjoiaHR0cDpcL1wvbG9jYWxob3N0OjgwMDBcL2NvbmZpZ3VyYWNpb24iLCJyb3V0ZSI6InNldHRpbmdzIn0sImxvZ2luX3dlYl81OWJhMzZhZGRjMmIyZjk0MDE1ODBmMDE0YzdmNThlYTRlMzA5ODlkIjoyfQ==',1775448399);
+INSERT INTO `sessions` VALUES ('0ROdqRON2ElSSQMOXhvkT11ZJs4Dif6DndCYf5gK',2,'127.0.0.1','Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/146.0.0.0 Safari/537.36','eyJfdG9rZW4iOiJNV1d5R1YxdWo1anNRSVRDZWVyV0JSRVhMaFpZR2xwemZackFTMGZqIiwiX3ByZXZpb3VzIjp7InVybCI6Imh0dHA6XC9cL2xvY2FsaG9zdDo4MDAwXC9kYXNoYm9hcmQiLCJyb3V0ZSI6ImRhc2hib2FyZCJ9LCJfZmxhc2giOnsib2xkIjpbXSwibmV3IjpbXX0sInVybCI6W10sImxvZ2luX3dlYl81OWJhMzZhZGRjMmIyZjk0MDE1ODBmMDE0YzdmNThlYTRlMzA5ODlkIjoyfQ==',1775445723),('xL1MoKtqZMO4lRjEigMvnJ1nN2nf3hTZKq3zSPLq',2,'127.0.0.1','Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/146.0.0.0 Safari/537.36','eyJfdG9rZW4iOiJCM3FmVEVqSmFlZzc2NmdjM3pkTlptcVJ1emRsZDNhemVzNHFPZ0hrIiwiX2ZsYXNoIjp7Im9sZCI6W10sIm5ldyI6W119LCJfcHJldmlvdXMiOnsidXJsIjoiaHR0cDpcL1wvbG9jYWxob3N0OjgwMDBcL2xpdmV3aXJlXC9wcmV2aWV3LWZpbGVcL1dCdm10MDgySkR4SFlsb0I4WlJYaDlyeWdPTU5udS1tZXRhY0dWeWMyOXVNUzVxY0dWbi0uanBlZz9leHBpcmVzPTE3NzU0NTE1OTkmc2lnbmF0dXJlPTQzNzg5Y2EyOGVlZWIxODMyZGUxNTY3YTliMDlkYTk5NjU3MDc3YzJiZDJlZGVlNGYzZTMzMmY3N2Q4ZDVmODQiLCJyb3V0ZSI6ImxpdmV3aXJlLnByZXZpZXctZmlsZSJ9LCJsb2dpbl93ZWJfNTliYTM2YWRkYzJiMmY5NDAxNTgwZjAxNGM3ZjU4ZWE0ZTMwOTg5ZCI6Mn0=',1775449611);
 /*!40000 ALTER TABLE `sessions` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -684,4 +685,4 @@ UNLOCK TABLES;
 /*!40101 SET COLLATION_CONNECTION=@OLD_COLLATION_CONNECTION */;
 /*!40111 SET SQL_NOTES=@OLD_SQL_NOTES */;
 
--- Dump completed on 2026-04-05 23:16:16
+-- Dump completed on 2026-04-05 23:27:44
