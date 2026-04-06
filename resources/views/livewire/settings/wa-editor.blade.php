@@ -1,4 +1,7 @@
-<div class="space-y-2">
+<div class="space-y-2"
+    x-data="{ confirmOpen: false, confirmId: null, confirmName: '' }"
+    @keydown.escape.window="confirmOpen = false">
+
     @foreach($clients as $client)
         @php
             $hasToken   = !empty($client->wa_access_token);
@@ -43,17 +46,17 @@
                             Cancelar
                         </button>
                     @else
-                        @if($ready || $hasToken || $hasPhoneId)
-                            <button wire:click="disconnect({{ $client->id }})"
-                                wire:confirm="¿Desconectar WhatsApp de {{ $client->name }}? Se borrarán el token y el Phone ID."
-                                class="text-xs px-2.5 py-1.5 border border-red-200 rounded-lg hover:bg-red-50 text-red-600 transition font-medium">
-                                Desconectar
-                            </button>
-                        @endif
                         <button wire:click="openEdit({{ $client->id }})"
                             class="text-xs px-2.5 py-1.5 border border-indigo-200 rounded-lg hover:bg-indigo-50 text-indigo-600 transition font-medium">
                             Editar
                         </button>
+                        @if($ready || $hasToken || $hasPhoneId)
+                            <button
+                                @click="confirmId = {{ $client->id }}; confirmName = '{{ addslashes($client->name) }}'; confirmOpen = true"
+                                class="text-xs px-2.5 py-1.5 border border-red-200 rounded-lg hover:bg-red-50 text-red-600 transition font-medium">
+                                Desconectar
+                            </button>
+                        @endif
                     @endif
                 </div>
             </div>
@@ -115,4 +118,55 @@
     @if($clients->isEmpty())
         <p class="text-sm text-gray-400 text-center py-4">No hay negocios activos</p>
     @endif
+
+    {{-- Modal confirmación desconectar --}}
+    <div x-show="confirmOpen"
+        x-transition:enter="transition ease-out duration-150"
+        x-transition:enter-start="opacity-0"
+        x-transition:enter-end="opacity-100"
+        x-transition:leave="transition ease-in duration-100"
+        x-transition:leave-start="opacity-100"
+        x-transition:leave-end="opacity-0"
+        class="fixed inset-0 z-50 flex items-center justify-center p-4"
+        style="display: none;">
+
+        {{-- Backdrop --}}
+        <div class="absolute inset-0 bg-black/40" @click="confirmOpen = false"></div>
+
+        {{-- Dialog --}}
+        <div class="relative w-full max-w-sm bg-white rounded-2xl shadow-2xl p-6"
+            x-transition:enter="transition ease-out duration-150"
+            x-transition:enter-start="opacity-0 scale-95"
+            x-transition:enter-end="opacity-100 scale-100"
+            x-transition:leave="transition ease-in duration-100"
+            x-transition:leave-start="opacity-100 scale-100"
+            x-transition:leave-end="opacity-0 scale-95">
+
+            {{-- Icono --}}
+            <div class="w-12 h-12 rounded-full bg-red-100 flex items-center justify-center mx-auto mb-4">
+                <svg class="w-6 h-6 text-red-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                        d="M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728A9 9 0 015.636 5.636m12.728 12.728L5.636 5.636"/>
+                </svg>
+            </div>
+
+            <h3 class="text-base font-semibold text-gray-900 text-center mb-1">Desconectar WhatsApp</h3>
+            <p class="text-sm text-gray-500 text-center mb-6">
+                Se borrará el token y el Phone ID de <span class="font-semibold text-gray-700" x-text="confirmName"></span>.
+                El negocio quedará inactivo en WhatsApp.
+            </p>
+
+            <div class="flex gap-3">
+                <button @click="confirmOpen = false"
+                    class="flex-1 px-4 py-2.5 border border-gray-300 rounded-xl text-sm font-medium text-gray-700 hover:bg-gray-50 transition">
+                    Cancelar
+                </button>
+                <button
+                    @click="$wire.disconnect(confirmId); confirmOpen = false"
+                    class="flex-1 px-4 py-2.5 bg-red-600 hover:bg-red-700 text-white rounded-xl text-sm font-medium transition">
+                    Sí, desconectar
+                </button>
+            </div>
+        </div>
+    </div>
 </div>

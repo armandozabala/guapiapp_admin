@@ -1,4 +1,6 @@
-<div class="flex h-full overflow-hidden bg-white" x-data>
+<div class="flex h-full overflow-hidden bg-white"
+    x-data="{ delOpen: false, delId: null, delName: '' }"
+    @keydown.escape.window="delOpen = false">
     <style>
     @keyframes slideInRight {
         from { transform: translateX(100%); opacity: 0; }
@@ -108,47 +110,65 @@
                                 ];
                                 $avatarColor = $isActive ? 'bg-green-500' : $avatarColors[$conversation->contact_id % count($avatarColors)];
                             @endphp
-                            <button
-                                wire:click="openConversation({{ $conversation->id }})"
-                                class="w-full flex items-center gap-3 px-4 py-3 text-left transition
+                            <div x-data="{ showDel: false }"
+                                @mouseenter="showDel = true" @mouseleave="showDel = false"
+                                class="relative flex items-center group transition
                                     {{ $isActive
                                         ? 'bg-green-50 border-l-2 border-l-green-500'
                                         : 'hover:bg-gray-50 border-l-2 border-l-transparent' }}">
 
-                                {{-- Avatar --}}
-                                <div class="relative shrink-0">
-                                    <div class="w-11 h-11 rounded-full flex items-center justify-center font-semibold text-sm text-white {{ $avatarColor }}">
-                                        {{ $initial }}
+                                {{-- Área clickeable principal --}}
+                                <button
+                                    wire:click="openConversation({{ $conversation->id }})"
+                                    class="flex-1 flex items-center gap-3 px-4 py-3 text-left min-w-0">
+
+                                    {{-- Avatar --}}
+                                    <div class="relative shrink-0">
+                                        <div class="w-11 h-11 rounded-full flex items-center justify-center font-semibold text-sm text-white {{ $avatarColor }}">
+                                            {{ $initial }}
+                                        </div>
+                                        @if($conversation->unread_count > 0)
+                                            <span class="absolute -top-0.5 -right-0.5 w-4 h-4 bg-green-500 rounded-full border-2 border-white"></span>
+                                        @endif
                                     </div>
+
+                                    {{-- Info --}}
+                                    <div class="flex-1 min-w-0">
+                                        <div class="flex justify-between items-baseline">
+                                            <span class="text-sm font-semibold text-gray-900 truncate
+                                                {{ $conversation->unread_count > 0 ? 'font-bold' : '' }}">
+                                                {{ $name }}
+                                            </span>
+                                            <span class="text-xs text-gray-400 shrink-0 ml-1">
+                                                {{ $conversation->last_message_at?->diffForHumans(short: true) }}
+                                            </span>
+                                        </div>
+                                        <p class="text-xs truncate mt-0.5
+                                            {{ $conversation->unread_count > 0 ? 'text-gray-900 font-medium' : 'text-gray-500' }}">
+                                            {{ $conversation->last_message_body ?? 'Sin mensajes' }}
+                                        </p>
+                                    </div>
+
+                                    {{-- Badge unread --}}
                                     @if($conversation->unread_count > 0)
-                                        <span class="absolute -top-0.5 -right-0.5 w-4 h-4 bg-green-500 rounded-full border-2 border-white"></span>
+                                        <span class="bg-green-500 text-white text-xs rounded-full min-w-[20px] h-5 flex items-center justify-center px-1 font-medium shrink-0">
+                                            {{ $conversation->unread_count }}
+                                        </span>
                                     @endif
-                                </div>
+                                </button>
 
-                                {{-- Info --}}
-                                <div class="flex-1 min-w-0">
-                                    <div class="flex justify-between items-baseline">
-                                        <span class="text-sm font-semibold text-gray-900 truncate
-                                            {{ $conversation->unread_count > 0 ? 'font-bold' : '' }}">
-                                            {{ $name }}
-                                        </span>
-                                        <span class="text-xs text-gray-400 shrink-0 ml-1">
-                                            {{ $conversation->last_message_at?->diffForHumans(short: true) }}
-                                        </span>
-                                    </div>
-                                    <p class="text-xs truncate mt-0.5
-                                        {{ $conversation->unread_count > 0 ? 'text-gray-900 font-medium' : 'text-gray-500' }}">
-                                        {{ $conversation->last_message_body ?? 'Sin mensajes' }}
-                                    </p>
-                                </div>
-
-                                {{-- Badge unread --}}
-                                @if($conversation->unread_count > 0)
-                                    <span class="bg-green-500 text-white text-xs rounded-full min-w-[20px] h-5 flex items-center justify-center px-1 font-medium shrink-0">
-                                        {{ $conversation->unread_count }}
-                                    </span>
-                                @endif
-                            </button>
+                                {{-- Botón eliminar: siempre visible en mobile, hover en desktop --}}
+                                <button
+                                    @click.stop="delId = {{ $conversation->id }}; delName = '{{ addslashes($name) }}'; delOpen = true"
+                                    class="shrink-0 mr-2 p-1.5 rounded-lg text-gray-300 hover:text-red-500 hover:bg-red-50 transition
+                                        sm:opacity-0 sm:group-hover:opacity-100"
+                                    title="Eliminar conversación">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                            d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
+                                    </svg>
+                                </button>
+                            </div>
                         @endforeach
                     </div>
                 </div>
@@ -161,6 +181,55 @@
                     <p class="text-sm">Sin conversaciones</p>
                 </div>
             @endforelse
+        </div>
+    </div>
+
+    {{-- ── Modal confirmar eliminación ───────────────────── --}}
+    <div x-show="delOpen"
+        x-transition:enter="transition ease-out duration-150"
+        x-transition:enter-start="opacity-0"
+        x-transition:enter-end="opacity-100"
+        x-transition:leave="transition ease-in duration-100"
+        x-transition:leave-start="opacity-100"
+        x-transition:leave-end="opacity-0"
+        class="fixed inset-0 z-50 flex items-center justify-center p-4"
+        style="display: none;">
+
+        <div class="absolute inset-0 bg-black/40" @click="delOpen = false"></div>
+
+        <div class="relative w-full max-w-sm bg-white rounded-2xl shadow-2xl p-6"
+            x-transition:enter="transition ease-out duration-150"
+            x-transition:enter-start="opacity-0 scale-95"
+            x-transition:enter-end="opacity-100 scale-100"
+            x-transition:leave="transition ease-in duration-100"
+            x-transition:leave-start="opacity-100 scale-100"
+            x-transition:leave-end="opacity-0 scale-95">
+
+            <div class="w-12 h-12 rounded-full bg-red-100 flex items-center justify-center mx-auto mb-4">
+                <svg class="w-6 h-6 text-red-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                        d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
+                </svg>
+            </div>
+
+            <h3 class="text-base font-semibold text-gray-900 text-center mb-1">Eliminar conversación</h3>
+            <p class="text-sm text-gray-500 text-center mb-6">
+                Se eliminará el historial completo de mensajes con
+                <span class="font-semibold text-gray-700" x-text="delName"></span>.
+                Esta acción no se puede deshacer.
+            </p>
+
+            <div class="flex gap-3">
+                <button @click="delOpen = false"
+                    class="flex-1 px-4 py-2.5 border border-gray-300 rounded-xl text-sm font-medium text-gray-700 hover:bg-gray-50 transition">
+                    Cancelar
+                </button>
+                <button
+                    @click="$wire.deleteConversation(delId); delOpen = false"
+                    class="flex-1 px-4 py-2.5 bg-red-600 hover:bg-red-700 text-white rounded-xl text-sm font-medium transition">
+                    Sí, eliminar
+                </button>
+            </div>
         </div>
     </div>
 

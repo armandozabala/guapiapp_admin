@@ -37,6 +37,21 @@ class InboxPanel extends Component
         $this->activeConversationId = null;
     }
 
+    public function deleteConversation(int $conversationId): void
+    {
+        $conversation = Conversation::findOrFail($conversationId);
+        $this->authorize('access-client', $conversation->client);
+
+        if ($this->activeConversationId === $conversationId) {
+            $this->activeConversationId = null;
+        }
+
+        $conversation->messages()->delete();
+        $conversation->delete();
+
+        $this->dispatch('toast', message: 'Conversación eliminada', type: 'success');
+    }
+
     public function setFilter(string $filter): void
     {
         $this->filter = $filter;
