@@ -47,6 +47,17 @@ return [
             'report' => false,
         ],
 
+        // Disco para cPanel: escribe directamente en public/uploads/
+        // sin necesidad de symlinks ni public/storage.
+        'uploads' => [
+            'driver' => 'local',
+            'root' => public_path('uploads'),
+            'url' => rtrim(env('APP_URL', 'http://localhost'), '/').'/uploads',
+            'visibility' => 'public',
+            'throw' => false,
+            'report' => false,
+        ],
+
         's3' => [
             'driver' => 's3',
             'key' => env('AWS_ACCESS_KEY_ID'),

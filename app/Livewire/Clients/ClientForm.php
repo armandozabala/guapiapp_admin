@@ -52,7 +52,7 @@ class ClientForm extends Component
 
         $logoPath = $this->existingLogo;
         if ($this->logo) {
-            $logoPath = $this->logo->store('logos', 'public');
+            $logoPath = $this->logo->store('logos', 'uploads');
         }
 
         $data = [

@@ -109,26 +109,32 @@ try {
     echo "<span class='error'>❌ Error en migraciones: " . $e->getMessage() . "</span>\n\n";
 }
 
-// ─── STORAGE LINK ─────────────────────────────────────────────────────────────
-// En cPanel los symlinks no funcionan entre directorios.
-// Si public/storage ya es una carpeta real (caso del ZIP generado), lo saltamos.
-echo "=== STORAGE ===\n";
-$publicStorage = $laravelPath . '/public/storage';
-if (is_dir($publicStorage) && !is_link($publicStorage)) {
-    echo "<span class='ok'>✅ public/storage ya es una carpeta real (cPanel-compatible)</span>\n\n";
-} else {
-    try {
-        // Eliminar symlink si existe y crear carpeta real
-        if (is_link($publicStorage)) {
-            unlink($publicStorage);
-        }
-        if (!is_dir($publicStorage)) {
-            mkdir($publicStorage, 0755, true);
-        }
-        echo "<span class='ok'>✅ public/storage creado como carpeta real</span>\n\n";
-    } catch (Exception $e) {
-        echo "<span class='warn'>⚠️ " . $e->getMessage() . "</span>\n\n";
+// ─── CARPETA UPLOADS ──────────────────────────────────────────────────────────
+// Los archivos subidos (logos, avatars) se guardan en public/uploads/
+// sin symlinks — compatible con cPanel shared hosting.
+echo "=== UPLOADS ===\n";
+$publicUploads = $laravelPath . '/public/uploads';
+try {
+    // Eliminar public/storage symlink si quedó de versiones anteriores
+    $oldStorage = $laravelPath . '/public/storage';
+    if (is_link($oldStorage)) {
+        unlink($oldStorage);
+        echo "  Symlink public/storage eliminado\n";
     }
+    // Crear public/uploads y subdirectorios
+    $dirs = [
+        $publicUploads,
+        $publicUploads . '/logos',
+        $publicUploads . '/avatars',
+    ];
+    foreach ($dirs as $dir) {
+        if (!is_dir($dir)) {
+            mkdir($dir, 0755, true);
+        }
+    }
+    echo "<span class='ok'>✅ public/uploads creado (logos/, avatars/) — sin symlinks</span>\n\n";
+} catch (Exception $e) {
+    echo "<span class='warn'>⚠️ " . $e->getMessage() . "</span>\n\n";
 }
 
 // ─── CACHE DE PRODUCCIÓN ──────────────────────────────────────────────────────

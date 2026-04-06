@@ -5,10 +5,14 @@ namespace App\Livewire\Users;
 use App\Models\Client;
 use App\Models\User;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Storage;
 use Livewire\Component;
+use Livewire\WithFileUploads;
 
 class UserList extends Component
 {
+    use WithFileUploads;
+
     public bool $showForm = false;
     public ?int $editingId = null;
     public bool $showConfirm = false;
@@ -18,6 +22,8 @@ class UserList extends Component
     public string $password = '';
     public string $role = 'agent';
     public array $selectedClients = [];
+    public $avatar = null;
+    public ?string $existingAvatar = null;
 
     protected function rules(): array
     {
@@ -29,13 +35,14 @@ class UserList extends Component
             'role'              => "required|in:{$allowedRoles}",
             'selectedClients'   => 'array',
             'selectedClients.*' => 'exists:clients,id',
+            'avatar'            => 'nullable|image|max:2048',
         ];
     }
 
     public function openCreate(): void
     {
         $this->authorize('manage-users');
-        $this->reset(['name', 'email', 'password', 'selectedClients', 'editingId']);
+        $this->reset(['name', 'email', 'password', 'selectedClients', 'editingId', 'avatar', 'existingAvatar']);
         $this->role = 'agent';
         $this->showForm = true;
     }
@@ -49,6 +56,8 @@ class UserList extends Component
         $this->email = $user->email;
         $this->role = $user->role ?? 'agent';
         $this->selectedClients = $user->clients->pluck('id')->toArray();
+        $this->existingAvatar = $user->avatar_path;
+        $this->avatar = null;
         $this->showForm = true;
     }
 
@@ -63,6 +72,12 @@ class UserList extends Component
             if (!empty($validated['password'])) {
                 $data['password'] = Hash::make($validated['password']);
             }
+            if ($this->avatar) {
+                if ($user->avatar_path) {
+                    Storage::disk('uploads')->delete($user->avatar_path);
+                }
+                $data['avatar_path'] = $this->avatar->store('avatars', 'uploads');
+            }
             $user->update($data);
         } else {
             $user = User::create([
@@ -73,10 +88,15 @@ class UserList extends Component
                 'tenant_id'         => auth()->user()->tenant_id,
                 'email_verified_at' => now(),
             ]);
+            if ($this->avatar) {
+                $user->update([
+                    'avatar_path' => $this->avatar->store('avatars', 'uploads'),
+                ]);
+            }
         }
 
         $user->clients()->sync($this->selectedClients);
-        $this->reset(['name', 'email', 'password', 'selectedClients', 'editingId', 'showForm']);
+        $this->reset(['name', 'email', 'password', 'selectedClients', 'editingId', 'showForm', 'avatar', 'existingAvatar']);
     }
 
     public function toggleActive(int $id): void

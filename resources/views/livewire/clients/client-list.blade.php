@@ -27,7 +27,7 @@
                 {{-- Logo / Avatar --}}
                 <div class="w-11 h-11 rounded-xl overflow-hidden shrink-0 bg-indigo-50 flex items-center justify-center border border-gray-100">
                     @if($client->logo_path)
-                        <img src="{{ asset('storage/' . $client->logo_path) }}"
+                        <img src="{{ asset('uploads/' . $client->logo_path) }}"
                              alt="{{ $client->name }}"
                              class="w-full h-full object-cover">
                     @else

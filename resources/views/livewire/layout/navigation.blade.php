@@ -190,11 +190,15 @@ new class extends Component
     {{-- Usuario --}}
     <div class="border-t border-gray-800 p-3">
         <div class="flex items-center gap-3">
-            <div class="w-8 h-8 rounded-full flex items-center justify-center shrink-0
+            <div class="w-8 h-8 rounded-full overflow-hidden shrink-0 flex items-center justify-center
                 {{ auth()->user()->isSuperAdmin() ? 'bg-rose-500' : 'bg-indigo-500' }}">
-                <span class="text-white text-xs font-semibold">
-                    {{ strtoupper(substr(auth()->user()->name, 0, 1)) }}
-                </span>
+                @if(auth()->user()->avatar_path)
+                    <img src="{{ asset('uploads/' . auth()->user()->avatar_path) }}" class="w-full h-full object-cover">
+                @else
+                    <span class="text-white text-xs font-semibold">
+                        {{ strtoupper(substr(auth()->user()->name, 0, 1)) }}
+                    </span>
+                @endif
             </div>
             <div class="flex-1 min-w-0">
                 <div class="text-white text-sm font-medium truncate">{{ auth()->user()->name }}</div>

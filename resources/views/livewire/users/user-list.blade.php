@@ -23,9 +23,13 @@
                 {{-- Fila superior: avatar + info --}}
                 <div class="flex items-start gap-3">
                     {{-- Avatar --}}
-                    <div class="w-10 h-10 rounded-full flex items-center justify-center shrink-0 font-semibold text-sm text-white
-                        {{ $user->isSuperAdmin() ? 'bg-red-500' : ($user->isAdmin() ? 'bg-purple-500' : 'bg-blue-500') }}">
-                        {{ strtoupper(substr($user->name, 0, 1)) }}
+                    <div class="w-10 h-10 rounded-full shrink-0 overflow-hidden flex items-center justify-center font-semibold text-sm text-white
+                        {{ $user->avatar_path ? '' : ($user->isSuperAdmin() ? 'bg-red-500' : ($user->isAdmin() ? 'bg-purple-500' : 'bg-blue-500')) }}">
+                        @if($user->avatar_path)
+                            <img src="{{ asset('uploads/' . $user->avatar_path) }}" class="w-full h-full object-cover">
+                        @else
+                            {{ strtoupper(substr($user->name, 0, 1)) }}
+                        @endif
                     </div>
                     <div class="flex-1 min-w-0">
                         <div class="flex items-center gap-2 flex-wrap">
@@ -137,6 +141,35 @@
                 {{-- Form --}}
                 <div class="overflow-y-auto px-4 py-4 sm:px-6 sm:py-6">
                     <form wire:submit="save" class="space-y-4 sm:space-y-5">
+
+                        {{-- Avatar --}}
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Foto de perfil</label>
+                            <div class="flex items-center gap-4">
+                                <div class="w-14 h-14 rounded-full overflow-hidden shrink-0 bg-indigo-100 flex items-center justify-center">
+                                    @if($avatar)
+                                        <img src="{{ $avatar->temporaryUrl() }}" class="w-full h-full object-cover">
+                                    @elseif($existingAvatar)
+                                        <img src="{{ asset('uploads/' . $existingAvatar) }}" class="w-full h-full object-cover">
+                                    @else
+                                        <span class="text-indigo-600 text-xl font-bold">
+                                            {{ $name ? strtoupper(substr($name, 0, 1)) : '?' }}
+                                        </span>
+                                    @endif
+                                </div>
+                                <div class="space-y-1">
+                                    <label class="cursor-pointer inline-flex items-center gap-2 text-sm font-medium text-gray-600 border border-gray-300 rounded-lg px-3 py-2 hover:bg-gray-50 transition">
+                                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/>
+                                        </svg>
+                                        {{ $existingAvatar ? 'Cambiar foto' : 'Subir foto' }}
+                                        <input wire:model="avatar" type="file" accept="image/*" class="hidden">
+                                    </label>
+                                    <p class="text-xs text-gray-400">PNG, JPG · máx 2MB</p>
+                                    @error('avatar') <p class="text-red-500 text-xs">{{ $message }}</p> @enderror
+                                </div>
+                            </div>
+                        </div>
 
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                             <div>
