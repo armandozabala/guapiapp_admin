@@ -21,7 +21,7 @@
             {{-- Logo + nombre --}}
             <div class="flex items-center gap-3 mb-6 relative">
                 @if($client->logo_path)
-                    <img src="{{ Storage::url($client->logo_path) }}"
+                    <img src="{{ $client->logo_url }}"
                          class="w-12 h-12 rounded-2xl object-cover shadow-lg border-2 border-white/25 shrink-0"
                          alt="{{ $client->name }}">
                 @else

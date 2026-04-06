@@ -29,7 +29,7 @@
                         {{-- Logo --}}
                         <div class="mb-6">
                             @if($client->logo_path)
-                                <img src="{{ Storage::url($client->logo_path) }}"
+                                <img src="{{ $client->logo_url }}"
                                      class="w-20 h-20 rounded-2xl object-cover shadow-2xl border-2 border-white/25" alt="{{ $client->name }}">
                             @else
                                 <div class="w-20 h-20 rounded-2xl flex items-center justify-center font-bold text-3xl shadow-2xl border-2 border-white/25 bg-white text-blue-700">
@@ -90,7 +90,7 @@
                     <div class="px-5 pt-6 pb-5 flex gap-4 items-start">
                         {{-- Logo --}}
                         @if($client->logo_path)
-                            <img src="{{ Storage::url($client->logo_path) }}"
+                            <img src="{{ $client->logo_url }}"
                                  class="w-16 h-16 rounded-2xl object-cover shadow-lg border-2 border-white/30 shrink-0" alt="{{ $client->name }}">
                         @else
                             <div class="w-16 h-16 rounded-2xl flex items-center justify-center text-blue-700 font-bold text-2xl shadow-lg border-2 border-white/30 shrink-0 bg-white">

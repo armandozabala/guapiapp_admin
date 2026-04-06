@@ -109,7 +109,7 @@
                         <td class="px-6 py-4">
                             <div class="flex items-center gap-3">
                                 @if($row['client']->logo_path)
-                                    <img src="{{ Storage::url($row['client']->logo_path) }}"
+                                    <img src="{{ $row['client']->logo_url }}"
                                          class="w-8 h-8 rounded-lg object-cover shrink-0">
                                 @else
                                     <div class="w-8 h-8 rounded-lg flex items-center justify-center text-white text-xs font-bold shrink-0"

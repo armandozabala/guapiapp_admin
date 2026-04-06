@@ -59,6 +59,19 @@ class Client extends Model
         return $this->hasMany(ClientSchedule::class)->orderBy('day_of_week');
     }
 
+    public function getLogoUrlAttribute(): ?string
+    {
+        if (!$this->logo_path) {
+            return null;
+        }
+
+        if (\Storage::disk('uploads')->exists($this->logo_path)) {
+            return asset('uploads/' . $this->logo_path);
+        }
+
+        return asset('storage/' . $this->logo_path);
+    }
+
     public function conversations(): HasMany
     {
         return $this->hasMany(Conversation::class);
