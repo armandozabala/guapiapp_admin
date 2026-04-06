@@ -80,16 +80,14 @@ touch "$TMP_DIR/whatsapp-admin/storage/framework/views/.gitkeep"
 touch "$TMP_DIR/whatsapp-admin/storage/app/public/.gitkeep"
 touch "$TMP_DIR/whatsapp-admin/bootstrap/cache/.gitkeep"
 
-# ─── 6. GENERAR .env.production de ejemplo ───────────────────
-echo "▶ Generando .env.production (ejemplo)..."
-cat > "$TMP_DIR/whatsapp-admin/.env.production" << 'EOF'
-# Renombrar este archivo a .env en el servidor
-
-APP_NAME="WhatsApp Admin"
+# ─── 6. GENERAR .env listo para usar ─────────────────────────
+echo "▶ Generando .env..."
+cat > "$TMP_DIR/whatsapp-admin/.env" << 'EOF'
+APP_NAME="Guapi"
 APP_ENV=production
-APP_KEY=                          # Se genera automáticamente en setup.php
+APP_KEY=
 APP_DEBUG=false
-APP_URL=https://tudominio.com
+APP_URL=https://agenda.armandozabala.dev
 APP_TIMEZONE=America/Bogota
 
 LOG_CHANNEL=stack
@@ -98,9 +96,9 @@ LOG_LEVEL=error
 DB_CONNECTION=mysql
 DB_HOST=localhost
 DB_PORT=3306
-DB_DATABASE=nombre_base_de_datos
-DB_USERNAME=usuario_cpanel
-DB_PASSWORD=password_cpanel
+DB_DATABASE=qneiynco_whatsapp_admin
+DB_USERNAME=qneiynco_administrador
+DB_PASSWORD=$DriArm2704$
 
 QUEUE_CONNECTION=sync
 BROADCAST_CONNECTION=null
@@ -110,16 +108,14 @@ SESSION_DRIVER=file
 SESSION_LIFETIME=120
 SESSION_SECURE_COOKIE=true
 
-MAIL_MAILER=sendmail
-MAIL_FROM_ADDRESS=noreply@tudominio.com
-MAIL_FROM_NAME="WhatsApp Admin"
-# Si prefieres SMTP en lugar de sendmail, comenta la línea de arriba y descomenta estas:
-#MAIL_MAILER=smtp
-#MAIL_HOST=mail.tudominio.com
-#MAIL_PORT=465
-#MAIL_USERNAME=noreply@tudominio.com
-#MAIL_PASSWORD=
-#MAIL_ENCRYPTION=ssl
+MAIL_MAILER=smtp
+MAIL_HOST=mail.armandozabala.dev
+MAIL_PORT=465
+MAIL_USERNAME=info@armandozabala.dev
+MAIL_PASSWORD=ArmZba1986
+MAIL_ENCRYPTION=ssl
+MAIL_FROM_ADDRESS=info@armandozabala.dev
+MAIL_FROM_NAME="Guapi"
 
 WHATSAPP_VERIFY_TOKEN=
 WHATSAPP_PHONE_NUMBER_ID=
@@ -128,9 +124,9 @@ WHATSAPP_API_TOKEN=
 
 GOOGLE_CLIENT_ID=
 GOOGLE_CLIENT_SECRET=
-GOOGLE_REDIRECT_URI=https://tudominio.com/google/callback
+GOOGLE_REDIRECT_URI=https://agenda.armandozabala.dev/google/callback
 EOF
-echo "  ✅ .env.production creado"
+echo "  ✅ .env creado"
 
 # ─── 7. CREAR ZIP ────────────────────────────────────────────
 echo "▶ Creando ZIP..."
@@ -161,7 +157,7 @@ echo ""
 echo "📋 Pasos finales:"
 echo "   1. Subir el ZIP y descomprimirlo en cPanel File Manager"
 echo "   2. En cPanel → Domains → cambiar Document Root a: whatsapp-admin/public"
-echo "   3. Renombrar whatsapp-admin/.env.production a .env y configurarlo"
-echo "   4. Abrir https://tudominio.com/setup.php"
+echo "   3. Editar whatsapp-admin/.env → completar DB_DATABASE, DB_USERNAME, DB_PASSWORD"
+echo "   4. Abrir https://agenda.armandozabala.dev/setup.php"
 echo "   5. Borrar setup.php al terminar"
 echo ""
