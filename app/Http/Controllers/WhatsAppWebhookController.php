@@ -13,10 +13,10 @@ use Illuminate\Http\Response;
 
 class WhatsAppWebhookController extends Controller
 {
-    public function verify(Request $request, Client $client): mixed
+    public function verify(Request $request): mixed
     {
-        $mode = $request->query('hub_mode');
-        $token = $request->query('hub_verify_token');
+        $mode      = $request->query('hub_mode');
+        $token     = $request->query('hub_verify_token');
         $challenge = $request->query('hub_challenge');
 
         if ($mode === 'subscribe' && $token === config('services.whatsapp.verify_token')) {
@@ -26,9 +26,20 @@ class WhatsAppWebhookController extends Controller
         return response('Forbidden', 403);
     }
 
-    public function receive(Request $request, Client $client): Response
+    public function receive(Request $request): Response
     {
         $payload = $request->all();
+
+        // Identificar el negocio por el phone_number_id del payload
+        $phoneNumberId = data_get($payload, 'entry.0.changes.0.value.metadata.phone_number_id');
+
+        $client = Client::where('phone_number_id', $phoneNumberId)
+            ->where('active', true)
+            ->first();
+
+        if (!$client) {
+            return response('ok', 200);
+        }
 
         $messageData = data_get($payload, 'entry.0.changes.0.value.messages.0');
         if (!$messageData) {
@@ -37,8 +48,8 @@ class WhatsAppWebhookController extends Controller
 
         $senderPhone = $messageData['from'];
         $waMessageId = $messageData['id'];
-        $body = data_get($messageData, 'text.body', '');
-        $type = $messageData['type'] ?? 'text';
+        $body        = data_get($messageData, 'text.body', '');
+        $type        = $messageData['type'] ?? 'text';
 
         // Evitar duplicados
         if (Message::where('wa_message_id', $waMessageId)->exists()) {
@@ -67,16 +78,15 @@ class WhatsAppWebhookController extends Controller
 
         $message = Message::create([
             'conversation_id' => $conversation->id,
-            'direction' => 'inbound',
-            'body' => $body,
-            'wa_message_id' => $waMessageId,
-            'type' => $type,
+            'direction'       => 'inbound',
+            'body'            => $body,
+            'wa_message_id'   => $waMessageId,
+            'type'            => $type,
         ]);
 
         try {
             broadcast(new MessageReceived($message));
         } catch (\Exception $e) {
-            // Broadcasting is optional; log and continue
             logger()->warning('Broadcast failed: ' . $e->getMessage());
         }
 

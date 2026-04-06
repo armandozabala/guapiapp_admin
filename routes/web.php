@@ -7,7 +7,7 @@ use App\Livewire\Reports\PaymentReport;
 use App\Livewire\Users\UserList;
 use Illuminate\Support\Facades\Route;
 
-Route::prefix('webhook/whatsapp/{client}')
+Route::prefix('webhook/whatsapp')
     ->name('webhook.whatsapp.')
     ->group(function () {
         Route::get('/', [\App\Http\Controllers\WhatsAppWebhookController::class, 'verify'])
