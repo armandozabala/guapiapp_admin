@@ -34,6 +34,8 @@ Route::get('/', fn () => auth()->check()
     : redirect()->route('login')
 );
 
+Route::get('/bienvenida', fn () => view('onboarding'))->name('onboarding');
+
 Livewire\Volt\Volt::route('/registro', 'pages.auth.register-organization')
     ->middleware('guest')
     ->name('register.organization');
@@ -66,6 +68,7 @@ Route::middleware(['auth', 'verified', 'superadmin'])->prefix('superadmin')->nam
     Route::get('/negocios', \App\Livewire\SuperAdmin\ClientsOverview::class)->name('clients');
     Route::get('/trazabilidad', \App\Livewire\SuperAdmin\AppointmentStats::class)->name('stats');
     Route::get('/usuarios', UserList::class)->name('users');
+    Route::get('/whatsapp', \App\Livewire\SuperAdmin\WaProvisionRequests::class)->name('wa-requests');
     Route::view('/configuracion', 'settings')->name('settings');
 });
 

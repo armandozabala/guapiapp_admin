@@ -24,7 +24,7 @@
         {{-- Stats --}}
         @if($user->isSuperAdmin())
         {{-- Stats superadmin: organizaciones, negocios, usuarios, citas hoy --}}
-        <div class="grid grid-cols-2 md:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4">
 
             <a href="{{ route('superadmin.tenants') }}" class="bg-white rounded-xl p-5 border border-gray-200 hover:shadow-md transition-shadow block">
                 <div class="flex items-center justify-between mb-3">
@@ -76,6 +76,22 @@
                 </div>
                 <div class="text-3xl font-bold text-gray-900">{{ $todayAppointments }}</div>
                 <div class="text-sm text-gray-500 mt-1">Citas hoy (global)</div>
+            </a>
+
+            <a href="{{ route('superadmin.wa-requests') }}" class="bg-white rounded-xl p-5 border border-gray-200 hover:shadow-md transition-shadow block relative">
+                <div class="flex items-center justify-between mb-3">
+                    <div class="w-10 h-10 bg-green-100 rounded-lg flex items-center justify-center">
+                        <svg class="w-5 h-5 text-green-600" fill="currentColor" viewBox="0 0 24 24">
+                            <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413z"/>
+                            <path d="M12 0C5.373 0 0 5.373 0 12c0 2.126.558 4.121 1.533 5.851L.057 23.786a.5.5 0 00.616.637l6.059-1.527A11.94 11.94 0 0012 24c6.627 0 12-5.373 12-12S18.627 0 12 0zm0 22c-1.907 0-3.698-.51-5.24-1.397l-.373-.222-3.865.974.947-3.77-.239-.386A9.94 9.94 0 012 12C2 6.477 6.477 2 12 2s10 4.477 10 10-4.477 10-10 10z"/>
+                        </svg>
+                    </div>
+                    @if($pendingWaRequests->isNotEmpty())
+                        <span class="w-2.5 h-2.5 rounded-full bg-amber-400 animate-pulse"></span>
+                    @endif
+                </div>
+                <div class="text-3xl font-bold text-gray-900">{{ $pendingWaRequests->count() }}</div>
+                <div class="text-sm text-gray-500 mt-1">WhatsApp pendientes</div>
             </a>
 
         </div>
@@ -135,6 +151,48 @@
                 <div class="text-sm text-gray-500 mt-1">Negocios activos</div>
             </a>
 
+        </div>
+        @endif
+
+        {{-- Solicitudes WhatsApp pendientes (solo superadmin) --}}
+        @if($user->isSuperAdmin() && $pendingWaRequests->isNotEmpty())
+        <div class="bg-white rounded-xl border border-gray-200">
+            <div class="flex items-center justify-between px-5 py-4 border-b border-gray-100">
+                <div class="flex items-center gap-2">
+                    <h2 class="font-semibold text-gray-900">Solicitudes de WhatsApp</h2>
+                    <span class="bg-amber-100 text-amber-700 text-xs font-bold px-2 py-0.5 rounded-full">
+                        {{ $pendingWaRequests->count() }}
+                    </span>
+                </div>
+                <a href="{{ route('superadmin.wa-requests') }}" class="text-sm text-green-600 hover:text-green-700 font-medium">
+                    Ver todas →
+                </a>
+            </div>
+
+            @foreach($pendingWaRequests as $req)
+                <div class="flex items-center gap-4 px-5 py-3.5 border-b border-gray-50 last:border-0">
+                    <div class="w-9 h-9 bg-green-100 rounded-xl flex items-center justify-center shrink-0">
+                        <span class="text-green-700 text-sm font-bold">
+                            {{ strtoupper(mb_substr($req->client->name ?? '?', 0, 1)) }}
+                        </span>
+                    </div>
+                    <div class="flex-1 min-w-0">
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="font-medium text-sm text-gray-900 truncate">{{ $req->client->name ?? '—' }}</span>
+                            <span class="text-xs text-gray-400 shrink-0">{{ $req->created_at->diffForHumans(short: true) }}</span>
+                        </div>
+                        <div class="flex items-center gap-2 mt-0.5">
+                            <span class="text-xs text-gray-400 truncate">{{ $req->tenant->name ?? '—' }}</span>
+                            <span class="text-gray-300">·</span>
+                            <span class="text-xs font-mono text-gray-600">{{ $req->requested_phone }}</span>
+                        </div>
+                    </div>
+                    <span class="text-xs font-semibold px-2 py-1 rounded-full shrink-0
+                        {{ $req->status === 'processing' ? 'bg-blue-100 text-blue-700' : 'bg-amber-100 text-amber-700' }}">
+                        {{ $req->statusLabel() }}
+                    </span>
+                </div>
+            @endforeach
         </div>
         @endif
 

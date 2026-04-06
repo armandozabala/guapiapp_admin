@@ -7,6 +7,7 @@ use App\Models\Client;
 use App\Models\Conversation;
 use App\Models\Tenant;
 use App\Models\User;
+use App\Models\WhatsAppProvisionRequest;
 use Livewire\Component;
 
 class Dashboard extends Component
@@ -57,6 +58,14 @@ class Dashboard extends Component
         $totalTenants = $user->isSuperAdmin() ? Tenant::withoutGlobalScopes()->count() : 0;
         $totalUsers   = $user->isSuperAdmin() ? User::withoutGlobalScopes()->whereIn('role', ['admin', 'agent'])->count() : 0;
 
+        $pendingWaRequests = $user->isSuperAdmin()
+            ? WhatsAppProvisionRequest::with(['client', 'tenant', 'requestedBy'])
+                ->whereIn('status', ['pending', 'processing'])
+                ->latest()
+                ->limit(5)
+                ->get()
+            : collect();
+
         return view('dashboard', [
             'user'               => $user,
             'tenants'            => $tenants,
@@ -67,6 +76,7 @@ class Dashboard extends Component
             'recentConversations'=> $recentConversations,
             'totalTenants'       => $totalTenants,
             'totalUsers'         => $totalUsers,
+            'pendingWaRequests'  => $pendingWaRequests,
         ])->layout('components.layouts.app');
     }
 }
