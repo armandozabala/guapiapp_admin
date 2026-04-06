@@ -25,6 +25,8 @@ echo ""
 # ─── 1. BUILD ASSETS ─────────────────────────────────────────
 echo "▶ Compilando assets (npm run build)..."
 cd "$PROJECT_DIR"
+VITE_PUSHER_APP_KEY=256abc30664cf74694db \
+VITE_PUSHER_APP_CLUSTER=us2 \
 npm run build --silent
 echo "  ✅ Assets compilados"
 
@@ -101,7 +103,18 @@ DB_USERNAME=qneiynco_administrador
 DB_PASSWORD=$DriArm2704$
 
 QUEUE_CONNECTION=sync
-BROADCAST_CONNECTION=null
+BROADCAST_CONNECTION=pusher
+
+PUSHER_APP_ID=2137334
+PUSHER_APP_KEY=256abc30664cf74694db
+PUSHER_APP_SECRET=1ab20bfd3c96e0687680
+PUSHER_APP_CLUSTER=us2
+PUSHER_HOST=
+PUSHER_PORT=443
+PUSHER_SCHEME=https
+
+VITE_PUSHER_APP_KEY=256abc30664cf74694db
+VITE_PUSHER_APP_CLUSTER=us2
 
 CACHE_STORE=database
 SESSION_DRIVER=file
