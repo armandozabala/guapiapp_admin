@@ -15,8 +15,6 @@ class ClientForm extends Component
     public string $email = '';
     public string $description = '';
     public string $address = '';
-    public string $phone_number_id = '';
-    public string $wa_access_token = '';
     public string $google_calendar_id = '';
     public $logo = null;
     public ?string $existingLogo = null;
@@ -28,13 +26,6 @@ class ClientForm extends Component
             'email'            => 'nullable|email|max:255',
             'description'      => 'nullable|string|max:2000',
             'address'          => 'nullable|string|max:255',
-            'phone_number_id'  => [
-                'required', 'string', 'max:255',
-                \Illuminate\Validation\Rule::unique('clients', 'phone_number_id')
-                    ->where('tenant_id', auth()->user()->tenant_id)
-                    ->ignore($this->clientId),
-            ],
-            'wa_access_token'  => 'required|string',
             'google_calendar_id' => 'nullable|string|max:255',
             'logo'             => 'nullable|image|max:2048',
         ];
@@ -49,8 +40,6 @@ class ClientForm extends Component
             $this->email              = $client->email ?? '';
             $this->description        = $client->description ?? '';
             $this->address            = $client->address ?? '';
-            $this->phone_number_id    = $client->phone_number_id;
-            $this->wa_access_token    = $client->wa_access_token;
             $this->google_calendar_id = $client->google_calendar_id ?? '';
             $this->existingLogo       = $client->logo_path;
         }
@@ -71,8 +60,6 @@ class ClientForm extends Component
             'email'              => $validated['email'] ?? null,
             'description'        => $validated['description'] ?? null,
             'address'            => $validated['address'] ?? null,
-            'phone_number_id'    => $validated['phone_number_id'],
-            'wa_access_token'    => $validated['wa_access_token'],
             'google_calendar_id' => $validated['google_calendar_id'] ?? null,
             'logo_path'          => $logoPath,
         ];

@@ -112,7 +112,7 @@ try {
 // ─── STORAGE LINK ─────────────────────────────────────────────────────────────
 echo "=== STORAGE LINK ===\n";
 try {
-    Artisan::call('storage:link');
+    Artisan::call('storage:link', ['--force' => true]);
     echo Artisan::output();
     echo "<span class='ok'>✅ Storage link creado</span>\n\n";
 } catch (Exception $e) {

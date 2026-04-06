@@ -85,31 +85,8 @@
             </div>
         </div>
 
-        {{-- ── Configuración WhatsApp ───────────────────────────── --}}
+        {{-- ── Otros ────────────────────────────────────────────── --}}
         <div class="space-y-3 pt-2 border-t border-gray-100">
-            <p class="text-xs font-semibold text-gray-400 uppercase tracking-wider pt-2">Configuración WhatsApp</p>
-
-            <div>
-                <label class="block text-sm font-medium text-gray-700 mb-1.5">
-                    Phone Number ID <span class="text-red-500">*</span>
-                </label>
-                <input wire:model="phone_number_id" type="text"
-                    placeholder="Ej: 123456789012345"
-                    class="w-full border border-gray-300 rounded-lg px-3 py-2.5 text-sm font-mono focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition">
-                <p class="text-xs text-gray-400 mt-1">Meta Business → WhatsApp → Configuración</p>
-                @error('phone_number_id') <p class="text-red-500 text-xs mt-1">{{ $message }}</p> @enderror
-            </div>
-
-            <div>
-                <label class="block text-sm font-medium text-gray-700 mb-1.5">
-                    Access Token (Meta) <span class="text-red-500">*</span>
-                </label>
-                <textarea wire:model="wa_access_token" rows="2"
-                    placeholder="EAAxxxxxxxxxx..."
-                    class="w-full border border-gray-300 rounded-lg px-3 py-2.5 text-sm font-mono focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition resize-none"></textarea>
-                @error('wa_access_token') <p class="text-red-500 text-xs mt-1">{{ $message }}</p> @enderror
-            </div>
-
             <div>
                 <label class="block text-sm font-medium text-gray-700 mb-1.5">
                     Google Calendar ID
