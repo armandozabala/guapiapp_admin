@@ -69,4 +69,21 @@ Route::middleware(['auth', 'verified', 'superadmin'])->prefix('superadmin')->nam
     Route::view('/configuracion', 'settings')->name('settings');
 });
 
+// ─── RUTA DE PRUEBA DE CORREO (eliminar después de verificar) ────────────────
+Route::get('/test-mail', function () {
+    $to = request('to', auth()->user()?->email ?? 'test@example.com');
+
+    \Illuminate\Support\Facades\Mail::raw(
+        "✅ El correo funciona correctamente.\n\nEnviado desde: " . config('mail.from.address') . "\nServidor: " . config('mail.host') . ':' . config('mail.port'),
+        fn ($m) => $m->to($to)->subject('Prueba de correo — ' . config('app.name'))
+    );
+
+    return response()->json([
+        'status'  => 'enviado',
+        'to'      => $to,
+        'from'    => config('mail.from.address'),
+        'host'    => config('mail.host') . ':' . config('mail.port'),
+    ]);
+})->middleware('auth');
+
 require __DIR__.'/auth.php';
