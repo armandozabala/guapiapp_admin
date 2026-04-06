@@ -50,24 +50,50 @@
                 </div>
 
                 {{-- Fila inferior: botones --}}
-                <div class="flex items-center gap-2 flex-wrap mt-3 pt-3 border-t border-gray-100">
-                    <span class="inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1 rounded-full
-                        {{ $user->active ? 'bg-green-100 text-green-700' : 'bg-gray-100 text-gray-500' }}">
-                        <span class="w-1.5 h-1.5 rounded-full {{ $user->active ? 'bg-green-500' : 'bg-gray-400' }}"></span>
-                        {{ $user->active ? 'Activo' : 'Inactivo' }}
-                    </span>
-                    <button wire:click="openEdit({{ $user->id }})"
-                        class="inline-flex items-center gap-1 text-xs px-3 py-1.5 border border-gray-200 rounded-lg hover:bg-gray-50 text-gray-700 transition font-medium">
-                        Editar
-                    </button>
-                    <button wire:click="toggleActive({{ $user->id }})"
-                        class="text-xs px-3 py-1.5 border border-gray-200 rounded-lg hover:bg-gray-50 text-gray-700 transition font-medium">
-                        {{ $user->active ? 'Desactivar' : 'Activar' }}
-                    </button>
-                    <button wire:click="askDelete({{ $user->id }})"
-                        class="inline-flex items-center gap-1 text-xs px-3 py-1.5 border border-red-200 text-red-600 rounded-lg hover:bg-red-50 transition font-medium ml-auto">
-                        Eliminar
-                    </button>
+                <div class="mt-3 pt-3 border-t border-gray-100">
+                    {{-- Mobile: badge arriba, botones abajo en dos columnas --}}
+                    <div class="flex items-center justify-between sm:hidden mb-2">
+                        <span class="inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1 rounded-full
+                            {{ $user->active ? 'bg-green-100 text-green-700' : 'bg-gray-100 text-gray-500' }}">
+                            <span class="w-1.5 h-1.5 rounded-full {{ $user->active ? 'bg-green-500' : 'bg-gray-400' }}"></span>
+                            {{ $user->active ? 'Activo' : 'Inactivo' }}
+                        </span>
+                        <button wire:click="askDelete({{ $user->id }})"
+                            class="text-xs px-3 py-1.5 border border-red-200 text-red-600 rounded-lg hover:bg-red-50 transition font-medium">
+                            Eliminar
+                        </button>
+                    </div>
+                    <div class="grid grid-cols-2 gap-2 sm:hidden">
+                        <button wire:click="openEdit({{ $user->id }})"
+                            class="text-xs px-3 py-2 border border-gray-200 rounded-lg hover:bg-gray-50 text-gray-700 transition font-medium text-center">
+                            Editar
+                        </button>
+                        <button wire:click="toggleActive({{ $user->id }})"
+                            class="text-xs px-3 py-2 border border-gray-200 rounded-lg hover:bg-gray-50 text-gray-700 transition font-medium text-center">
+                            {{ $user->active ? 'Desactivar' : 'Activar' }}
+                        </button>
+                    </div>
+
+                    {{-- Desktop: fila única --}}
+                    <div class="hidden sm:flex items-center gap-2 flex-wrap">
+                        <span class="inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1 rounded-full
+                            {{ $user->active ? 'bg-green-100 text-green-700' : 'bg-gray-100 text-gray-500' }}">
+                            <span class="w-1.5 h-1.5 rounded-full {{ $user->active ? 'bg-green-500' : 'bg-gray-400' }}"></span>
+                            {{ $user->active ? 'Activo' : 'Inactivo' }}
+                        </span>
+                        <button wire:click="openEdit({{ $user->id }})"
+                            class="inline-flex items-center gap-1 text-xs px-3 py-1.5 border border-gray-200 rounded-lg hover:bg-gray-50 text-gray-700 transition font-medium">
+                            Editar
+                        </button>
+                        <button wire:click="toggleActive({{ $user->id }})"
+                            class="text-xs px-3 py-1.5 border border-gray-200 rounded-lg hover:bg-gray-50 text-gray-700 transition font-medium">
+                            {{ $user->active ? 'Desactivar' : 'Activar' }}
+                        </button>
+                        <button wire:click="askDelete({{ $user->id }})"
+                            class="inline-flex items-center gap-1 text-xs px-3 py-1.5 border border-red-200 text-red-600 rounded-lg hover:bg-red-50 transition font-medium ml-auto">
+                            Eliminar
+                        </button>
+                    </div>
                 </div>
             </div>
         @endforeach
@@ -91,12 +117,12 @@
                  x-transition:enter-end="opacity-100 scale-100">
 
                 {{-- Header --}}
-                <div class="flex items-center justify-between px-6 py-4 border-b shrink-0">
+                <div class="flex items-center justify-between px-4 py-3 sm:px-6 sm:py-4 border-b shrink-0">
                     <div>
-                        <h2 class="text-lg font-semibold text-gray-900">
+                        <h2 class="text-base sm:text-lg font-semibold text-gray-900">
                             {{ $editingId ? 'Editar usuario' : 'Nuevo usuario' }}
                         </h2>
-                        <p class="text-sm text-gray-500 mt-0.5">
+                        <p class="text-xs sm:text-sm text-gray-500 mt-0.5">
                             {{ $editingId ? 'Modifica los datos del usuario' : 'Crea un nuevo administrador o agente' }}
                         </p>
                     </div>
@@ -109,10 +135,10 @@
                 </div>
 
                 {{-- Form --}}
-                <div class="overflow-y-auto px-6 py-6">
-                    <form wire:submit="save" class="space-y-5">
+                <div class="overflow-y-auto px-4 py-4 sm:px-6 sm:py-6">
+                    <form wire:submit="save" class="space-y-4 sm:space-y-5">
 
-                        <div class="grid grid-cols-2 gap-4">
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                             <div>
                                 <label class="block text-sm font-medium text-gray-700 mb-1.5">
                                     Nombre <span class="text-red-500">*</span>

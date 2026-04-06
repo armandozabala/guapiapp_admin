@@ -155,7 +155,7 @@
                 </div>
 
                 {{-- Form content --}}
-                <div class="overflow-y-auto px-6 py-6">
+                <div class="overflow-y-auto px-4 py-4 sm:px-6 sm:py-6">
                     <livewire:clients.client-form
                         :client-id="$editingId"
                         :key="'form-'.($editingId ?? 'new')"

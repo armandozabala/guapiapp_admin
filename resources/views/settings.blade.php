@@ -232,51 +232,14 @@
 
                     <div class="p-5 space-y-5">
 
-                        @php $clientsWA = \App\Models\Client::where('active', true)->get(); @endphp
                         <div>
                             <div class="flex items-center justify-between mb-3">
                                 <h3 class="text-sm font-semibold text-gray-800">Negocios</h3>
-                                <a href="{{ route('clients.index') }}" class="text-xs text-green-600 hover:text-green-700 font-medium transition">
+                                <a href="{{ route('clients.index') }}" class="text-xs text-indigo-600 hover:text-indigo-700 font-medium transition">
                                     Administrar →
                                 </a>
                             </div>
-                            <div class="space-y-2">
-                                @foreach($clientsWA as $wClient)
-                                    @php
-                                        $hasToken  = !empty($wClient->wa_access_token);
-                                        $hasPhoneId = !empty($wClient->phone_number_id);
-                                        $ready = $hasToken && $hasPhoneId;
-                                    @endphp
-                                    <div class="flex items-center gap-3 px-4 py-3 rounded-xl border
-                                        {{ $ready ? 'border-green-200 bg-green-50' : 'border-gray-200 bg-gray-50' }}">
-                                        <div class="w-9 h-9 rounded-lg flex items-center justify-center text-white text-sm font-bold shrink-0
-                                            {{ $ready ? 'bg-green-500' : 'bg-gray-400' }}">
-                                            {{ strtoupper(substr($wClient->name, 0, 1)) }}
-                                        </div>
-                                        <div class="flex-1 min-w-0">
-                                            <div class="text-sm font-semibold text-gray-900 truncate">{{ $wClient->name }}</div>
-                                            <div class="flex flex-wrap items-center gap-2 mt-0.5">
-                                                <span class="text-xs flex items-center gap-1 {{ $hasPhoneId ? 'text-green-600' : 'text-gray-400' }}">
-                                                    <svg class="w-3 h-3 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="{{ $hasPhoneId ? 'M5 13l4 4L19 7' : 'M6 18L18 6M6 6l12 12' }}"/>
-                                                    </svg>
-                                                    Phone ID
-                                                </span>
-                                                <span class="text-xs flex items-center gap-1 {{ $hasToken ? 'text-green-600' : 'text-gray-400' }}">
-                                                    <svg class="w-3 h-3 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="{{ $hasToken ? 'M5 13l4 4L19 7' : 'M6 18L18 6M6 6l12 12' }}"/>
-                                                    </svg>
-                                                    Token
-                                                </span>
-                                            </div>
-                                        </div>
-                                        <span class="text-xs font-semibold px-2.5 py-1 rounded-full shrink-0
-                                            {{ $ready ? 'bg-green-100 text-green-700' : 'bg-gray-100 text-gray-500' }}">
-                                            {{ $ready ? 'Listo' : 'Incompleto' }}
-                                        </span>
-                                    </div>
-                                @endforeach
-                            </div>
+                            <livewire:settings.wa-editor />
                         </div>
 
                         <div class="border-t border-gray-100"></div>
