@@ -281,9 +281,36 @@
         </div>
         <div>
             <label class="block text-xs font-medium text-gray-600 mb-1.5">Teléfono</label>
-            <input wire:model="customerPhone" type="tel" placeholder="+57 300 000 0000"
-                class="w-full border border-gray-300 rounded-lg px-3 py-2.5 text-sm
-                       focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition">
+            <div class="flex gap-2">
+                <select wire:model="customerPhoneCode"
+                    class="border border-gray-300 rounded-lg px-2 py-2.5 text-sm bg-white
+                           focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition w-28 shrink-0">
+                    <option value="+54">🇦🇷 +54</option>
+                    <option value="+591">🇧🇴 +591</option>
+                    <option value="+55">🇧🇷 +55</option>
+                    <option value="+56">🇨🇱 +56</option>
+                    <option value="+57" selected>🇨🇴 +57</option>
+                    <option value="+506">🇨🇷 +506</option>
+                    <option value="+593">🇪🇨 +593</option>
+                    <option value="+503">🇸🇻 +503</option>
+                    <option value="+502">🇬🇹 +502</option>
+                    <option value="+504">🇭🇳 +504</option>
+                    <option value="+52">🇲🇽 +52</option>
+                    <option value="+505">🇳🇮 +505</option>
+                    <option value="+507">🇵🇦 +507</option>
+                    <option value="+595">🇵🇾 +595</option>
+                    <option value="+51">🇵🇪 +51</option>
+                    <option value="+1787">🇵🇷 +1787</option>
+                    <option value="+1809">🇩🇴 +1809</option>
+                    <option value="+598">🇺🇾 +598</option>
+                    <option value="+58">🇻🇪 +58</option>
+                    <option value="+34">🇪🇸 +34</option>
+                    <option value="+1">🇺🇸 +1</option>
+                </select>
+                <input wire:model="customerPhone" type="tel" placeholder="300 000 0000"
+                    class="flex-1 border border-gray-300 rounded-lg px-3 py-2.5 text-sm
+                           focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition">
+            </div>
             @error('customerPhone') <p class="text-red-500 text-xs mt-1">{{ $message }}</p> @enderror
         </div>
         <div>

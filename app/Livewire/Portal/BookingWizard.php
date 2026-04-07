@@ -31,9 +31,10 @@ class BookingWizard extends Component
     public ?string $selectedTime = null;
 
     // Step 3 — Customer data
-    public string $customerName  = '';
-    public string $customerPhone = '';
-    public string $customerEmail = '';
+    public string $customerName      = '';
+    public string $customerPhoneCode = '+57';
+    public string $customerPhone     = '';
+    public string $customerEmail     = '';
 
     // Success
     public bool $booked = false;
@@ -112,6 +113,7 @@ class BookingWizard extends Component
         $this->selectedDate      = null;
         $this->selectedTime      = null;
         $this->customerName      = '';
+        $this->customerPhoneCode = '+57';
         $this->customerPhone     = '';
         $this->customerEmail     = '';
         $this->booked            = false;
@@ -235,8 +237,10 @@ class BookingWizard extends Component
         $scheduledAt = Carbon::parse("{$this->selectedDate} {$this->selectedTime}");
         $endsAt      = $scheduledAt->copy()->addMinutes($service->duration_minutes);
 
+        $fullPhone = $this->customerPhoneCode . $this->customerPhone;
+
         $contact = Contact::firstOrCreate(
-            ['client_id' => $this->client->id, 'phone' => $this->customerPhone],
+            ['client_id' => $this->client->id, 'phone' => $fullPhone],
             ['name' => $this->customerName, 'email' => $this->customerEmail]
         );
 
