@@ -11,7 +11,7 @@ class AdminOnly
     {
         $user = $request->user();
 
-        if (!$user?->isAdmin() || $user->isSuperAdmin()) {
+        if (! ($user?->isAdmin() || $user?->isSuperAdmin())) {
             abort(403);
         }
 

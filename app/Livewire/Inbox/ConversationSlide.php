@@ -45,7 +45,7 @@ class ConversationSlide extends Component
         $this->dispatch('close-conversation');
     }
 
-    #[On('echo:conversation.{conversationId},MessageReceived')]
+    #[On('echo-private:conversation.{conversationId},MessageReceived')]
     public function onNewMessage(): void
     {
         // Re-renderiza para mostrar el nuevo mensaje

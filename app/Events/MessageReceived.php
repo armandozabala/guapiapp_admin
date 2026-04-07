@@ -4,6 +4,7 @@ namespace App\Events;
 
 use App\Models\Message;
 use Illuminate\Broadcasting\Channel;
+use Illuminate\Broadcasting\PrivateChannel;
 use Illuminate\Broadcasting\InteractsWithSockets;
 use Illuminate\Contracts\Broadcasting\ShouldBroadcastNow;
 use Illuminate\Foundation\Events\Dispatchable;
@@ -18,8 +19,8 @@ class MessageReceived implements ShouldBroadcastNow
     public function broadcastOn(): array
     {
         return [
-            new Channel('inbox'),
-            new Channel('conversation.' . $this->message->conversation_id),
+            new PrivateChannel('inbox.' . $this->message->conversation->client->tenant_id),
+            new PrivateChannel('conversation.' . $this->message->conversation_id),
         ];
     }
 

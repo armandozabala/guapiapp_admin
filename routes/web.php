@@ -16,27 +16,31 @@ Route::prefix('webhook/whatsapp')
             ->name('receive');
     });
 
-Route::get('/portal/{token}', [App\Http\Controllers\ClientPortalController::class, 'show'])
-    ->name('portal.agenda');
+Route::middleware('throttle:60,1')->group(function () {
+    Route::get('/portal/{token}', [App\Http\Controllers\ClientPortalController::class, 'show'])
+        ->name('portal.agenda');
 
-Route::get('/portal/{token}/historial', [App\Http\Controllers\ClientPortalController::class, 'history'])
-    ->name('portal.history');
+    Route::get('/portal/{token}/historial', [App\Http\Controllers\ClientPortalController::class, 'history'])
+        ->name('portal.history');
 
-Route::get('/reservar/{token}', function (string $token) {
-    $client = \App\Models\Client::where('portal_token', $token)
-        ->where('active', true)
-        ->firstOrFail();
-    return view('portal.booking', ['client' => $client]);
-})->name('portal.booking');
+    Route::get('/reservar/{token}', function (string $token) {
+        $client = \App\Models\Client::where('portal_token', $token)
+            ->where('active', true)
+            ->firstOrFail();
+        return view('portal.booking', ['client' => $client]);
+    })->name('portal.booking');
 
-Route::get('/map-image', [App\Http\Controllers\MapController::class, 'image'])
-    ->name('map.image');
+    Route::get('/map-image', [App\Http\Controllers\MapController::class, 'image'])
+        ->middleware('throttle:30,1')
+        ->name('map.image');
 
-Route::get('/confirmar/{token}', [App\Http\Controllers\AppointmentConfirmationController::class, 'show'])
-    ->name('appointment.confirm.show');
+    Route::get('/confirmar/{token}', [App\Http\Controllers\AppointmentConfirmationController::class, 'show'])
+        ->name('appointment.confirm.show');
 
-Route::post('/confirmar/{token}', [App\Http\Controllers\AppointmentConfirmationController::class, 'confirm'])
-    ->name('appointment.confirm.do');
+    Route::post('/confirmar/{token}', [App\Http\Controllers\AppointmentConfirmationController::class, 'confirm'])
+        ->middleware('throttle:10,1')
+        ->name('appointment.confirm.do');
+});
 
 Route::get('/', fn () => auth()->check()
     ? redirect()->route('dashboard')
@@ -92,8 +96,8 @@ Route::middleware(['auth', 'verified', 'superadmin'])->prefix('superadmin')->nam
     Route::view('/configuracion', 'settings')->name('settings');
 });
 
-// ─── PREVIEW DE EMAILS (solo desarrollo — eliminar en producción) ─────────────
-Route::prefix('mail-preview')->middleware('auth')->group(function () {
+// ─── PREVIEW DE EMAILS (solo superadmin) ─────────────────────────────────────
+Route::prefix('mail-preview')->middleware(['auth', 'superadmin'])->group(function () {
     Route::get('/reminder-2h', function () {
         $appt = \App\Models\Appointment::with(['contact', 'service', 'client'])->latest()->first();
         return new \App\Mail\AppointmentReminderSoonMail($appt);
@@ -120,9 +124,9 @@ Route::prefix('mail-preview')->middleware('auth')->group(function () {
     });
 });
 
-// ─── RUTA DE PRUEBA DE CORREO (eliminar después de verificar) ────────────────
+// ─── RUTA DE PRUEBA DE CORREO (solo superadmin) ──────────────────────────────
 Route::get('/test-mail', function () {
-    $to = request('to', auth()->user()?->email ?? 'test@example.com');
+    $to = auth()->user()->email; // siempre al propio usuario, no aceptamos parámetro externo
 
     \Illuminate\Support\Facades\Mail::raw(
         "✅ El correo funciona correctamente.\n\nEnviado desde: " . config('mail.from.address') . "\nServidor: " . config('mail.host') . ':' . config('mail.port'),
@@ -130,11 +134,11 @@ Route::get('/test-mail', function () {
     );
 
     return response()->json([
-        'status'  => 'enviado',
-        'to'      => $to,
-        'from'    => config('mail.from.address'),
-        'host'    => config('mail.host') . ':' . config('mail.port'),
+        'status' => 'enviado',
+        'to'     => $to,
+        'from'   => config('mail.from.address'),
+        'host'   => config('mail.host') . ':' . config('mail.port'),
     ]);
-})->middleware('auth');
+})->middleware(['auth', 'superadmin']);
 
 require __DIR__.'/auth.php';

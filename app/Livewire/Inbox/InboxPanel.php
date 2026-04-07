@@ -25,10 +25,15 @@ class InboxPanel extends Component
         $this->activeConversationId = null;
     }
 
-    #[On('echo:inbox,MessageReceived')]
+    #[On('echo-private:inbox.{tenant},MessageReceived')]
     public function onMessageReceived(): void
     {
         // Re-render automático al recibir mensaje vía Reverb
+    }
+
+    public function getTenantProperty(): int
+    {
+        return auth()->user()->tenant_id ?? 0;
     }
 
     #[On('close-conversation')]

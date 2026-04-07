@@ -10,11 +10,11 @@ class MapController extends Controller
 {
     public function image(Request $request)
     {
-        $lat  = (float) $request->get('lat', 0);
-        $lon  = (float) $request->get('lon', 0);
-        $zoom = (int)   $request->get('zoom', 15);
-        $w    = (int)   $request->get('w', 480);
-        $h    = (int)   $request->get('h', 140);
+        $lat  = max(-90,  min(90,  (float) $request->get('lat', 0)));
+        $lon  = max(-180, min(180, (float) $request->get('lon', 0)));
+        $zoom = max(1,    min(19,  (int)   $request->get('zoom', 15)));
+        $w    = max(100,  min(640, (int)   $request->get('w', 480)));
+        $h    = max(60,   min(400, (int)   $request->get('h', 140)));
 
         // 1st attempt: staticmap.openstreetmap.de supports markers natively
         $osmUrl = "https://staticmap.openstreetmap.de/staticmap.php"
