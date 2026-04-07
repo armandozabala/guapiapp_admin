@@ -6,6 +6,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Str;
 
 class Appointment extends Model
 {
@@ -16,13 +17,24 @@ class Appointment extends Model
         'title', 'scheduled_at', 'ends_at',
         'status', 'notes', 'google_event_id',
         'reminder_sent_at',
+        'confirmation_token', 'confirmed_by', 'confirmed_at',
     ];
 
     protected $casts = [
         'scheduled_at'     => 'datetime',
         'ends_at'          => 'datetime',
         'reminder_sent_at' => 'datetime',
+        'confirmed_at'     => 'datetime',
     ];
+
+    protected static function booted(): void
+    {
+        static::creating(function (Appointment $appointment) {
+            if ($appointment->status === 'pending' && !$appointment->confirmation_token) {
+                $appointment->confirmation_token = (string) Str::uuid();
+            }
+        });
+    }
 
     public function client(): BelongsTo
     {
