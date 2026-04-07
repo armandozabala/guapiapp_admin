@@ -3,7 +3,8 @@
         $user = auth()->user();
     @endphp
 
-    <div class="p-4 sm:p-6 overflow-auto h-full max-w-4xl">
+    <div class="p-4 sm:p-6 overflow-auto h-full">
+    <div class="max-w-4xl mx-auto">
 
         <div class="mb-6">
             <h1 class="text-xl font-bold text-gray-900">Configuración</h1>
@@ -373,5 +374,6 @@
             @endif
 
         </div>
+    </div>
     </div>
 </x-app-layout>

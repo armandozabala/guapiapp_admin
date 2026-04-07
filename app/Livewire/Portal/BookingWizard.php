@@ -3,7 +3,7 @@
 namespace App\Livewire\Portal;
 
 use App\Mail\BookingConfirmedMail;
-use App\Mail\BookingCustomerMail;
+use App\Mail\BookingPendingMail;
 use App\Models\AgendaBlock;
 use App\Models\Appointment;
 use App\Models\Client;
@@ -247,7 +247,7 @@ class BookingWizard extends Component
             'title'        => $service->name,
             'scheduled_at' => $scheduledAt,
             'ends_at'      => $endsAt,
-            'status'       => 'confirmed',
+            'status'       => 'pending',
         ]);
 
         $loaded = $appointment->load(['service', 'contact', 'client']);
@@ -266,7 +266,7 @@ class BookingWizard extends Component
         if ($this->customerEmail) {
             try {
                 Mail::to($this->customerEmail)
-                    ->send(new BookingCustomerMail($loaded));
+                    ->send(new BookingPendingMail($loaded));
             } catch (\Throwable) {
                 // Mail no crítico — la reserva ya fue creada
             }

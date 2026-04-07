@@ -3,6 +3,7 @@
 namespace App\Livewire\Calendar;
 
 use App\Actions\SyncGoogleCalendar;
+use App\Mail\AppointmentConfirmedMail;
 use App\Models\AgendaBlock;
 use App\Models\Appointment;
 use App\Models\AppointmentPayment;
@@ -11,6 +12,7 @@ use App\Models\ClientSchedule;
 use App\Models\Contact;
 use App\Models\Service;
 use Carbon\Carbon;
+use Illuminate\Support\Facades\Mail;
 use Livewire\Attributes\Computed;
 use Livewire\Component;
 
@@ -52,6 +54,7 @@ class CalendarView extends Component
     public string $editNotes = '';
     public ?int $editServiceId = null;
     public ?int $editClientId = null;
+    public string $editStatus = 'pending';
 
     // Create modal
     public bool $showCreate = false;
@@ -62,6 +65,8 @@ class CalendarView extends Component
     public ?int $createContactId = null;
     public ?int $createServiceId = null;
     public string $createContactPhone = '';
+    public string $createContactName = '';
+    public string $createContactEmail = '';
     public string $createContactType = 'existing'; // existing | new
     public string $createEndsAt = '';
 
@@ -101,14 +106,26 @@ class CalendarView extends Component
 
     public function confirm(int $id): void
     {
-        $appointment = Appointment::findOrFail($id);
+        $appointment = Appointment::with(['contact', 'client', 'service'])->findOrFail($id);
         $this->authorize('access-client', $appointment->client);
-        $appointment->update(['status' => 'confirmed']);
+
+        $appointment->update([
+            'status'       => 'confirmed',
+            'confirmed_by' => auth()->user()->name,
+            'confirmed_at' => now(),
+        ]);
+
+        if ($appointment->contact->email) {
+            try {
+                Mail::to($appointment->contact->email)
+                    ->send(new AppointmentConfirmedMail($appointment));
+            } catch (\Throwable) {}
+        }
     }
 
     public function openCreate(?string $date = null, ?string $time = null): void
     {
-        $this->reset(['createClientId', 'createContactId', 'createServiceId', 'createNotes', 'createContactPhone', 'createEndsAt']);
+        $this->reset(['createClientId', 'createContactId', 'createServiceId', 'createNotes', 'createContactPhone', 'createContactName', 'createContactEmail', 'createEndsAt']);
         $this->createContactType = 'existing';
         $this->createDate     = $date ?? $this->currentDate;
         $this->createTime     = $time ?? '09:00';
@@ -157,12 +174,16 @@ class CalendarView extends Component
             'createClientId'  => 'required|exists:clients,id',
             'createServiceId' => 'required|exists:services,id',
             'createContactPhone' => $this->createContactType === 'new' ? 'required|string' : 'nullable',
+            'createContactName'  => $this->createContactType === 'new' ? 'required|string|max:120' : 'nullable',
+            'createContactEmail' => $this->createContactType === 'new' ? 'nullable|email' : 'nullable',
             'createContactId' => $this->createContactType === 'existing' ? 'required|exists:contacts,id' : 'nullable',
         ], [
-            'createClientId.required'  => 'Selecciona un negocio.',
-            'createServiceId.required' => 'Selecciona un servicio.',
-            'createContactId.required' => 'Selecciona un contacto.',
+            'createClientId.required'    => 'Selecciona un negocio.',
+            'createServiceId.required'   => 'Selecciona un servicio.',
+            'createContactId.required'   => 'Selecciona un contacto.',
             'createContactPhone.required' => 'Ingresa el teléfono del contacto.',
+            'createContactName.required' => 'Ingresa el nombre del contacto.',
+            'createContactEmail.email'   => 'Ingresa un email válido.',
         ]);
 
         $client  = Client::findOrFail($this->createClientId);
@@ -184,22 +205,47 @@ class CalendarView extends Component
         if ($this->createContactType === 'new') {
             $contact = Contact::firstOrCreate(
                 ['client_id' => $this->createClientId, 'phone' => $this->createContactPhone],
-                ['name' => $this->createContactPhone, 'last_seen_at' => now()]
+                [
+                    'name'         => $this->createContactName ?: $this->createContactPhone,
+                    'email'        => $this->createContactEmail ?: null,
+                    'last_seen_at' => now(),
+                ]
             );
+            // Update name/email if contact already existed with incomplete data
+            if ($contact->wasRecentlyCreated === false) {
+                $updates = [];
+                if ($this->createContactName && $contact->name === $contact->phone) {
+                    $updates['name'] = $this->createContactName;
+                }
+                if ($this->createContactEmail && !$contact->email) {
+                    $updates['email'] = $this->createContactEmail;
+                }
+                if ($updates) {
+                    $contact->update($updates);
+                }
+            }
         } else {
             $contact = Contact::findOrFail($this->createContactId);
         }
 
-        Appointment::create([
+        $appt = Appointment::create([
             'client_id'    => $this->createClientId,
             'contact_id'   => $contact->id,
             'service_id'   => $service->id,
             'title'        => $service->name,
             'scheduled_at' => $scheduledAt,
             'ends_at'      => $endsAt,
-            'status'       => 'confirmed',
+            'status'       => 'pending',
             'notes'        => $this->createNotes ?: null,
         ]);
+
+        if ($contact->email) {
+            try {
+                Mail::to($contact->email)->send(
+                    new \App\Mail\BookingPendingMail($appt->fresh(['contact', 'client', 'service']))
+                );
+            } catch (\Throwable) {}
+        }
 
         $this->showCreate = false;
     }
@@ -214,7 +260,16 @@ class CalendarView extends Component
         $this->editNotes     = $appt->notes ?? '';
         $this->editServiceId = $appt->service_id;
         $this->editClientId  = $appt->client_id;
+        $this->editStatus    = $appt->status;
         $this->showEdit      = true;
+        unset($this->currentEditAppt);
+    }
+
+    #[Computed]
+    public function currentEditAppt(): ?Appointment
+    {
+        if (!$this->editId) return null;
+        return Appointment::with(['contact', 'client', 'service'])->find($this->editId);
     }
 
     public function saveEdit(): void
@@ -223,6 +278,7 @@ class CalendarView extends Component
             'editDate'      => 'required|date',
             'editTime'      => 'required',
             'editServiceId' => 'required|exists:services,id',
+            'editStatus'    => 'required|in:pending,confirmed,cancelled',
         ];
 
         // Si hay datos de pago cargados, validarlos también
@@ -240,16 +296,34 @@ class CalendarView extends Component
             'paymentDate.required'   => 'La fecha es requerida.',
         ]);
 
-        $appt    = Appointment::findOrFail($this->editId);
+        $appt    = Appointment::with(['contact', 'client', 'service'])->findOrFail($this->editId);
         $service = Service::findOrFail($this->editServiceId);
         $start   = Carbon::parse("{$this->editDate} {$this->editTime}");
 
-        $appt->update([
+        $wasConfirmed = $appt->isConfirmed();
+        $nowConfirming = $this->editStatus === 'confirmed' && !$wasConfirmed;
+
+        $updateData = [
             'scheduled_at' => $start,
             'ends_at'      => $start->copy()->addMinutes($service->duration_minutes),
             'service_id'   => $this->editServiceId,
             'notes'        => $this->editNotes ?: null,
-        ]);
+            'status'       => $this->editStatus,
+        ];
+
+        if ($nowConfirming) {
+            $updateData['confirmed_by'] = auth()->user()->name;
+            $updateData['confirmed_at'] = now();
+        }
+
+        $appt->update($updateData);
+
+        if ($nowConfirming && $appt->contact->email) {
+            try {
+                Mail::to($appt->contact->email)
+                    ->send(new AppointmentConfirmedMail($appt->fresh(['contact', 'client', 'service'])));
+            } catch (\Throwable) {}
+        }
 
         if ($savingPayment) {
             AppointmentPayment::create([
@@ -263,6 +337,56 @@ class CalendarView extends Component
         }
 
         $this->showEdit = false;
+    }
+
+    public function sendWhatsAppReminder(int $id): void
+    {
+        $appt = Appointment::with(['contact', 'client', 'service'])->findOrFail($id);
+        $this->authorize('access-client', $appt->client);
+
+        $client  = $appt->client;
+        $contact = $appt->contact;
+        $service = $appt->service;
+
+        if (!$client->wa_access_token || !$client->phone_number_id) {
+            session()->flash('waError', 'El negocio no tiene WhatsApp configurado.');
+            return;
+        }
+
+        $date = $appt->scheduled_at->isoFormat('dddd D [de] MMMM');
+        $time = $appt->scheduled_at->format('H:i');
+
+        $lines = [
+            "Hola {$contact->name} 👋",
+            "",
+            "Te recordamos tu cita en *{$client->name}*:",
+            "📅 {$date} a las {$time} hs",
+            "💆 {$service->name}",
+        ];
+
+        if ($client->address) {
+            $lines[] = "📍 {$client->address}";
+        }
+
+        $lines[] = "";
+        $lines[] = "¡Te esperamos! 😊";
+
+        $body = implode("\n", $lines);
+
+        try {
+            \Illuminate\Support\Facades\Http::withToken($client->wa_access_token)
+                ->post("https://graph.facebook.com/v19.0/{$client->phone_number_id}/messages", [
+                    'messaging_product' => 'whatsapp',
+                    'to'                => $contact->phone,
+                    'type'              => 'text',
+                    'text'              => ['body' => $body],
+                ])
+                ->throw();
+
+            session()->flash('waSuccess', "Recordatorio enviado a {$contact->name}.");
+        } catch (\Throwable $e) {
+            session()->flash('waError', 'No se pudo enviar el mensaje: ' . $e->getMessage());
+        }
     }
 
     public function askCancel(int $id): void
@@ -468,7 +592,7 @@ class CalendarView extends Component
             ? Contact::where('client_id', $this->createClientId)->orderBy('name')->get()
             : collect();
 
-        $blocksQuery = AgendaBlock::overlapping($start, $end);
+        $blocksQuery = AgendaBlock::with('client')->overlapping($start, $end);
         if ($this->filterClientId) {
             $blocksQuery->where('client_id', $this->filterClientId);
         } elseif ($clientIds !== null) {

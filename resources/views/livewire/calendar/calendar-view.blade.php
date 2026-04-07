@@ -1,8 +1,8 @@
 @php
-    $hourStart    = 7;   // 7am
-    $hourEnd      = 21;  // 9pm
+    $hourStart    = 8;   // 8am
+    $hourEnd      = 20;  // 8pm
     $hours        = range($hourStart, $hourEnd - 1);
-    $pxPerHour    = 100;
+    $pxPerHour    = 160;
     $totalHeight  = count($hours) * $pxPerHour;
 
     // Helper: get schedule for a given day (uses $scheduleByDow passed from PHP)
@@ -317,8 +317,16 @@
                             </div>
                             {{-- Appointments --}}
                             @foreach(array_slice($dayAppts, 0, 3) as $appt)
-                                @php $color = $clientColor[$appt->client_id] ?? '#4285F4'; @endphp
-                                <div class="relative flex items-center group/mappt rounded-md mb-1 overflow-hidden"
+                                @php
+                                    $color = $appt->isCancelled()
+                                        ? '#9ca3af'
+                                        : ($appt->isPending()
+                                            ? '#d97706'
+                                            : ($clientColor[$appt->client_id] ?? '#4285F4'));
+                                @endphp
+                                <div class="relative flex items-center group/mappt rounded-md mb-1 overflow-hidden
+                                            {{ $appt->isPending() ? 'border border-dashed border-amber-300' : '' }}
+                                            {{ $appt->isCancelled() ? 'opacity-50' : '' }}"
                                      style="background-color: {{ $color }}18;">
                                     <div class="w-1 self-stretch shrink-0 rounded-l-md"
                                          style="background-color: {{ $color }}"></div>
@@ -494,7 +502,11 @@
                         @php
                             $top    = $apptTop($appt);
                             $height = $apptHeight($appt);
-                            $color  = $clientColor[$appt->client_id] ?? '#4285F4';
+                            $color = $appt->isCancelled()
+                                ? '#9ca3af'
+                                : ($appt->isPending()
+                                    ? '#d97706'
+                                    : ($clientColor[$appt->client_id] ?? '#4285F4'));
 
                             // Payment data
                             $ps           = $appt->payment_status;
@@ -524,11 +536,14 @@
                         @endphp
                         <div class="absolute left-1.5 right-1.5 rounded-xl overflow-hidden shadow-sm
                                     border-l-[3px] z-10 group/appt cursor-pointer
-                                    hover:shadow-md hover:brightness-95 transition-all flex"
+                                    hover:shadow-md hover:brightness-95 transition-all flex
+                                    {{ $appt->isPending() ? 'opacity-80' : '' }}
+                                    {{ $appt->isCancelled() ? 'opacity-40' : '' }}"
                              style="top: {{ $top + 12 }}px;
                                     height: {{ $height - 2 }}px;
                                     background: linear-gradient(135deg, {{ $color }}22 0%, {{ $color }}15 100%);
-                                    border-left-color: {{ $color }};"
+                                    border-left-color: {{ $color }};
+                                    {{ $appt->isPending() ? 'border-left-style: dashed;' : '' }}"
                              wire:click="openEdit({{ $appt->id }})">
 
                             {{-- ── Contenido principal ── --}}
@@ -643,12 +658,17 @@
                              style="top: {{ $blockTop + 12 }}px; height: {{ $blockHeight }}px;"
                              wire:click="askDeleteBlock({{ $block->id }})"
                              title="Bloqueo: {{ $block->reason }} — Click para eliminar">
-                            <div class="px-2 pt-1 flex items-center gap-1 overflow-hidden">
-                                <svg class="w-3 h-3 text-red-500 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                        d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/>
-                                </svg>
-                                <span class="text-xs font-semibold text-red-600 truncate">{{ $block->reason }}</span>
+                            <div class="px-2 pt-1 flex flex-col gap-0.5 overflow-hidden">
+                                <div class="flex items-center gap-1">
+                                    <svg class="w-3 h-3 text-red-500 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                            d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/>
+                                    </svg>
+                                    <span class="text-xs font-semibold text-red-600 truncate">{{ $block->reason }}</span>
+                                </div>
+                                @if($block->client)
+                                    <span class="text-[10px] text-red-400 font-medium truncate pl-0.5">{{ $block->client->name }}</span>
+                                @endif
                             </div>
                         </div>
                     @endforeach
@@ -842,11 +862,26 @@
                                 </select>
                                 @error('createContactId') <p class="text-red-500 text-xs mt-1">{{ $message }}</p> @enderror
                             @else
-                                <input wire:model="createContactPhone" type="text"
-                                    placeholder="+57 300 123 4567"
-                                    class="w-full border border-gray-300 rounded-lg px-3 py-2.5 text-sm focus:ring-2 focus:ring-blue-500 focus:border-transparent">
-                                <p class="text-xs text-gray-400 mt-1">Se creará un contacto nuevo con este número</p>
-                                @error('createContactPhone') <p class="text-red-500 text-xs mt-1">{{ $message }}</p> @enderror
+                                <div class="space-y-2">
+                                    <div>
+                                        <input wire:model="createContactName" type="text"
+                                            placeholder="Nombre completo *"
+                                            class="w-full border border-gray-300 rounded-lg px-3 py-2.5 text-sm focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                                        @error('createContactName') <p class="text-red-500 text-xs mt-1">{{ $message }}</p> @enderror
+                                    </div>
+                                    <div>
+                                        <input wire:model="createContactPhone" type="text"
+                                            placeholder="Teléfono * (ej: +57 300 123 4567)"
+                                            class="w-full border border-gray-300 rounded-lg px-3 py-2.5 text-sm focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                                        @error('createContactPhone') <p class="text-red-500 text-xs mt-1">{{ $message }}</p> @enderror
+                                    </div>
+                                    <div>
+                                        <input wire:model="createContactEmail" type="email"
+                                            placeholder="Email (para enviar confirmación)"
+                                            class="w-full border border-gray-300 rounded-lg px-3 py-2.5 text-sm focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                                        @error('createContactEmail') <p class="text-red-500 text-xs mt-1">{{ $message }}</p> @enderror
+                                    </div>
+                                </div>
                             @endif
                         </div>
                     @endif
@@ -938,6 +973,96 @@
                         @error('editServiceId') <p class="text-red-500 text-xs mt-1">{{ $message }}</p> @enderror
                     </div>
 
+                    {{-- Status --}}
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1.5">Estado</label>
+                        <div class="flex gap-2">
+                            <button type="button" wire:click="$set('editStatus', 'pending')"
+                                class="flex-1 flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg border text-xs font-semibold transition-all
+                                       {{ $editStatus === 'pending'
+                                           ? 'bg-amber-50 border-amber-400 text-amber-700'
+                                           : 'border-gray-200 text-gray-400 hover:border-gray-300 hover:text-gray-600' }}">
+                                <span class="w-2 h-2 rounded-full bg-amber-400 shrink-0"></span>
+                                Pendiente
+                            </button>
+                            <button type="button" wire:click="$set('editStatus', 'confirmed')"
+                                class="flex-1 flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg border text-xs font-semibold transition-all
+                                       {{ $editStatus === 'confirmed'
+                                           ? 'bg-green-50 border-green-500 text-green-700'
+                                           : 'border-gray-200 text-gray-400 hover:border-gray-300 hover:text-gray-600' }}">
+                                <span class="w-2 h-2 rounded-full bg-green-500 shrink-0"></span>
+                                Confirmada
+                            </button>
+                            <button type="button" wire:click="$set('editStatus', 'cancelled')"
+                                class="flex-1 flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg border text-xs font-semibold transition-all
+                                       {{ $editStatus === 'cancelled'
+                                           ? 'bg-red-50 border-red-400 text-red-600'
+                                           : 'border-gray-200 text-gray-400 hover:border-gray-300 hover:text-gray-600' }}">
+                                <span class="w-2 h-2 rounded-full bg-red-400 shrink-0"></span>
+                                Cancelada
+                            </button>
+                        </div>
+                    </div>
+
+                    {{-- Tarjeta WhatsApp — aparece al confirmar --}}
+                    @if($editStatus === 'confirmed')
+                        @php $waAppt = $this->currentEditAppt; @endphp
+                        @if($waAppt && $waAppt->contact)
+                            <div class="rounded-xl border border-green-300 bg-green-50 px-4 py-3 flex items-center gap-3">
+                                {{-- Ícono WhatsApp --}}
+                                <div class="w-8 h-8 rounded-full flex items-center justify-center shrink-0" style="background-color:#25D366">
+                                    <svg class="w-4 h-4 text-white" viewBox="0 0 32 32" fill="currentColor">
+                                        <path d="M16 0C7.163 0 0 7.163 0 16c0 2.833.738 5.49 2.027 7.8L0 32l8.424-2.007A15.934 15.934 0 0016 32c8.837 0 16-7.163 16-16S24.837 0 16 0zm0 29.333a13.267 13.267 0 01-6.747-1.836l-.484-.287-5.003 1.194 1.215-4.876-.315-.5A13.267 13.267 0 012.667 16C2.667 8.636 8.636 2.667 16 2.667S29.333 8.636 29.333 16 23.364 29.333 16 29.333z"/>
+                                        <path d="M23.3 19.173c-.373-.187-2.207-1.088-2.549-1.213-.342-.125-.591-.187-.84.187-.248.374-.963 1.213-1.18 1.462-.218.248-.435.28-.808.093-.374-.187-1.577-.581-3.003-1.852-1.11-.989-1.86-2.21-2.077-2.584-.218-.374-.023-.576.164-.762.168-.168.373-.436.56-.654.187-.218.248-.374.373-.623.124-.248.062-.467-.031-.654-.094-.187-.84-2.022-1.15-2.77-.303-.727-.611-.628-.84-.64-.218-.01-.467-.013-.716-.013-.249 0-.654.094-.997.467-.342.374-1.306 1.276-1.306 3.11 0 1.836 1.337 3.61 1.524 3.858.187.249 2.63 4.016 6.375 5.632.89.385 1.586.614 2.127.786.894.284 1.708.244 2.35.148.717-.107 2.207-.902 2.52-1.773.312-.87.312-1.616.218-1.773-.093-.156-.342-.249-.716-.436z"/>
+                                    </svg>
+                                </div>
+                                {{-- Texto --}}
+                                <div class="flex-1 min-w-0">
+                                    <p class="text-xs font-semibold text-gray-700">Enviar recordatorio</p>
+                                    <p class="text-xs text-gray-500 truncate">
+                                        {{ $waAppt->contact->name }} · <span class="font-mono">{{ $waAppt->contact->phone }}</span>
+                                    </p>
+                                </div>
+                                {{-- Botón --}}
+                                <button type="button"
+                                    wire:click="sendWhatsAppReminder({{ $editId }})"
+                                    wire:loading.attr="disabled"
+                                    wire:loading.class="opacity-60 cursor-wait"
+                                    wire:target="sendWhatsAppReminder"
+                                    class="shrink-0 flex items-center gap-1.5 px-3 py-2 text-white rounded-lg text-xs font-bold transition shadow-sm disabled:opacity-50"
+                                    style="background-color:#25D366" onmouseover="this.style.backgroundColor='#1fba58'" onmouseout="this.style.backgroundColor='#25D366'">
+                                    <svg wire:loading.remove wire:target="sendWhatsAppReminder" class="w-3.5 h-3.5 shrink-0" viewBox="0 0 32 32" fill="currentColor">
+                                        <path d="M16 0C7.163 0 0 7.163 0 16c0 2.833.738 5.49 2.027 7.8L0 32l8.424-2.007A15.934 15.934 0 0016 32c8.837 0 16-7.163 16-16S24.837 0 16 0zm0 29.333a13.267 13.267 0 01-6.747-1.836l-.484-.287-5.003 1.194 1.215-4.876-.315-.5A13.267 13.267 0 012.667 16C2.667 8.636 8.636 2.667 16 2.667S29.333 8.636 29.333 16 23.364 29.333 16 29.333z"/>
+                                        <path d="M23.3 19.173c-.373-.187-2.207-1.088-2.549-1.213-.342-.125-.591-.187-.84.187-.248.374-.963 1.213-1.18 1.462-.218.248-.435.28-.808.093-.374-.187-1.577-.581-3.003-1.852-1.11-.989-1.86-2.21-2.077-2.584-.218-.374-.023-.576.164-.762.168-.168.373-.436.56-.654.187-.218.248-.374.373-.623.124-.248.062-.467-.031-.654-.094-.187-.84-2.022-1.15-2.77-.303-.727-.611-.628-.84-.64-.218-.01-.467-.013-.716-.013-.249 0-.654.094-.997.467-.342.374-1.306 1.276-1.306 3.11 0 1.836 1.337 3.61 1.524 3.858.187.249 2.63 4.016 6.375 5.632.89.385 1.586.614 2.127.786.894.284 1.708.244 2.35.148.717-.107 2.207-.902 2.52-1.773.312-.87.312-1.616.218-1.773-.093-.156-.342-.249-.716-.436z"/>
+                                    </svg>
+                                    <svg wire:loading wire:target="sendWhatsAppReminder" class="w-3.5 h-3.5 animate-spin shrink-0" fill="none" viewBox="0 0 24 24">
+                                        <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/>
+                                        <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"/>
+                                    </svg>
+                                    <span wire:loading.remove wire:target="sendWhatsAppReminder">Enviar</span>
+                                    <span wire:loading wire:target="sendWhatsAppReminder">Enviando...</span>
+                                </button>
+                            </div>
+                        @endif
+                        {{-- Feedback --}}
+                        @if(session('waSuccess'))
+                            <div class="flex items-center gap-2 px-3 py-2.5 bg-green-50 border border-green-200 rounded-lg text-xs text-green-700">
+                                <svg class="w-4 h-4 shrink-0 text-green-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/>
+                                </svg>
+                                {{ session('waSuccess') }}
+                            </div>
+                        @endif
+                        @if(session('waError'))
+                            <div class="flex items-center gap-2 px-3 py-2.5 bg-red-50 border border-red-200 rounded-lg text-xs text-red-700">
+                                <svg class="w-4 h-4 shrink-0 text-red-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                                </svg>
+                                {{ session('waError') }}
+                            </div>
+                        @endif
+                    @endif
+
                     <div>
                         <label class="block text-sm font-medium text-gray-700 mb-1.5">
                             Notas <span class="text-gray-400 font-normal">(opcional)</span>
@@ -958,6 +1083,21 @@
                             $servicePrice = $editAppt->service?->price;
                             $ps           = $editAppt->payment_status;
                         @endphp
+
+                        @if($editAppt->isConfirmed() && $editAppt->confirmed_by)
+                            <div class="flex items-center gap-2 px-3 py-2 bg-green-50 rounded-lg border border-green-100 text-xs text-green-700">
+                                <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/>
+                                </svg>
+                                <span>
+                                    Confirmada por <strong>{{ $editAppt->confirmed_by }}</strong>
+                                    @if($editAppt->confirmed_at)
+                                        · {{ $editAppt->confirmed_at->isoFormat('D MMM [a las] H:i') }}
+                                    @endif
+                                </span>
+                            </div>
+                        @endif
+
                         <div class="border-t pt-4 mt-2"
                              x-data="{ payOpen: false }"
                              @payment-saved.window="payOpen = false">
@@ -1104,30 +1244,32 @@
                 </form>
 
                 {{-- Footer fijo --}}
-                <div class="flex items-center justify-between gap-3 px-6 py-4 border-t bg-white rounded-b-xl">
-                    {{-- Eliminar cita (izquierda) --}}
-                    <button type="button"
-                        wire:click="askCancel({{ $editId }})"
-                        class="flex items-center gap-1.5 px-3 py-2 border border-red-200 bg-red-50 text-red-600 rounded-lg hover:bg-red-100 hover:border-red-300 transition text-sm font-medium">
-                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
-                        </svg>
-                        Eliminar cita
-                    </button>
+                <div class="border-t bg-white rounded-b-xl">
+                    <div class="flex items-center justify-between gap-3 px-6 py-4">
+                        {{-- Eliminar cita (izquierda) --}}
+                        <button type="button"
+                            wire:click="askCancel({{ $editId }})"
+                            class="flex items-center gap-1.5 px-3 py-2 border border-red-200 bg-red-50 text-red-600 rounded-lg hover:bg-red-100 hover:border-red-300 transition text-sm font-medium">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                    d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
+                            </svg>
+                            Eliminar cita
+                        </button>
 
-                    {{-- Cerrar + Guardar (derecha) --}}
-                    <div class="flex items-center gap-2">
-                        <button type="button" wire:click="$set('showEdit', false)"
-                            class="px-4 py-2.5 border border-gray-300 rounded-lg hover:bg-gray-50 transition text-sm font-medium text-gray-700">
-                            Cerrar
-                        </button>
-                        <button type="submit" form="edit-form"
-                            class="px-6 py-2.5 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition text-sm font-semibold"
-                            wire:loading.attr="disabled" wire:loading.class="opacity-70">
-                            <span wire:loading.remove wire:target="saveEdit">Guardar cambios</span>
-                            <span wire:loading wire:target="saveEdit">Guardando...</span>
-                        </button>
+                        {{-- Cerrar + Guardar (derecha) --}}
+                        <div class="flex items-center gap-2">
+                            <button type="button" wire:click="$set('showEdit', false)"
+                                class="px-4 py-2.5 border border-gray-300 rounded-lg hover:bg-gray-50 transition text-sm font-medium text-gray-700">
+                                Cerrar
+                            </button>
+                            <button type="submit" form="edit-form"
+                                class="px-6 py-2.5 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition text-sm font-semibold"
+                                wire:loading.attr="disabled" wire:loading.class="opacity-70">
+                                <span wire:loading.remove wire:target="saveEdit">Guardar cambios</span>
+                                <span wire:loading wire:target="saveEdit">Guardando...</span>
+                            </button>
+                        </div>
                     </div>
                 </div>
             </div>

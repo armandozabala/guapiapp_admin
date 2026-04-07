@@ -16,6 +16,8 @@ class ServiceList extends Component
     public string $duration_minutes = '';
     public string $price = '';
     public ?int $editingId = null;
+    public bool $saved = false;
+    public string $savedMessage = '';
 
     protected array $rules = [
         'name'             => 'required|string|max:255',
@@ -54,7 +56,11 @@ class ServiceList extends Component
             $this->client->services()->create($validated);
         }
 
+        $wasEditing = (bool) $this->editingId;
         $this->reset(['name', 'duration_minutes', 'price', 'editingId', 'showForm']);
+
+        $this->savedMessage = $wasEditing ? 'Servicio actualizado' : 'Servicio creado';
+        $this->saved = true;
     }
 
     public function toggleActive(int $id): void

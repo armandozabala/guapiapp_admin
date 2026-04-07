@@ -29,6 +29,12 @@ Route::get('/reservar/{token}', function (string $token) {
     return view('portal.booking', ['client' => $client]);
 })->name('portal.booking');
 
+Route::get('/confirmar/{token}', [App\Http\Controllers\AppointmentConfirmationController::class, 'show'])
+    ->name('appointment.confirm.show');
+
+Route::post('/confirmar/{token}', [App\Http\Controllers\AppointmentConfirmationController::class, 'confirm'])
+    ->name('appointment.confirm.do');
+
 Route::get('/', fn () => auth()->check()
     ? redirect()->route('dashboard')
     : redirect()->route('login')
