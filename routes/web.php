@@ -78,6 +78,26 @@ Route::middleware(['auth', 'verified', 'superadmin'])->prefix('superadmin')->nam
     Route::view('/configuracion', 'settings')->name('settings');
 });
 
+// ─── PREVIEW DE EMAILS (solo desarrollo — eliminar en producción) ─────────────
+Route::prefix('mail-preview')->middleware('auth')->group(function () {
+    Route::get('/reminder-2h', function () {
+        $appt = \App\Models\Appointment::with(['contact', 'service', 'client'])->latest()->first();
+        return new \App\Mail\AppointmentReminderSoonMail($appt);
+    });
+    Route::get('/reminder-24h', function () {
+        $appt = \App\Models\Appointment::with(['contact', 'service', 'client'])->latest()->first();
+        return new \App\Mail\BookingReminderMail($appt);
+    });
+    Route::get('/booking-pending', function () {
+        $appt = \App\Models\Appointment::with(['contact', 'service', 'client'])->latest()->first();
+        return new \App\Mail\BookingPendingMail($appt);
+    });
+    Route::get('/booking-confirmed', function () {
+        $appt = \App\Models\Appointment::with(['contact', 'service', 'client'])->latest()->first();
+        return new \App\Mail\AppointmentConfirmedMail($appt);
+    });
+});
+
 // ─── RUTA DE PRUEBA DE CORREO (eliminar después de verificar) ────────────────
 Route::get('/test-mail', function () {
     $to = request('to', auth()->user()?->email ?? 'test@example.com');

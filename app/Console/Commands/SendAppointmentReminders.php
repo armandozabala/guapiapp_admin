@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands;
 
+use App\Mail\AppointmentReminderSoonMail;
 use App\Mail\BookingReminderMail;
 use App\Models\Appointment;
 use Illuminate\Console\Command;
@@ -16,6 +17,14 @@ class SendAppointmentReminders extends Command
 
     public function handle(): int
     {
+        $this->send24hReminders();
+        $this->send2hReminders();
+
+        return self::SUCCESS;
+    }
+
+    private function send24hReminders(): void
+    {
         $appointments = Appointment::query()
             ->with(['contact', 'service', 'client'])
             ->where('status', 'confirmed')
@@ -23,29 +32,43 @@ class SendAppointmentReminders extends Command
             ->whereBetween('scheduled_at', [now()->addHours(23), now()->addHours(25)])
             ->get();
 
-        $this->info("Found {$appointments->count()} appointment(s) to remind.");
+        $this->info("24h reminders: {$appointments->count()} appointment(s).");
 
         foreach ($appointments as $appt) {
-            $whatsappOk = $this->sendWhatsApp($appt);
-            $this->sendEmail($appt);
-
-            if ($whatsappOk) {
-                $appt->update(['reminder_sent_at' => now()]);
-            }
+            $this->sendWhatsApp($appt, '24h');
+            $this->sendEmail($appt, 'booking-reminder');
+            $appt->update(['reminder_sent_at' => now()]);
         }
-
-        return self::SUCCESS;
     }
 
-    private function sendWhatsApp(Appointment $appt): bool
+    private function send2hReminders(): void
+    {
+        $appointments = Appointment::query()
+            ->with(['contact', 'service', 'client'])
+            ->whereIn('status', ['confirmed', 'pending'])
+            ->whereNull('reminder_2h_sent_at')
+            ->whereBetween('scheduled_at', [now()->addMinutes(110), now()->addMinutes(130)])
+            ->get();
+
+        $this->info("2h reminders: {$appointments->count()} appointment(s).");
+
+        foreach ($appointments as $appt) {
+            $this->sendWhatsApp($appt, '2h');
+            $this->sendEmail($appt, '2h');
+            $appt->update(['reminder_2h_sent_at' => now()]);
+        }
+    }
+
+    private function sendWhatsApp(Appointment $appt, string $type): void
     {
         $client  = $appt->client;
         $contact = $appt->contact;
         $service = $appt->service;
         $time    = $appt->scheduled_at->format('H:i');
 
-        $body = "Hola {$contact->name}, te recordamos que tenés un turno mañana: "
-              . "{$service->name} a las {$time}. — {$client->name}";
+        $body = $type === '2h'
+            ? "⏰ Hola {$contact->name}, tu cita es en 2 horas: {$service->name} a las {$time}. — {$client->name}"
+            : "Hola {$contact->name}, te recordamos que tenés un turno mañana: {$service->name} a las {$time}. — {$client->name}";
 
         try {
             Http::withToken($client->wa_access_token)
@@ -56,24 +79,25 @@ class SendAppointmentReminders extends Command
                     'text'              => ['body' => $body],
                 ])
                 ->throw();
-
-            return true;
         } catch (\Throwable $e) {
-            Log::error("WhatsApp reminder failed for appointment {$appt->id}: " . $e->getMessage());
-            return false;
+            Log::error("WhatsApp {$type} reminder failed for appointment {$appt->id}: " . $e->getMessage());
         }
     }
 
-    private function sendEmail(Appointment $appt): void
+    private function sendEmail(Appointment $appt, string $type): void
     {
         if (! $appt->contact->email) {
             return;
         }
 
         try {
-            Mail::to($appt->contact->email)->send(new BookingReminderMail($appt));
+            $mailable = $type === '2h'
+                ? new AppointmentReminderSoonMail($appt)
+                : new BookingReminderMail($appt);
+
+            Mail::to($appt->contact->email)->send($mailable);
         } catch (\Throwable $e) {
-            Log::error("Email reminder failed for appointment {$appt->id}: " . $e->getMessage());
+            Log::error("Email {$type} reminder failed for appointment {$appt->id}: " . $e->getMessage());
         }
     }
 }

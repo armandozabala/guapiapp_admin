@@ -16,15 +16,16 @@ class Appointment extends Model
         'client_id', 'contact_id', 'service_id',
         'title', 'scheduled_at', 'ends_at',
         'status', 'notes', 'google_event_id',
-        'reminder_sent_at',
+        'reminder_sent_at', 'reminder_2h_sent_at',
         'confirmation_token', 'confirmed_by', 'confirmed_at',
     ];
 
     protected $casts = [
         'scheduled_at'     => 'datetime',
         'ends_at'          => 'datetime',
-        'reminder_sent_at' => 'datetime',
-        'confirmed_at'     => 'datetime',
+        'reminder_sent_at'    => 'datetime',
+        'reminder_2h_sent_at' => 'datetime',
+        'confirmed_at'        => 'datetime',
     ];
 
     protected static function booted(): void
