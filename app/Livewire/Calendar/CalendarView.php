@@ -3,6 +3,7 @@
 namespace App\Livewire\Calendar;
 
 use App\Actions\SyncGoogleCalendar;
+use App\Mail\AppointmentConfirmedMail;
 use App\Models\AgendaBlock;
 use App\Models\Appointment;
 use App\Models\AppointmentPayment;
@@ -11,6 +12,7 @@ use App\Models\ClientSchedule;
 use App\Models\Contact;
 use App\Models\Service;
 use Carbon\Carbon;
+use Illuminate\Support\Facades\Mail;
 use Livewire\Attributes\Computed;
 use Livewire\Component;
 
@@ -101,9 +103,21 @@ class CalendarView extends Component
 
     public function confirm(int $id): void
     {
-        $appointment = Appointment::findOrFail($id);
+        $appointment = Appointment::with(['contact', 'client', 'service'])->findOrFail($id);
         $this->authorize('access-client', $appointment->client);
-        $appointment->update(['status' => 'confirmed']);
+
+        $appointment->update([
+            'status'       => 'confirmed',
+            'confirmed_by' => auth()->user()->name,
+            'confirmed_at' => now(),
+        ]);
+
+        if ($appointment->contact->email) {
+            try {
+                Mail::to($appointment->contact->email)
+                    ->send(new AppointmentConfirmedMail($appointment));
+            } catch (\Throwable) {}
+        }
     }
 
     public function openCreate(?string $date = null, ?string $time = null): void
