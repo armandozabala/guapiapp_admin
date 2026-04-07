@@ -71,23 +71,52 @@ class MapController extends Controller
             return null;
         }
 
-        $cx = (int) ($w / 2);
-        $cy = (int) ($h / 2);
-
         imagealphablending($img, true);
+        imagesavealpha($img, true);
 
-        $white  = imagecolorallocate($img, 255, 255, 255);
-        $indigo = imagecolorallocate($img, 99, 102, 241);
-        $dark   = imagecolorallocatealpha($img, 0, 0, 0, 100);
+        // Pin tip points to image center (the geocoded coordinates)
+        $tipX = (int) ($w / 2);
+        $tipY = (int) ($h / 2);
 
-        // Shadow
-        imagefilledellipse($img, $cx + 1, $cy + 2, 20, 20, $dark);
-        // White ring
-        imagefilledellipse($img, $cx, $cy, 22, 22, $white);
-        // Indigo fill
-        imagefilledellipse($img, $cx, $cy, 16, 16, $indigo);
-        // Center dot
-        imagefilledellipse($img, $cx, $cy, 5, 5, $white);
+        // Marker dimensions  (matches the standard blue teardrop in the image)
+        $mW = 24;   // marker width
+        $mH = 34;   // total marker height
+        $r  = (int) ($mW / 2);  // circle radius
+
+        // Circle center sits above the tip
+        $cx = $tipX;
+        $cy = $tipY - $mH + $r;
+
+        // Colors — standard blue teardrop (#1565C0 / #1E88E5)
+        $blue    = imagecolorallocate($img, 30, 136, 229);   // #1E88E5
+        $outline = imagecolorallocate($img, 13,  71, 161);   // #0D47A1 (darker edge)
+        $white   = imagecolorallocate($img, 255, 255, 255);
+        $shadow  = imagecolorallocatealpha($img, 0, 0, 0, 100);
+
+        // Drop shadow beneath tip
+        imagefilledellipse($img, $tipX + 2, $tipY + 3, 16, 5, $shadow);
+
+        // --- Teardrop body ---
+        // Triangle from bottom of circle to the tip
+        imagefilledpolygon($img, [
+            $cx - $r + 4, $cy + 4,
+            $cx + $r - 4, $cy + 4,
+            $tipX, $tipY,
+        ], $outline);
+        imagefilledpolygon($img, [
+            $cx - $r + 5, $cy + 3,
+            $cx + $r - 5, $cy + 3,
+            $tipX, $tipY - 1,
+        ], $blue);
+
+        // Outer circle (dark outline)
+        imagefilledellipse($img, $cx, $cy, $mW + 2, $mW + 2, $outline);
+        // Main blue circle
+        imagefilledellipse($img, $cx, $cy, $mW,     $mW,     $blue);
+
+        // White inner dot
+        $dotR = (int) ($mW * 0.32);
+        imagefilledellipse($img, $cx, $cy, $dotR * 2, $dotR * 2, $white);
 
         ob_start();
         imagepng($img);
