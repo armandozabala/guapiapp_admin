@@ -45,6 +45,10 @@ Route::get('/', fn () => auth()->check()
 
 Route::get('/bienvenida', fn () => view('onboarding'))->name('onboarding');
 
+Route::get('/sin-acceso', function () {
+    return view('errors.sin-organizacion', ['reason' => request('reason', 'no_tenant')]);
+})->middleware('auth')->name('no-access');
+
 Livewire\Volt\Volt::route('/registro', 'pages.auth.register-organization')
     ->middleware('guest')
     ->name('register.organization');

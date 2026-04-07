@@ -17,17 +17,17 @@ class TenantMiddleware
         }
 
         if (!$user->tenant_id) {
-            abort(403, 'Sin organización asignada.');
+            return redirect()->route('no-access', ['reason' => 'no_tenant']);
         }
 
         $tenant = Tenant::withoutGlobalScopes()->find($user->tenant_id);
 
         if (!$tenant) {
-            abort(403, 'Organización no encontrada.');
+            return redirect()->route('no-access', ['reason' => 'not_found']);
         }
 
         if (!$tenant->active) {
-            abort(403, 'Cuenta suspendida.');
+            return redirect()->route('no-access', ['reason' => 'suspended']);
         }
 
         app()->instance('currentTenant', $tenant);
