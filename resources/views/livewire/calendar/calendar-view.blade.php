@@ -142,7 +142,6 @@
 
             {{-- Botones de acción --}}
             <div class="flex items-center gap-1.5 shrink-0">
-                @if($filterClientId)
                 <button wire:click="openCreate"
                     class="flex items-center gap-1.5 bg-green-500 hover:bg-green-600 text-white px-2.5 py-2 rounded-lg text-sm font-semibold transition shadow-sm">
                     <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -150,6 +149,7 @@
                     </svg>
                     <span class="hidden sm:inline">Nueva cita</span>
                 </button>
+                @if($filterClientId)
                 <button wire:click="openBlock"
                     class="flex items-center gap-1.5 bg-red-500 hover:bg-red-600 text-white px-2.5 py-2 rounded-lg text-sm font-semibold transition shadow-sm">
                     <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -256,6 +256,48 @@
         @endif
     </div>
 
+    {{-- ── Estado vacío: sin negocio seleccionado ─────────────── --}}
+    @if(! $filterClientId)
+    <div class="flex-1 flex flex-col items-center justify-center gap-4 bg-gray-50/50 px-6 text-center">
+        <div class="w-16 h-16 rounded-2xl bg-white border border-gray-200 shadow-sm flex items-center justify-center">
+            <svg class="w-8 h-8 text-gray-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"
+                    d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/>
+            </svg>
+        </div>
+        <div>
+            <p class="text-sm font-semibold text-gray-700">Seleccioná un negocio</p>
+            <p class="text-xs text-gray-400 mt-1">Elegí un negocio del filtro para ver su calendario</p>
+        </div>
+    </div>
+
+    {{-- ── Modal: seleccionar negocio ──────────────────────────── --}}
+    @if($showSelectBusinessModal)
+    <div class="fixed inset-0 bg-black/40 z-50 flex items-center justify-center p-4"
+         x-data
+         @keydown.escape.window="$wire.set('showSelectBusinessModal', false)">
+        <div class="bg-white rounded-2xl shadow-xl max-w-sm w-full p-6 flex flex-col items-center gap-4"
+             @click.outside="$wire.set('showSelectBusinessModal', false)">
+            <div class="w-12 h-12 rounded-full bg-amber-100 flex items-center justify-center">
+                <svg class="w-6 h-6 text-amber-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                        d="M12 9v2m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/>
+                </svg>
+            </div>
+            <div class="text-center">
+                <h3 class="text-base font-bold text-gray-800">Seleccioná un negocio</h3>
+                <p class="text-sm text-gray-500 mt-1">Tenés que elegir un negocio antes de agendar una cita.</p>
+            </div>
+            <button wire:click="$set('showSelectBusinessModal', false)"
+                class="w-full bg-gray-900 hover:bg-gray-700 text-white text-sm font-semibold py-2.5 rounded-xl transition">
+                Entendido
+            </button>
+        </div>
+    </div>
+    @endif
+
+    @else
+
     {{-- ── Vista mensual ──────────────────────────────────────── --}}
     @if($view === 'month')
     @php
@@ -312,7 +354,7 @@
                                     <span class="text-xs text-gray-400">{{ count($dayAppts) }}</span>
                                 @endif
                                 @if(count($blocksByDay[$dayKey] ?? []) > 0)
-                                    <div class="w-2 h-2 rounded-full bg-red-400 inline-block ml-1" title="Horario bloqueado"></div>
+                                    <div class="w-2 h-2 rounded-full bg-gray-400 inline-block ml-1" title="Horario bloqueado"></div>
                                 @endif
                             </div>
                             {{-- Appointments --}}
@@ -322,12 +364,17 @@
                                         ? '#9ca3af'
                                         : ($appt->isPending()
                                             ? '#d97706'
-                                            : ($clientColor[$appt->client_id] ?? '#4285F4'));
+                                            : '#16a34a');
+                                    $bgColor = $appt->isCancelled()
+                                        ? '#f3f4f6'
+                                        : ($appt->isPending()
+                                            ? '#fef3c7'
+                                            : '#dcfce7');
                                 @endphp
                                 <div class="relative flex items-center group/mappt rounded-md mb-1 overflow-hidden
-                                            {{ $appt->isPending() ? 'border border-dashed border-amber-300' : '' }}
+                                            {{ $appt->isPending() ? 'border border-dashed border-amber-300' : ($appt->isConfirmed() ? 'border border-green-300' : '') }}
                                             {{ $appt->isCancelled() ? 'opacity-50' : '' }}"
-                                     style="background-color: {{ $color }}18;">
+                                     style="background-color: {{ $bgColor }};">
                                     <div class="w-1 self-stretch shrink-0 rounded-l-md"
                                          style="background-color: {{ $color }}"></div>
                                     <span class="truncate flex-1 text-xs px-1 py-0.5 cursor-pointer font-medium leading-tight"
@@ -335,6 +382,11 @@
                                           wire:click="openEdit({{ $appt->id }})">
                                         <span class="font-bold">{{ $appt->scheduled_at->format('H:i') }}</span>
                                         <span class="hidden sm:inline"> {{ $appt->contact->name ?? $appt->contact->phone }}</span>
+                                        @if($appt->isConfirmed())
+                                            <span class="hidden sm:inline ml-1 text-[9px] font-semibold bg-green-100 text-green-700 px-1 py-0.5 rounded">Confirmada</span>
+                                        @elseif($appt->isPending())
+                                            <span class="hidden sm:inline ml-1 text-[9px] font-semibold bg-amber-100 text-amber-700 px-1 py-0.5 rounded">Pendiente</span>
+                                        @endif
                                     </span>
                                     @php $ps = $appt->payment_status; @endphp
                                     <span class="shrink-0 w-2 h-2 rounded-full mr-1 self-center
@@ -506,7 +558,12 @@
                                 ? '#9ca3af'
                                 : ($appt->isPending()
                                     ? '#d97706'
-                                    : ($clientColor[$appt->client_id] ?? '#4285F4'));
+                                    : '#16a34a');
+                            $bgColor = $appt->isCancelled()
+                                ? '#f3f4f6'
+                                : ($appt->isPending()
+                                    ? '#fef3c7'
+                                    : '#dcfce7');
 
                             // Payment data
                             $ps           = $appt->payment_status;
@@ -541,7 +598,7 @@
                                     {{ $appt->isCancelled() ? 'opacity-40' : '' }}"
                              style="top: {{ $top + 12 }}px;
                                     height: {{ $height - 2 }}px;
-                                    background: linear-gradient(135deg, {{ $color }}22 0%, {{ $color }}15 100%);
+                                    background-color: {{ $bgColor }};
                                     border-left-color: {{ $color }};
                                     {{ $appt->isPending() ? 'border-left-style: dashed;' : '' }}"
                              wire:click="openEdit({{ $appt->id }})">
@@ -588,12 +645,19 @@
                                     </button>
                                 </div>
 
-                                {{-- Pending dot --}}
+                                {{-- Status indicator --}}
                                 @if($appt->isPending())
                                     <div class="mt-auto flex items-center gap-1">
                                         <span class="w-1.5 h-1.5 rounded-full bg-amber-400 shrink-0"></span>
                                         @if($height >= 50)
                                             <span class="text-[9px] text-amber-600 font-medium leading-none">Pendiente</span>
+                                        @endif
+                                    </div>
+                                @elseif($appt->isConfirmed())
+                                    <div class="mt-auto flex items-center gap-1">
+                                        <span class="w-1.5 h-1.5 rounded-full bg-green-500 shrink-0"></span>
+                                        @if($height >= 50)
+                                            <span class="text-[9px] text-green-700 font-medium leading-none">Confirmada</span>
                                         @endif
                                     </div>
                                 @endif
@@ -653,21 +717,32 @@
                                 $blockHeight = max(20, $blockEndPx - $blockTop);
                             }
                         @endphp
-                        <div class="absolute left-0 right-0 z-30 bg-red-100/70 border-l-4 border-red-400 cursor-pointer
-                                    hover:bg-red-100/90 transition-colors group/block"
-                             style="top: {{ $blockTop + 12 }}px; height: {{ $blockHeight }}px;"
+                        <div class="absolute left-0 right-0 z-30 border-l-4 border-gray-500 cursor-pointer
+                                    hover:brightness-95 transition-colors group/block"
+                             style="top: {{ $blockTop + 12 }}px; height: {{ $blockHeight }}px; background-color: #cbd5e1;"
                              wire:click="askDeleteBlock({{ $block->id }})"
                              title="Bloqueo: {{ $block->reason }} — Click para eliminar">
                             <div class="px-2 pt-1 flex flex-col gap-0.5 overflow-hidden">
                                 <div class="flex items-center gap-1">
-                                    <svg class="w-3 h-3 text-red-500 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <svg class="w-3 h-3 text-gray-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                             d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/>
                                     </svg>
-                                    <span class="text-xs font-semibold text-red-600 truncate">{{ $block->reason }}</span>
+                                    <span class="text-xs font-bold text-gray-700 uppercase tracking-wide">Bloqueado</span>
                                 </div>
+                                <span class="text-xs font-semibold text-gray-700 pl-0.5 truncate">{{ $block->reason }}</span>
+                                @if(! $block->all_day)
+                                    <span class="text-[10px] text-gray-600 font-medium pl-0.5">
+                                        {{ $block->starts_at->format('H:i') }} – {{ $block->ends_at->format('H:i') }}
+                                    </span>
+                                @else
+                                    <span class="text-[10px] text-gray-600 font-medium pl-0.5">Todo el día</span>
+                                @endif
+                                @if($blockHeight >= 60)
+                                    <span class="text-[10px] text-gray-500 pl-0.5 italic">No disponible</span>
+                                @endif
                                 @if($block->client)
-                                    <span class="text-[10px] text-red-400 font-medium truncate pl-0.5">{{ $block->client->name }}</span>
+                                    <span class="text-[10px] text-gray-500 font-medium truncate pl-0.5">{{ $block->client->name }}</span>
                                 @endif
                             </div>
                         </div>
@@ -870,9 +945,35 @@
                                         @error('createContactName') <p class="text-red-500 text-xs mt-1">{{ $message }}</p> @enderror
                                     </div>
                                     <div>
-                                        <input wire:model="createContactPhone" type="text"
-                                            placeholder="Teléfono * (ej: +57 300 123 4567)"
-                                            class="w-full border border-gray-300 rounded-lg px-3 py-2.5 text-sm focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                                        <div class="flex">
+                                            <select wire:model="createContactPhoneCode"
+                                                class="shrink-0 border border-gray-300 border-r-0 rounded-l-lg px-2 py-2.5 text-sm bg-gray-50 text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:z-10">
+                                                <option value="+54">🇦🇷 +54</option>
+                                                <option value="+591">🇧🇴 +591</option>
+                                                <option value="+55">🇧🇷 +55</option>
+                                                <option value="+56">🇨🇱 +56</option>
+                                                <option value="+57">🇨🇴 +57</option>
+                                                <option value="+506">🇨🇷 +506</option>
+                                                <option value="+593">🇪🇨 +593</option>
+                                                <option value="+503">🇸🇻 +503</option>
+                                                <option value="+502">🇬🇹 +502</option>
+                                                <option value="+504">🇭🇳 +504</option>
+                                                <option value="+52">🇲🇽 +52</option>
+                                                <option value="+505">🇳🇮 +505</option>
+                                                <option value="+507">🇵🇦 +507</option>
+                                                <option value="+595">🇵🇾 +595</option>
+                                                <option value="+51">🇵🇪 +51</option>
+                                                <option value="+1787">🇵🇷 +1787</option>
+                                                <option value="+1809">🇩🇴 +1809</option>
+                                                <option value="+598">🇺🇾 +598</option>
+                                                <option value="+58">🇻🇪 +58</option>
+                                                <option value="+34">🇪🇸 +34</option>
+                                                <option value="+1">🇺🇸 +1</option>
+                                            </select>
+                                            <input wire:model="createContactPhone" type="text"
+                                                placeholder="Número de teléfono *"
+                                                class="flex-1 min-w-0 border border-gray-300 rounded-r-lg px-3 py-2.5 text-sm focus:ring-2 focus:ring-blue-500 focus:border-transparent focus:z-10">
+                                        </div>
                                         @error('createContactPhone') <p class="text-red-500 text-xs mt-1">{{ $message }}</p> @enderror
                                     </div>
                                     <div>
@@ -1515,10 +1616,33 @@
                         </div>
                     @endif
 
-                    <div>
+                    <div x-data="{ custom: @entangle('blockReason').live, preset: '' }"
+                         x-init="
+                            const presets = ['Mantenimiento','Salud','Vacaciones','Feriado nacional','Capacitación','Reunión interna','Día personal','Otro'];
+                            $watch('preset', v => { if (v !== 'otro') custom = v; else custom = ''; })
+                         ">
                         <label class="block text-sm font-medium text-gray-700 mb-1.5">Motivo <span class="text-red-500">*</span></label>
-                        <input wire:model="blockReason" type="text" placeholder="Ej: Feriado, Mantenimiento, Vacaciones..."
-                            class="w-full border border-gray-300 rounded-lg px-3 py-2.5 text-sm focus:ring-2 focus:ring-red-500 focus:border-transparent">
+                        <div class="relative mb-2">
+                            <select x-model="preset"
+                                class="w-full appearance-none border border-gray-300 rounded-lg pl-3 pr-8 py-2.5 text-sm text-gray-700 bg-white focus:ring-2 focus:ring-red-500 focus:border-transparent">
+                                <option value="">Seleccioná un motivo...</option>
+                                <option value="Mantenimiento">🔧 Mantenimiento</option>
+                                <option value="Salud">🏥 Salud</option>
+                                <option value="Vacaciones">🏖️ Vacaciones</option>
+                                <option value="Feriado nacional">🗓️ Feriado nacional</option>
+                                <option value="Capacitación">📚 Capacitación</option>
+                                <option value="Reunión interna">💼 Reunión interna</option>
+                                <option value="Día personal">🌟 Día personal</option>
+                                <option value="otro">✏️ Otro...</option>
+                            </select>
+                            <svg class="absolute right-2.5 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 pointer-events-none"
+                                 fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
+                            </svg>
+                        </div>
+                        <input x-show="preset === 'otro'" x-transition
+                               wire:model="blockReason" type="text" placeholder="Describí el motivo..."
+                               class="w-full border border-gray-300 rounded-lg px-3 py-2.5 text-sm focus:ring-2 focus:ring-red-500 focus:border-transparent">
                         @error('blockReason') <p class="text-red-500 text-xs mt-1">{{ $message }}</p> @enderror
                     </div>
 
@@ -1564,5 +1688,7 @@
     @endif
 
     {{-- modal de pago eliminado — el formulario está integrado como acordeón en el modal de edición --}}
+
+    @endif {{-- fin @else (negocio seleccionado) --}}
 
 </div>

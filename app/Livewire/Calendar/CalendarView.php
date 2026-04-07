@@ -14,13 +14,16 @@ use App\Models\Service;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Mail;
 use Livewire\Attributes\Computed;
+use Livewire\Attributes\Url;
 use Livewire\Component;
 
 class CalendarView extends Component
 {
     public string $view = '4days';
     public string $currentDate;
+    #[Url(as: 'negocio', except: null)]
     public ?int $filterClientId = null;
+    public bool $showSelectBusinessModal = false;
     public bool $showConfirm = false;
     public ?int $confirmId = null;
     public bool $showShare = false;
@@ -64,6 +67,7 @@ class CalendarView extends Component
     public ?int $createClientId = null;
     public ?int $createContactId = null;
     public ?int $createServiceId = null;
+    public string $createContactPhoneCode = '+57';
     public string $createContactPhone = '';
     public string $createContactName = '';
     public string $createContactEmail = '';
@@ -125,7 +129,13 @@ class CalendarView extends Component
 
     public function openCreate(?string $date = null, ?string $time = null): void
     {
-        $this->reset(['createClientId', 'createContactId', 'createServiceId', 'createNotes', 'createContactPhone', 'createContactName', 'createContactEmail', 'createEndsAt']);
+        if (! $this->filterClientId) {
+            $this->showSelectBusinessModal = true;
+            return;
+        }
+
+        $this->reset(['createClientId', 'createContactId', 'createServiceId', 'createNotes', 'createContactPhone', 'createContactPhoneCode', 'createContactName', 'createContactEmail', 'createEndsAt']);
+        $this->createContactPhoneCode = '+57';
         $this->createContactType = 'existing';
         $this->createDate     = $date ?? $this->currentDate;
         $this->createTime     = $time ?? '09:00';
@@ -203,10 +213,11 @@ class CalendarView extends Component
         }
 
         if ($this->createContactType === 'new') {
+            $fullPhone = trim($this->createContactPhoneCode . $this->createContactPhone);
             $contact = Contact::firstOrCreate(
-                ['client_id' => $this->createClientId, 'phone' => $this->createContactPhone],
+                ['client_id' => $this->createClientId, 'phone' => $fullPhone],
                 [
-                    'name'         => $this->createContactName ?: $this->createContactPhone,
+                    'name'         => $this->createContactName ?: $fullPhone,
                     'email'        => $this->createContactEmail ?: null,
                     'last_seen_at' => now(),
                 ]
@@ -547,29 +558,13 @@ class CalendarView extends Component
 
         if ($user->isSuperAdmin()) {
             $clientIds = null; // ve todo
+            $clients   = Client::where('active', true)->orderBy('name')->get();
         } elseif ($user->isAdmin()) {
             $clientIds = Client::where('tenant_id', $user->tenant_id)->pluck('id');
+            $clients   = Client::where('tenant_id', $user->tenant_id)->where('active', true)->orderBy('name')->get();
         } else {
             $clientIds = $user->clients()->pluck('clients.id');
-        }
-
-        $query = Appointment::with(['contact', 'client', 'service', 'payments'])
-            ->whereBetween('scheduled_at', [$start, $end])
-            ->where('status', '!=', 'cancelled')
-            ->orderBy('scheduled_at');
-
-        if ($this->filterClientId) {
-            $query->where('client_id', $this->filterClientId);
-        } elseif ($clientIds !== null) {
-            $query->whereIn('client_id', $clientIds);
-        }
-
-        if ($user->isSuperAdmin()) {
-            $clients = Client::where('active', true)->orderBy('name')->get();
-        } elseif ($user->isAdmin()) {
-            $clients = Client::where('tenant_id', $user->tenant_id)->where('active', true)->orderBy('name')->get();
-        } else {
-            $clients = $user->clients()->where('active', true)->orderBy('name')->get();
+            $clients   = $user->clients()->where('active', true)->orderBy('name')->get();
         }
 
         $date = Carbon::parse($this->currentDate);
@@ -579,6 +574,27 @@ class CalendarView extends Component
             'month'  => $date->isoFormat('MMMM YYYY'),
             default  => $date->isoFormat('dddd D [de] MMMM YYYY'),
         };
+
+        if (! $this->filterClientId) {
+            return view('livewire.calendar.calendar-view', [
+                'appointments'   => collect(),
+                'clients'        => $clients,
+                'dateLabel'      => $dateLabel,
+                'editServices'   => collect(),
+                'createServices' => collect(),
+                'createContacts' => collect(),
+                'blocks'         => collect(),
+                'blocksByDay'    => [],
+                'scheduleByDow'  => [],
+            ]);
+        }
+
+        $query = Appointment::with(['contact', 'client', 'service', 'payments'])
+            ->whereBetween('scheduled_at', [$start, $end])
+            ->where('status', '!=', 'cancelled')
+            ->orderBy('scheduled_at');
+
+        $query->where('client_id', $this->filterClientId);
 
         $editServices = $this->editClientId
             ? Service::where('client_id', $this->editClientId)->where('active', true)->get()
@@ -592,13 +608,10 @@ class CalendarView extends Component
             ? Contact::where('client_id', $this->createClientId)->orderBy('name')->get()
             : collect();
 
-        $blocksQuery = AgendaBlock::with('client')->overlapping($start, $end);
-        if ($this->filterClientId) {
-            $blocksQuery->where('client_id', $this->filterClientId);
-        } elseif ($clientIds !== null) {
-            $blocksQuery->whereIn('client_id', $clientIds);
-        }
-        $blocks = $blocksQuery->get();
+        $blocks = AgendaBlock::with('client')
+            ->overlapping($start, $end)
+            ->where('client_id', $this->filterClientId)
+            ->get();
 
         $blocksByDay = [];
         foreach ($blocks as $block) {
