@@ -57,8 +57,8 @@ new #[Layout('layouts.guest')] class extends Component
 
 <div>
     <div class="mb-8">
-        <h2 class="text-2xl font-bold text-gray-900">Crear organización</h2>
-        <p class="text-sm text-gray-500 mt-1">Registrá tu negocio y comenzá gratis</p>
+        <h2 class="text-2xl font-bold text-gray-900">Registrarse</h2>
+        <p class="text-sm text-gray-500 mt-1">Creá tu cuenta y comenzá gratis</p>
     </div>
 
     <form wire:submit="register" class="space-y-4">
@@ -75,7 +75,7 @@ new #[Layout('layouts.guest')] class extends Component
                 </div>
                 <input wire:model="orgName" type="text" placeholder="Ej: Barbería Don Luis"
                     class="w-full pl-9 pr-4 py-2.5 border border-gray-300 rounded-lg text-sm
-                           focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent
+                           focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent
                            placeholder-gray-400 transition">
             </div>
             @error('orgName') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
@@ -93,7 +93,7 @@ new #[Layout('layouts.guest')] class extends Component
                 </div>
                 <input wire:model="adminName" type="text" placeholder="Nombre completo"
                     class="w-full pl-9 pr-4 py-2.5 border border-gray-300 rounded-lg text-sm
-                           focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent
+                           focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent
                            placeholder-gray-400 transition">
             </div>
             @error('adminName') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
@@ -111,7 +111,7 @@ new #[Layout('layouts.guest')] class extends Component
                 </div>
                 <input wire:model="email" type="email" placeholder="admin@tuempresa.com"
                     class="w-full pl-9 pr-4 py-2.5 border border-gray-300 rounded-lg text-sm
-                           focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent
+                           focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent
                            placeholder-gray-400 transition">
             </div>
             @error('email') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
@@ -129,7 +129,7 @@ new #[Layout('layouts.guest')] class extends Component
                 </div>
                 <input wire:model="password" :type="show ? 'text' : 'password'" placeholder="Mínimo 8 caracteres"
                     class="w-full pl-9 pr-10 py-2.5 border border-gray-300 rounded-lg text-sm
-                           focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent
+                           focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent
                            placeholder-gray-400 transition">
                 <button type="button" @click="show = !show"
                     class="absolute inset-y-0 right-0 pr-3 flex items-center text-gray-400 hover:text-gray-600 transition">
@@ -156,7 +156,7 @@ new #[Layout('layouts.guest')] class extends Component
                 </div>
                 <input wire:model="passwordConfirmation" type="password" placeholder="Repetí la contraseña"
                     class="w-full pl-9 pr-4 py-2.5 border border-gray-300 rounded-lg text-sm
-                           focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent
+                           focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent
                            placeholder-gray-400 transition">
             </div>
             @error('passwordConfirmation') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
@@ -164,26 +164,16 @@ new #[Layout('layouts.guest')] class extends Component
 
         {{-- Submit --}}
         <button type="submit"
-            class="w-full flex items-center justify-center gap-2 bg-green-500 hover:bg-green-600
-                   text-white font-semibold py-2.5 px-4 rounded-lg transition mt-2
-                   focus:outline-none focus:ring-2 focus:ring-green-500 focus:ring-offset-2
-                   disabled:opacity-60"
-            wire:loading.attr="disabled">
-            <span wire:loading.remove wire:target="register">Crear organización</span>
-            <span wire:loading wire:target="register" class="flex items-center gap-2">
-                <svg class="animate-spin w-4 h-4" fill="none" viewBox="0 0 24 24">
-                    <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/>
-                    <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"/>
-                </svg>
-                Creando...
-            </span>
+            class="w-full bg-indigo-500 hover:bg-indigo-600 text-white font-semibold py-2.5 px-4
+                   rounded-lg transition mt-2 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2">
+            Registrarse
         </button>
 
     </form>
 
     <p class="mt-6 text-center text-sm text-gray-500">
         ¿Ya tenés cuenta?
-        <a href="{{ route('login') }}" wire:navigate class="text-green-600 hover:text-green-700 font-semibold transition">
+        <a href="{{ route('login') }}" wire:navigate class="text-indigo-600 hover:text-indigo-700 font-semibold transition">
             Iniciar sesión
         </a>
     </p>

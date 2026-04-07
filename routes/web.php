@@ -49,6 +49,13 @@ Route::get('/sin-acceso', function () {
     return view('errors.sin-organizacion', ['reason' => request('reason', 'no_tenant')]);
 })->middleware('auth')->name('no-access');
 
+Route::post('/salir-y-registrar', function () {
+    auth()->logout();
+    request()->session()->invalidate();
+    request()->session()->regenerateToken();
+    return redirect()->route('register.organization');
+})->middleware('auth')->name('logout.to.register');
+
 Livewire\Volt\Volt::route('/registro', 'pages.auth.register-organization')
     ->middleware('guest')
     ->name('register.organization');
