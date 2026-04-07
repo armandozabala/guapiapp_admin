@@ -2,38 +2,93 @@
 <html lang="es">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Tu WhatsApp está listo</title>
-    <style>
-        body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: #f8fafc; margin: 0; padding: 32px 16px; color: #1e293b; }
-        .container { max-width: 560px; margin: 0 auto; }
-        .card { background: white; border-radius: 16px; padding: 36px 32px; border: 1px solid #e2e8f0; }
-        .icon { width: 56px; height: 56px; background: #dcfce7; border-radius: 14px; display: flex; align-items: center; justify-content: center; margin-bottom: 20px; font-size: 28px; }
-        h1 { font-size: 20px; font-weight: 700; margin: 0 0 8px; }
-        p { font-size: 15px; color: #475569; line-height: 1.6; margin: 0 0 16px; }
-        .highlight { background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 10px; padding: 14px 16px; font-size: 14px; color: #166534; margin-bottom: 20px; }
-        .btn { display: inline-block; background: #4f46e5; color: white; text-decoration: none; border-radius: 10px; padding: 12px 24px; font-size: 15px; font-weight: 600; }
-        .footer { text-align: center; font-size: 12px; color: #94a3b8; margin-top: 24px; }
-    </style>
 </head>
-<body>
-    <div class="container">
-        <div class="card">
-            <div class="icon">✅</div>
-            <h1>¡Tu WhatsApp está activo!</h1>
-            <p>
+<body style="margin:0;padding:0;background:#f1f5f9;font-family:'Helvetica Neue',Arial,sans-serif;">
+
+<table width="100%" cellpadding="0" cellspacing="0" style="background:#f1f5f9;padding:32px 16px;">
+<tr><td align="center">
+<table width="100%" cellpadding="0" cellspacing="0" style="max-width:520px;">
+
+    {{-- Header --}}
+    <tr>
+        <td style="background:linear-gradient(135deg,#16a34a,#15803d);border-radius:16px 16px 0 0;padding:36px 32px 28px;text-align:center;">
+            <table cellpadding="0" cellspacing="0" border="0" style="margin:0 auto 20px;">
+                <tr>
+                    <td style="padding-right:8px;vertical-align:middle;">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" style="display:block;background:#6366f1;border-radius:7px;padding:4px;" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+                    </td>
+                    <td style="vertical-align:middle;">
+                        <span style="font-size:16px;font-weight:800;color:#fff;letter-spacing:-0.3px;opacity:0.95;">Guapi</span>
+                    </td>
+                </tr>
+            </table>
+            <div style="width:56px;height:56px;background:rgba(255,255,255,0.2);border-radius:16px;margin:0 auto 16px;display:inline-flex;align-items:center;justify-content:center;">
+                <span style="font-size:28px;">✅</span>
+            </div>
+            <h1 style="margin:0;color:#fff;font-size:22px;font-weight:700;">¡Tu WhatsApp está activo!</h1>
+            <p style="margin:8px 0 0;color:rgba(255,255,255,0.85);font-size:14px;">
+                El número ya fue configurado exitosamente
+            </p>
+        </td>
+    </tr>
+
+    {{-- Body --}}
+    <tr>
+        <td style="background:#ffffff;padding:28px 32px;border-left:1px solid #e2e8f0;border-right:1px solid #e2e8f0;">
+
+            <p style="margin:0 0 20px;color:#374151;font-size:14px;">
                 El número de WhatsApp Business para <strong>{{ $client->name }}</strong>
                 ya fue configurado exitosamente. Podés empezar a recibir y enviar mensajes desde la plataforma.
             </p>
-            <div class="highlight">
-                📲 Ya podés compartir el número con tus clientes y recibir mensajes en la bandeja de entrada.
-            </div>
-            <p>Accedé a la plataforma para verificar que todo esté en orden:</p>
-            <a href="{{ url('/bandeja') }}" class="btn">Ir a la bandeja de entrada →</a>
-        </div>
-        <div class="footer">
-            Guapi — Plataforma de atención por WhatsApp · agenda.armandozabala.dev
-        </div>
-    </div>
+
+            <table width="100%" cellpadding="0" cellspacing="0"
+                   style="background:#f0fdf4;border-radius:12px;border:1px solid #bbf7d0;margin-bottom:24px;">
+                <tr>
+                    <td style="padding:16px 20px;">
+                        <table cellpadding="0" cellspacing="0">
+                            <tr>
+                                <td style="padding-right:12px;vertical-align:top;padding-top:2px;">
+                                    <span style="font-size:20px;">📲</span>
+                                </td>
+                                <td>
+                                    <p style="margin:0;font-size:14px;color:#166534;font-weight:600;">Número activo</p>
+                                    <p style="margin:4px 0 0;font-size:13px;color:#166534;opacity:0.85;">Ya podés compartir el número con tus clientes y recibir mensajes en la bandeja de entrada.</p>
+                                </td>
+                            </tr>
+                        </table>
+                    </td>
+                </tr>
+            </table>
+
+            <table width="100%" cellpadding="0" cellspacing="0">
+                <tr>
+                    <td align="center">
+                        <a href="{{ url('/bandeja') }}"
+                           style="display:inline-block;background:linear-gradient(135deg,#16a34a,#15803d);color:#fff;
+                                  font-weight:700;font-size:15px;text-decoration:none;padding:14px 36px;
+                                  border-radius:10px;letter-spacing:0.02em;">
+                            Ir a la bandeja de entrada →
+                        </a>
+                    </td>
+                </tr>
+            </table>
+
+        </td>
+    </tr>
+
+    {{-- Footer --}}
+    <tr>
+        <td style="background:#f8fafc;border:1px solid #e2e8f0;border-top:none;border-radius:0 0 16px 16px;padding:16px 32px;text-align:center;">
+            <p style="margin:0;color:#9ca3af;font-size:12px;">
+                Enviado vía <strong>Guapi</strong> · {{ $client->name }}
+            </p>
+        </td>
+    </tr>
+
+</table>
+</td></tr>
+</table>
+
 </body>
 </html>

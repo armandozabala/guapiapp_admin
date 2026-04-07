@@ -99,6 +99,14 @@ Route::prefix('mail-preview')->middleware('auth')->group(function () {
         $appt = \App\Models\Appointment::with(['contact', 'service', 'client'])->latest()->first();
         return new \App\Mail\AppointmentConfirmedMail($appt);
     });
+    Route::get('/whatsapp-ready', function () {
+        $client = \App\Models\Client::latest()->first();
+        return new \App\Mail\WhatsAppReadyMail($client);
+    });
+    Route::get('/whatsapp-requested', function () {
+        $request = \App\Models\WhatsAppProvisionRequest::with(['client', 'tenant', 'requestedBy'])->latest()->first();
+        return new \App\Mail\WhatsAppRequestedMail($request);
+    });
 });
 
 // ─── RUTA DE PRUEBA DE CORREO (eliminar después de verificar) ────────────────
