@@ -957,33 +957,30 @@
                     <div>
                         <label class="block text-sm font-medium text-gray-700 mb-1.5">Estado</label>
                         <div class="flex gap-2">
-                            <label class="flex-1 cursor-pointer">
-                                <input type="radio" wire:model="editStatus" value="pending" class="sr-only peer">
-                                <div class="flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg border text-xs font-semibold transition-all
-                                    peer-checked:bg-amber-50 peer-checked:border-amber-400 peer-checked:text-amber-700
-                                    border-gray-200 text-gray-400 hover:border-gray-300">
-                                    <span class="w-2 h-2 rounded-full bg-amber-400"></span>
-                                    Pendiente
-                                </div>
-                            </label>
-                            <label class="flex-1 cursor-pointer">
-                                <input type="radio" wire:model="editStatus" value="confirmed" class="sr-only peer">
-                                <div class="flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg border text-xs font-semibold transition-all
-                                    peer-checked:bg-green-50 peer-checked:border-green-500 peer-checked:text-green-700
-                                    border-gray-200 text-gray-400 hover:border-gray-300">
-                                    <span class="w-2 h-2 rounded-full bg-green-500"></span>
-                                    Confirmada
-                                </div>
-                            </label>
-                            <label class="flex-1 cursor-pointer">
-                                <input type="radio" wire:model="editStatus" value="cancelled" class="sr-only peer">
-                                <div class="flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg border text-xs font-semibold transition-all
-                                    peer-checked:bg-red-50 peer-checked:border-red-400 peer-checked:text-red-600
-                                    border-gray-200 text-gray-400 hover:border-gray-300">
-                                    <span class="w-2 h-2 rounded-full bg-red-400"></span>
-                                    Cancelada
-                                </div>
-                            </label>
+                            <button type="button" wire:click="$set('editStatus', 'pending')"
+                                class="flex-1 flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg border text-xs font-semibold transition-all
+                                       {{ $editStatus === 'pending'
+                                           ? 'bg-amber-50 border-amber-400 text-amber-700'
+                                           : 'border-gray-200 text-gray-400 hover:border-gray-300 hover:text-gray-600' }}">
+                                <span class="w-2 h-2 rounded-full bg-amber-400 shrink-0"></span>
+                                Pendiente
+                            </button>
+                            <button type="button" wire:click="$set('editStatus', 'confirmed')"
+                                class="flex-1 flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg border text-xs font-semibold transition-all
+                                       {{ $editStatus === 'confirmed'
+                                           ? 'bg-green-50 border-green-500 text-green-700'
+                                           : 'border-gray-200 text-gray-400 hover:border-gray-300 hover:text-gray-600' }}">
+                                <span class="w-2 h-2 rounded-full bg-green-500 shrink-0"></span>
+                                Confirmada
+                            </button>
+                            <button type="button" wire:click="$set('editStatus', 'cancelled')"
+                                class="flex-1 flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg border text-xs font-semibold transition-all
+                                       {{ $editStatus === 'cancelled'
+                                           ? 'bg-red-50 border-red-400 text-red-600'
+                                           : 'border-gray-200 text-gray-400 hover:border-gray-300 hover:text-gray-600' }}">
+                                <span class="w-2 h-2 rounded-full bg-red-400 shrink-0"></span>
+                                Cancelada
+                            </button>
                         </div>
                     </div>
 
