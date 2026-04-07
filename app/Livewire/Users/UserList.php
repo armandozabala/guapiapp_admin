@@ -35,7 +35,7 @@ class UserList extends Component
             'role'              => "required|in:{$allowedRoles}",
             'selectedClients'   => 'array',
             'selectedClients.*' => 'exists:clients,id',
-            'avatar'            => 'nullable|image|max:2048',
+            'avatar'            => 'nullable|image|mimes:jpg,jpeg,png,gif,webp|max:2048',
         ];
     }
 

@@ -27,7 +27,7 @@ class ClientForm extends Component
             'description'      => 'nullable|string|max:2000',
             'address'          => 'nullable|string|max:255',
             'google_calendar_id' => 'nullable|string|max:255',
-            'logo'             => 'nullable|image|max:2048',
+            'logo'             => 'nullable|image|mimes:jpg,jpeg,png,gif,webp|max:2048',
         ];
     }
 

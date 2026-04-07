@@ -50,7 +50,9 @@ Route::get('/', fn () => auth()->check()
 Route::get('/bienvenida', fn () => view('onboarding'))->name('onboarding');
 
 Route::get('/sin-acceso', function () {
-    return view('errors.sin-organizacion', ['reason' => request('reason', 'no_tenant')]);
+    $allowed = ['no_tenant', 'not_found', 'suspended'];
+    $reason  = in_array(request('reason'), $allowed) ? request('reason') : 'no_tenant';
+    return view('errors.sin-organizacion', ['reason' => $reason]);
 })->middleware('auth')->name('no-access');
 
 Route::post('/salir-y-registrar', function () {

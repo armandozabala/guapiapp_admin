@@ -33,7 +33,7 @@ class ServiceList extends Component
 
     public function openEdit(int $id): void
     {
-        $service = Service::findOrFail($id);
+        $service = $this->client->services()->findOrFail($id);
         $this->editingId = $id;
         $this->name = $service->name;
         $this->duration_minutes = (string) $service->duration_minutes;
@@ -51,7 +51,7 @@ class ServiceList extends Component
         }
 
         if ($this->editingId) {
-            Service::findOrFail($this->editingId)->update($validated);
+            $this->client->services()->findOrFail($this->editingId)->update($validated);
         } else {
             $this->client->services()->create($validated);
         }
@@ -66,12 +66,13 @@ class ServiceList extends Component
     public function toggleActive(int $id): void
     {
         $this->authorize('manage-clients');
-        $service = Service::findOrFail($id);
-        $service->update(['active' => !$service->active]);
+        $service = $this->client->services()->findOrFail($id);
+        $service->update(['active' => ! $service->active]);
     }
 
     public function askDelete(int $id): void
     {
+        $this->client->services()->findOrFail($id); // verifica pertenencia antes de confirmar
         $this->confirmId = $id;
         $this->showConfirm = true;
     }
@@ -80,7 +81,7 @@ class ServiceList extends Component
     {
         $this->authorize('manage-clients');
         if ($this->confirmId) {
-            Service::findOrFail($this->confirmId)->delete();
+            $this->client->services()->findOrFail($this->confirmId)->delete();
             $this->showConfirm = false;
             $this->confirmId = null;
         }

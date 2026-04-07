@@ -15,6 +15,8 @@ class ConversationSlide extends Component
 
     public function mount(int $conversationId): void
     {
+        $conversation = Conversation::findOrFail($conversationId);
+        $this->authorize('access-client', $conversation->client);
         $this->conversationId = $conversationId;
     }
 
