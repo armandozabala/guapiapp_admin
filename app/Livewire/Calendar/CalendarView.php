@@ -212,7 +212,7 @@ class CalendarView extends Component
             'title'        => $service->name,
             'scheduled_at' => $scheduledAt,
             'ends_at'      => $endsAt,
-            'status'       => 'confirmed',
+            'status'       => 'pending',
             'notes'        => $this->createNotes ?: null,
         ]);
 
