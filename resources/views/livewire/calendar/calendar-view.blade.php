@@ -966,6 +966,21 @@
                             $servicePrice = $editAppt->service?->price;
                             $ps           = $editAppt->payment_status;
                         @endphp
+
+                        @if($editAppt->isConfirmed() && $editAppt->confirmed_by)
+                            <div class="flex items-center gap-2 px-3 py-2 bg-green-50 rounded-lg border border-green-100 text-xs text-green-700">
+                                <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/>
+                                </svg>
+                                <span>
+                                    Confirmada por <strong>{{ $editAppt->confirmed_by }}</strong>
+                                    @if($editAppt->confirmed_at)
+                                        · {{ $editAppt->confirmed_at->isoFormat('D MMM [a las] H:i') }}
+                                    @endif
+                                </span>
+                            </div>
+                        @endif
+
                         <div class="border-t pt-4 mt-2"
                              x-data="{ payOpen: false }"
                              @payment-saved.window="payOpen = false">
