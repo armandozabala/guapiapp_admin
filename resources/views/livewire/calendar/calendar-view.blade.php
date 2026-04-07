@@ -318,11 +318,15 @@
                             {{-- Appointments --}}
                             @foreach(array_slice($dayAppts, 0, 3) as $appt)
                                 @php
-                                    $color = $appt->isPending()
-                                        ? '#d97706'
-                                        : ($clientColor[$appt->client_id] ?? '#4285F4');
+                                    $color = $appt->isCancelled()
+                                        ? '#9ca3af'
+                                        : ($appt->isPending()
+                                            ? '#d97706'
+                                            : ($clientColor[$appt->client_id] ?? '#4285F4'));
                                 @endphp
-                                <div class="relative flex items-center group/mappt rounded-md mb-1 overflow-hidden {{ $appt->isPending() ? 'border border-dashed border-amber-300' : '' }}"
+                                <div class="relative flex items-center group/mappt rounded-md mb-1 overflow-hidden
+                                            {{ $appt->isPending() ? 'border border-dashed border-amber-300' : '' }}
+                                            {{ $appt->isCancelled() ? 'opacity-50' : '' }}"
                                      style="background-color: {{ $color }}18;">
                                     <div class="w-1 self-stretch shrink-0 rounded-l-md"
                                          style="background-color: {{ $color }}"></div>
@@ -498,9 +502,11 @@
                         @php
                             $top    = $apptTop($appt);
                             $height = $apptHeight($appt);
-                            $color = $appt->isPending()
-                                ? '#d97706'
-                                : ($clientColor[$appt->client_id] ?? '#4285F4');
+                            $color = $appt->isCancelled()
+                                ? '#9ca3af'
+                                : ($appt->isPending()
+                                    ? '#d97706'
+                                    : ($clientColor[$appt->client_id] ?? '#4285F4'));
 
                             // Payment data
                             $ps           = $appt->payment_status;
@@ -531,7 +537,8 @@
                         <div class="absolute left-1.5 right-1.5 rounded-xl overflow-hidden shadow-sm
                                     border-l-[3px] z-10 group/appt cursor-pointer
                                     hover:shadow-md hover:brightness-95 transition-all flex
-                                    {{ $appt->isPending() ? 'opacity-80' : '' }}"
+                                    {{ $appt->isPending() ? 'opacity-80' : '' }}
+                                    {{ $appt->isCancelled() ? 'opacity-40' : '' }}"
                              style="top: {{ $top + 12 }}px;
                                     height: {{ $height - 2 }}px;
                                     background: linear-gradient(135deg, {{ $color }}22 0%, {{ $color }}15 100%);
@@ -944,6 +951,40 @@
                             @endforeach
                         </select>
                         @error('editServiceId') <p class="text-red-500 text-xs mt-1">{{ $message }}</p> @enderror
+                    </div>
+
+                    {{-- Status --}}
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1.5">Estado</label>
+                        <div class="flex gap-2">
+                            <label class="flex-1 cursor-pointer">
+                                <input type="radio" wire:model="editStatus" value="pending" class="sr-only peer">
+                                <div class="flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg border text-xs font-semibold transition-all
+                                    peer-checked:bg-amber-50 peer-checked:border-amber-400 peer-checked:text-amber-700
+                                    border-gray-200 text-gray-400 hover:border-gray-300">
+                                    <span class="w-2 h-2 rounded-full bg-amber-400"></span>
+                                    Pendiente
+                                </div>
+                            </label>
+                            <label class="flex-1 cursor-pointer">
+                                <input type="radio" wire:model="editStatus" value="confirmed" class="sr-only peer">
+                                <div class="flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg border text-xs font-semibold transition-all
+                                    peer-checked:bg-green-50 peer-checked:border-green-500 peer-checked:text-green-700
+                                    border-gray-200 text-gray-400 hover:border-gray-300">
+                                    <span class="w-2 h-2 rounded-full bg-green-500"></span>
+                                    Confirmada
+                                </div>
+                            </label>
+                            <label class="flex-1 cursor-pointer">
+                                <input type="radio" wire:model="editStatus" value="cancelled" class="sr-only peer">
+                                <div class="flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg border text-xs font-semibold transition-all
+                                    peer-checked:bg-red-50 peer-checked:border-red-400 peer-checked:text-red-600
+                                    border-gray-200 text-gray-400 hover:border-gray-300">
+                                    <span class="w-2 h-2 rounded-full bg-red-400"></span>
+                                    Cancelada
+                                </div>
+                            </label>
+                        </div>
                     </div>
 
                     <div>

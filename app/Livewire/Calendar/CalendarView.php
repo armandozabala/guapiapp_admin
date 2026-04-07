@@ -54,6 +54,7 @@ class CalendarView extends Component
     public string $editNotes = '';
     public ?int $editServiceId = null;
     public ?int $editClientId = null;
+    public string $editStatus = 'pending';
 
     // Create modal
     public bool $showCreate = false;
@@ -228,6 +229,7 @@ class CalendarView extends Component
         $this->editNotes     = $appt->notes ?? '';
         $this->editServiceId = $appt->service_id;
         $this->editClientId  = $appt->client_id;
+        $this->editStatus    = $appt->status;
         $this->showEdit      = true;
     }
 
@@ -237,6 +239,7 @@ class CalendarView extends Component
             'editDate'      => 'required|date',
             'editTime'      => 'required',
             'editServiceId' => 'required|exists:services,id',
+            'editStatus'    => 'required|in:pending,confirmed,cancelled',
         ];
 
         // Si hay datos de pago cargados, validarlos también
@@ -254,16 +257,34 @@ class CalendarView extends Component
             'paymentDate.required'   => 'La fecha es requerida.',
         ]);
 
-        $appt    = Appointment::findOrFail($this->editId);
+        $appt    = Appointment::with(['contact', 'client', 'service'])->findOrFail($this->editId);
         $service = Service::findOrFail($this->editServiceId);
         $start   = Carbon::parse("{$this->editDate} {$this->editTime}");
 
-        $appt->update([
+        $wasConfirmed = $appt->isConfirmed();
+        $nowConfirming = $this->editStatus === 'confirmed' && !$wasConfirmed;
+
+        $updateData = [
             'scheduled_at' => $start,
             'ends_at'      => $start->copy()->addMinutes($service->duration_minutes),
             'service_id'   => $this->editServiceId,
             'notes'        => $this->editNotes ?: null,
-        ]);
+            'status'       => $this->editStatus,
+        ];
+
+        if ($nowConfirming) {
+            $updateData['confirmed_by'] = auth()->user()->name;
+            $updateData['confirmed_at'] = now();
+        }
+
+        $appt->update($updateData);
+
+        if ($nowConfirming && $appt->contact->email) {
+            try {
+                Mail::to($appt->contact->email)
+                    ->send(new AppointmentConfirmedMail($appt->fresh(['contact', 'client', 'service'])));
+            } catch (\Throwable) {}
+        }
 
         if ($savingPayment) {
             AppointmentPayment::create([
