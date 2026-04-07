@@ -317,8 +317,12 @@
                             </div>
                             {{-- Appointments --}}
                             @foreach(array_slice($dayAppts, 0, 3) as $appt)
-                                @php $color = $clientColor[$appt->client_id] ?? '#4285F4'; @endphp
-                                <div class="relative flex items-center group/mappt rounded-md mb-1 overflow-hidden"
+                                @php
+                                    $color = $appt->isPending()
+                                        ? '#d97706'
+                                        : ($clientColor[$appt->client_id] ?? '#4285F4');
+                                @endphp
+                                <div class="relative flex items-center group/mappt rounded-md mb-1 overflow-hidden {{ $appt->isPending() ? 'border border-dashed border-amber-300' : '' }}"
                                      style="background-color: {{ $color }}18;">
                                     <div class="w-1 self-stretch shrink-0 rounded-l-md"
                                          style="background-color: {{ $color }}"></div>
@@ -494,7 +498,9 @@
                         @php
                             $top    = $apptTop($appt);
                             $height = $apptHeight($appt);
-                            $color  = $clientColor[$appt->client_id] ?? '#4285F4';
+                            $color = $appt->isPending()
+                                ? '#d97706'
+                                : ($clientColor[$appt->client_id] ?? '#4285F4');
 
                             // Payment data
                             $ps           = $appt->payment_status;
@@ -524,11 +530,13 @@
                         @endphp
                         <div class="absolute left-1.5 right-1.5 rounded-xl overflow-hidden shadow-sm
                                     border-l-[3px] z-10 group/appt cursor-pointer
-                                    hover:shadow-md hover:brightness-95 transition-all flex"
+                                    hover:shadow-md hover:brightness-95 transition-all flex
+                                    {{ $appt->isPending() ? 'opacity-80' : '' }}"
                              style="top: {{ $top + 12 }}px;
                                     height: {{ $height - 2 }}px;
                                     background: linear-gradient(135deg, {{ $color }}22 0%, {{ $color }}15 100%);
-                                    border-left-color: {{ $color }};"
+                                    border-left-color: {{ $color }};
+                                    {{ $appt->isPending() ? 'border-left-style: dashed;' : '' }}"
                              wire:click="openEdit({{ $appt->id }})">
 
                             {{-- ── Contenido principal ── --}}
