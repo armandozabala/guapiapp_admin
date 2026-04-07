@@ -9,7 +9,7 @@
             <span class="text-gray-900 font-medium">{{ $client->name }}</span>
         </div>
 
-        <div class="max-w-2xl">
+        <div class="max-w-4xl mx-auto">
             <livewire:services.service-list :client="$client" />
             <livewire:clients.schedule-editor :client="$client" />
         </div>

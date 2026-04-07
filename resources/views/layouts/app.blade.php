@@ -34,7 +34,7 @@
 
         </div>
 
-        <x-toast />
+        <livewire:toasts />
 
         @auth
         <nav class="md:hidden fixed bottom-0 left-0 right-0 z-50 bg-gray-900 border-t border-gray-800 flex items-stretch h-16">
