@@ -12,6 +12,16 @@
 
     <tr>
         <td style="background:linear-gradient(135deg,#f59e0b,#d97706);border-radius:16px 16px 0 0;padding:36px 32px 28px;text-align:center;">
+        <table cellpadding="0" cellspacing="0" border="0" style="margin:0 auto 20px;">
+            <tr>
+                <td style="padding-right:8px;vertical-align:middle;">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" style="display:block;background:#6366f1;border-radius:7px;padding:4px;" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+                </td>
+                <td style="vertical-align:middle;">
+                    <span style="font-size:16px;font-weight:800;color:#fff;letter-spacing:-0.3px;opacity:0.95;">Guapi</span>
+                </td>
+            </tr>
+        </table>
             <div style="width:56px;height:56px;background:rgba(255,255,255,0.2);border-radius:16px;margin:0 auto 16px;display:flex;align-items:center;justify-content:center;">
                 <span style="font-size:28px;">📅</span>
             </div>
@@ -50,7 +60,7 @@
                             {{ $appointment->scheduled_at->isoFormat('dddd D [de] MMMM YYYY') }}
                         </strong>
                         <span style="display:block;color:#d97706;font-size:18px;font-weight:700;margin-top:2px;">
-                            {{ $appointment->scheduled_at->format('H:i') }}
+                            {{ $appointment->scheduled_at->format('g:i A') }}
                         </span>
                     </td>
                 </tr>
@@ -73,6 +83,19 @@
                     <td style="padding:14px 16px;">
                         <span style="display:block;font-size:11px;color:#9ca3af;text-transform:uppercase;letter-spacing:.05em;margin-bottom:3px;">Lugar</span>
                         <span style="color:#374151;font-size:14px;">{{ $appointment->client->address }}</span>
+                        @if($mapUrl)
+                        <a href="https://www.google.com/maps/search/?api=1&query={{ urlencode($appointment->client->address) }}" target="_blank" style="display:block;margin-top:8px;text-decoration:none;">
+                            <img src="{{ $mapUrl }}" alt="Mapa" width="480"
+                                 style="width:100%;border-radius:8px;display:block;border:1px solid #e2e8f0;">
+                            <span style="display:inline-block;margin-top:6px;font-size:12px;color:#6366f1;font-weight:600;">📍 Ver en Google Maps</span>
+                        </a>
+                        @else
+                        <a href="https://www.google.com/maps/search/?api=1&query={{ urlencode($appointment->client->address) }}"
+                           target="_blank"
+                           style="display:inline-block;margin-top:6px;font-size:12px;color:#6366f1;font-weight:600;text-decoration:none;">
+                            📍 Ver en Google Maps
+                        </a>
+                        @endif
                     </td>
                 </tr>
                 @endif
@@ -102,7 +125,7 @@
     <tr>
         <td style="background:#f8fafc;border:1px solid #e2e8f0;border-top:none;border-radius:0 0 16px 16px;padding:16px 32px;text-align:center;">
             <p style="margin:0;color:#9ca3af;font-size:12px;">
-                Este correo fue enviado automáticamente por <strong>{{ $appointment->client->name }}</strong>
+                Enviado vía <strong>Guapi</strong> · {{ $appointment->client->name }}
             </p>
         </td>
     </tr>

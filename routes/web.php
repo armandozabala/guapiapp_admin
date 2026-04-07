@@ -29,6 +29,9 @@ Route::get('/reservar/{token}', function (string $token) {
     return view('portal.booking', ['client' => $client]);
 })->name('portal.booking');
 
+Route::get('/map-image', [App\Http\Controllers\MapController::class, 'image'])
+    ->name('map.image');
+
 Route::get('/confirmar/{token}', [App\Http\Controllers\AppointmentConfirmationController::class, 'show'])
     ->name('appointment.confirm.show');
 
