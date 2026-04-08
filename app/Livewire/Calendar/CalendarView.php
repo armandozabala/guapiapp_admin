@@ -437,6 +437,11 @@ class CalendarView extends Component
 
     public function openShare(): void
     {
+        if (! $this->filterClientId) {
+            $this->showSelectBusinessModal = true;
+            return;
+        }
+
         $this->shareClientId = $this->filterClientId;
         $this->showShare     = true;
     }
