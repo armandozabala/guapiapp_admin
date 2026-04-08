@@ -44,8 +44,8 @@ class WaEditor extends Component
         $client = Client::where('tenant_id', auth()->user()->tenant_id)->findOrFail($id);
 
         $client->update([
-            'phone_number_id' => '',
-            'wa_access_token' => '',
+            'phone_number_id' => null,
+            'wa_access_token' => null,
         ]);
 
         if ($this->editingId === $id) {

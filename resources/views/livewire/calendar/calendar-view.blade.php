@@ -702,7 +702,7 @@
                                 $payExtra  = '';
                             }
                         @endphp
-                        <div class="absolute rounded-xl overflow-hidden shadow-sm
+                        <div class="absolute rounded-xl shadow-sm
                                     border-l-[3px] z-10 group/appt cursor-pointer
                                     hover:shadow-md hover:brightness-95 transition-all flex
                                     {{ $appt->isPending() ? 'opacity-80' : '' }}
@@ -717,121 +717,230 @@
                              wire:click="openEdit({{ $appt->id }})">
 
                             {{-- ── Contenido principal ── --}}
-                            <div class="flex-1 min-w-0 px-2 pt-1 pb-1 flex flex-col justify-start">
-                                <div class="flex items-start gap-1">
-                                    <div class="min-w-0 flex-1">
-                                        @if($height < 38)
-                                            <div class="text-xs font-bold leading-tight truncate"
-                                                 style="color: {{ $color }}">
-                                                {{ $appt->scheduled_at->format('H:i') }}
-                                                · {{ $appt->contact->name ?? $appt->contact->phone }}
-                                                <span style="opacity:0.7"> · {{ $appt->service?->name ?? '—' }}</span>
-                                                @if($appt->staffMember)
-                                                    <span style="opacity:0.6"> · {{ $appt->staffMember->name }}</span>
-                                                @endif
+                            @php
+                                $px  = $height < 30 ? 'px-1.5' : 'px-2';
+                                $py  = $height < 30 ? 'pt-0.5 pb-0.5' : 'pt-1 pb-1';
+                            @endphp
+                            <div class="flex-1 min-w-0 {{ $px }} {{ $py }} flex flex-col justify-between rounded-l-xl overflow-hidden">
+
+                                {{-- TIER 1: muy corta < 26px — solo hora + nombre en una línea mínima --}}
+                                @if($height < 26)
+                                    <div class="flex items-center gap-1 min-w-0">
+                                        <span class="font-bold leading-none truncate shrink-0"
+                                              style="font-size:9px; color:{{ $color }}">
+                                            {{ $appt->scheduled_at->format('H:i') }}
+                                        </span>
+                                        <span class="leading-none truncate"
+                                              style="font-size:9px; color:{{ $color }}; opacity:0.8">
+                                            {{ $appt->contact->name ?? $appt->contact->phone }}
+                                        </span>
+                                    </div>
+
+                                {{-- TIER 2: corta 26-44px — hora + nombre · servicio en una línea --}}
+                                @elseif($height < 44)
+                                    <div class="flex items-center gap-1 min-w-0">
+                                        <button wire:click.stop="askCancel({{ $appt->id }})"
+                                            class="shrink-0 w-4 h-4 rounded flex items-center justify-center opacity-0 group-hover/appt:opacity-100 transition-opacity hover:bg-red-100"
+                                            title="Cancelar">
+                                            <svg class="w-2.5 h-2.5 text-red-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M6 18L18 6M6 6l12 12"/>
+                                            </svg>
+                                        </button>
+                                        <span class="font-bold leading-tight shrink-0"
+                                              style="font-size:10px; color:{{ $color }}">
+                                            {{ $appt->scheduled_at->format('H:i') }}
+                                        </span>
+                                        <span class="leading-tight truncate font-semibold"
+                                              style="font-size:10px; color:{{ $color }}">
+                                            {{ $appt->contact->name ?? $appt->contact->phone }}
+                                        </span>
+                                        <span class="leading-tight truncate shrink-0"
+                                              style="font-size:10px; color:{{ $color }}; opacity:0.65">
+                                            · {{ $appt->service?->name ?? '—' }}
+                                        </span>
+                                    </div>
+
+                                {{-- TIER 3: media 44-65px — 2 filas: hora+nombre / servicio+staff --}}
+                                @elseif($height < 65)
+                                    <div>
+                                        <div class="flex items-start justify-between gap-1">
+                                            <div class="min-w-0 flex-1">
+                                                <div class="font-bold leading-tight truncate text-xs"
+                                                     style="color:{{ $color }}">
+                                                    {{ $appt->scheduled_at->format('H:i') }}
+                                                    · {{ $appt->contact->name ?? $appt->contact->phone }}
+                                                </div>
+                                                <div class="leading-tight truncate mt-0.5"
+                                                     style="font-size:10px; color:{{ $color }}; opacity:0.75">
+                                                    {{ $appt->service?->name ?? '—' }}
+                                                    @if($appt->staffMember)
+                                                        · {{ $appt->staffMember->name }}
+                                                    @endif
+                                                </div>
                                             </div>
-                                        @else
-                                            <div class="text-xs font-bold leading-tight truncate"
-                                                 style="color: {{ $color }}">
+                                            <button wire:click.stop="askCancel({{ $appt->id }})"
+                                                class="shrink-0 w-4 h-4 rounded flex items-center justify-center opacity-0 group-hover/appt:opacity-100 transition-opacity hover:bg-red-100"
+                                                title="Cancelar">
+                                                <svg class="w-2.5 h-2.5 text-red-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M6 18L18 6M6 6l12 12"/>
+                                                </svg>
+                                            </button>
+                                        </div>
+                                    </div>
+                                    <div class="flex items-center gap-1">
+                                        <span class="w-1.5 h-1.5 rounded-full shrink-0
+                                            {{ $appt->isPending() ? 'bg-amber-400' : 'bg-green-500' }}"></span>
+                                        <span style="font-size:9px; color:{{ $color }}; opacity:0.6" class="leading-none">
+                                            {{ $appt->isPending() ? 'Pendiente' : 'Confirmada' }}
+                                        </span>
+                                    </div>
+
+                                {{-- TIER 4: alta 65-90px — 3 filas completas --}}
+                                @elseif($height < 90)
+                                    <div class="flex items-start justify-between gap-1">
+                                        <div class="min-w-0 flex-1">
+                                            <div class="font-bold leading-tight truncate text-xs"
+                                                 style="color:{{ $color }}">
                                                 {{ $appt->scheduled_at->format('H:i') }}
                                                 · {{ $appt->contact->name ?? $appt->contact->phone }}
                                             </div>
                                             <div class="text-xs leading-tight truncate mt-0.5 font-medium"
-                                                 style="color: {{ $color }}; opacity: 0.75">
+                                                 style="color:{{ $color }}; opacity:0.75">
                                                 {{ $appt->service?->name ?? '—' }}
                                             </div>
-                                            @if($height >= 50)
-                                                @if($appt->staffMember)
-                                                    <div class="flex items-center gap-1 mt-0.5">
-                                                        <span class="w-2 h-2 rounded-full shrink-0"
-                                                              style="background-color: {{ $appt->staffMember->color }}"></span>
-                                                        <span class="text-[10px] leading-tight truncate font-medium"
-                                                              style="color: {{ $color }}; opacity: 0.7">
-                                                            {{ $appt->staffMember->name }}
-                                                        </span>
-                                                    </div>
-                                                @else
-                                                    <div class="flex items-center gap-1 mt-0.5">
-                                                        <svg class="w-2.5 h-2.5 shrink-0 text-amber-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5"
-                                                                d="M12 9v2m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/>
-                                                        </svg>
-                                                        <span class="text-[10px] leading-tight font-medium text-amber-600">Sin asignar</span>
-                                                    </div>
-                                                @endif
-                                            @endif
-                                            @if($height >= 70)
-                                                <div class="text-xs leading-tight truncate mt-0.5"
-                                                     style="color: {{ $color }}; opacity: 0.55">
-                                                    {{ $appt->client?->name ?? '—' }}
+                                            @if($appt->staffMember)
+                                                <div class="flex items-center gap-1 mt-0.5">
+                                                    <span class="w-2 h-2 rounded-full shrink-0"
+                                                          style="background-color:{{ $appt->staffMember->color }}"></span>
+                                                    <span class="leading-tight truncate font-medium"
+                                                          style="font-size:10px; color:{{ $color }}; opacity:0.7">
+                                                        {{ $appt->staffMember->name }}
+                                                    </span>
                                                 </div>
                                             @endif
-                                        @endif
+                                        </div>
+                                        <button wire:click.stop="askCancel({{ $appt->id }})"
+                                            class="shrink-0 w-5 h-5 rounded-lg flex items-center justify-center opacity-0 group-hover/appt:opacity-100 transition-opacity hover:bg-red-100"
+                                            title="Cancelar">
+                                            <svg class="w-3 h-3 text-red-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M6 18L18 6M6 6l12 12"/>
+                                            </svg>
+                                        </button>
+                                    </div>
+                                    <div class="flex items-center gap-1">
+                                        <span class="w-1.5 h-1.5 rounded-full shrink-0
+                                            {{ $appt->isPending() ? 'bg-amber-400' : 'bg-green-500' }}"></span>
+                                        <span class="text-[9px] font-medium leading-none
+                                            {{ $appt->isPending() ? 'text-amber-600' : 'text-green-700' }}">
+                                            {{ $appt->isPending() ? 'Pendiente' : 'Confirmada' }}
+                                        </span>
                                     </div>
 
-                                    {{-- Delete button --}}
-                                    <button wire:click.stop="askCancel({{ $appt->id }})"
-                                        class="shrink-0 w-5 h-5 rounded-lg flex items-center justify-center
-                                               opacity-0 group-hover/appt:opacity-100 transition-opacity
-                                               hover:bg-red-100 mt-0.5"
-                                        title="Eliminar cita">
-                                        <svg class="w-3 h-3 text-red-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M6 18L18 6M6 6l12 12"/>
-                                        </svg>
-                                    </button>
-                                </div>
-
-                                {{-- Status indicator --}}
-                                @if($appt->isPending())
-                                    <div class="mt-auto flex items-center gap-1">
-                                        <span class="w-1.5 h-1.5 rounded-full bg-amber-400 shrink-0"></span>
-                                        @if($height >= 50)
-                                            <span class="text-[9px] text-amber-600 font-medium leading-none">Pendiente</span>
-                                        @endif
+                                {{-- TIER 5: muy alta >= 90px — todo el detalle --}}
+                                @else
+                                    <div class="flex items-start justify-between gap-1">
+                                        <div class="min-w-0 flex-1">
+                                            <div class="font-bold leading-tight truncate text-xs"
+                                                 style="color:{{ $color }}">
+                                                {{ $appt->scheduled_at->format('H:i') }}
+                                                · {{ $appt->contact->name ?? $appt->contact->phone }}
+                                            </div>
+                                            <div class="text-xs leading-tight truncate mt-0.5 font-medium"
+                                                 style="color:{{ $color }}; opacity:0.75">
+                                                {{ $appt->service?->name ?? '—' }}
+                                            </div>
+                                            @if($appt->staffMember)
+                                                <div class="flex items-center gap-1 mt-0.5">
+                                                    <span class="w-2 h-2 rounded-full shrink-0"
+                                                          style="background-color:{{ $appt->staffMember->color }}"></span>
+                                                    <span class="leading-tight truncate font-medium"
+                                                          style="font-size:10px; color:{{ $color }}; opacity:0.7">
+                                                        {{ $appt->staffMember->name }}
+                                                    </span>
+                                                </div>
+                                            @else
+                                                <div class="flex items-center gap-1 mt-0.5">
+                                                    <svg class="w-2.5 h-2.5 shrink-0 text-amber-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 9v2m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/>
+                                                    </svg>
+                                                    <span class="text-[10px] leading-tight font-medium text-amber-600">Sin asignar</span>
+                                                </div>
+                                            @endif
+                                            <div class="text-[10px] leading-tight truncate mt-0.5"
+                                                 style="color:{{ $color }}; opacity:0.5">
+                                                {{ $appt->client?->name ?? '—' }}
+                                            </div>
+                                        </div>
+                                        <button wire:click.stop="askCancel({{ $appt->id }})"
+                                            class="shrink-0 w-5 h-5 rounded-lg flex items-center justify-center opacity-0 group-hover/appt:opacity-100 transition-opacity hover:bg-red-100"
+                                            title="Cancelar">
+                                            <svg class="w-3 h-3 text-red-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M6 18L18 6M6 6l12 12"/>
+                                            </svg>
+                                        </button>
                                     </div>
-                                @elseif($appt->isConfirmed())
-                                    <div class="mt-auto flex items-center gap-1">
-                                        <span class="w-1.5 h-1.5 rounded-full bg-green-500 shrink-0"></span>
-                                        @if($height >= 50)
-                                            <span class="text-[9px] text-green-700 font-medium leading-none">Confirmada</span>
-                                        @endif
+                                    <div class="flex items-center justify-between gap-1">
+                                        <div class="flex items-center gap-1">
+                                            <span class="w-1.5 h-1.5 rounded-full shrink-0
+                                                {{ $appt->isPending() ? 'bg-amber-400' : 'bg-green-500' }}"></span>
+                                            <span class="text-[9px] font-medium leading-none
+                                                {{ $appt->isPending() ? 'text-amber-600' : 'text-green-700' }}">
+                                                {{ $appt->isPending() ? 'Pendiente' : 'Confirmada' }}
+                                            </span>
+                                        </div>
+                                        <span class="inline-flex items-center px-1.5 py-0.5 rounded text-white font-semibold leading-none shrink-0"
+                                              style="font-size:9px; background-color:{{ $payBg }}">
+                                            @if($ps === 'paid') ✓ Pagado
+                                            @elseif($ps === 'partial') ½ Abono
+                                            @else $ Sin pago
+                                            @endif
+                                        </span>
                                     </div>
                                 @endif
+
                             </div>
 
-                            {{-- ── Tira lateral de pago ── --}}
-                            <div class="shrink-0 w-14 sm:w-20 flex flex-col items-center justify-center gap-1 rounded-r-xl px-1"
-                                 style="background-color: {{ $payBg }};">
-                                {{-- Icono SVG --}}
-                                @if($ps === 'paid')
-                                    <svg xmlns="http://www.w3.org/2000/svg" class="text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"
-                                         style="width:{{ $height < 40 ? '14px' : '20px' }}; height:{{ $height < 40 ? '14px' : '20px' }}">
-                                        <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
-                                    </svg>
-                                @elseif($ps === 'partial')
-                                    <svg xmlns="http://www.w3.org/2000/svg" class="text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"
-                                         style="width:{{ $height < 40 ? '14px' : '20px' }}; height:{{ $height < 40 ? '14px' : '20px' }}">
-                                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 11-18 0 9 9 0 0118 0z"/>
-                                    </svg>
-                                @else
-                                    <svg xmlns="http://www.w3.org/2000/svg" class="text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"
-                                         style="width:{{ $height < 40 ? '14px' : '20px' }}; height:{{ $height < 40 ? '14px' : '20px' }}">
-                                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126zM12 15.75h.007v.008H12v-.008z"/>
-                                    </svg>
-                                @endif
-                                @if($height >= 40)
-                                    {{-- Etiqueta --}}
-                                    <span class="text-white font-semibold leading-none text-center"
-                                          style="font-size:10px; opacity:0.9">{{ $payLabel }}</span>
-                                    @if($payAmount)
-                                        <span class="text-white font-bold leading-none text-center truncate w-full text-center"
-                                              style="font-size:11px">{{ $payAmount }}</span>
-                                    @endif
-                                    @if($payExtra && $height >= 60)
-                                        <span class="leading-none text-center truncate w-full text-center"
-                                              style="font-size:9px; color: rgba(255,255,255,0.85)">{{ $payExtra }}</span>
-                                    @endif
-                                @endif
+                            {{-- ── Franja derecha de pago + tooltip ── --}}
+                            @php
+                                $payInitial  = $ps === 'paid' ? 'P' : ($ps === 'partial' ? 'A' : 'S');
+                                $tipLines = [];
+                                if ($ps === 'paid') {
+                                    $tipLines[] = ['label' => 'Estado', 'value' => '✓ Pagado'];
+                                    if ($payAmount) $tipLines[] = ['label' => 'Total', 'value' => $payAmount, 'bold' => true];
+                                } elseif ($ps === 'partial') {
+                                    $tipLines[] = ['label' => 'Estado', 'value' => 'Abonado'];
+                                    if ($payAmount) $tipLines[] = ['label' => 'Abono', 'value' => $payAmount];
+                                    if ($payExtra)  $tipLines[] = ['label' => 'Resta',  'value' => str_replace('Resta ', '', $payExtra), 'bold' => true];
+                                } else {
+                                    $tipLines[] = ['label' => 'Estado', 'value' => 'Sin pago'];
+                                    if ($payAmount) $tipLines[] = ['label' => 'Total',  'value' => $payAmount, 'bold' => true];
+                                }
+                            @endphp
+                            <div x-data="{ show: false, tx: 0, ty: 0 }"
+                                 @mouseenter="show = true"
+                                 @mouseleave="show = false"
+                                 @mousemove="tx = $event.clientX; ty = $event.clientY"
+                                 class="shrink-0 w-7 rounded-r-xl self-stretch flex flex-col items-center justify-center"
+                                 style="background-color: {{ $payBg }};"
+                                 wire:click.stop>
+                                {{-- Inicial vertical --}}
+                                <span class="text-white font-bold select-none pointer-events-none"
+                                      style="font-size:{{ $height < 40 ? '9px' : '11px' }}; writing-mode:vertical-rl; text-orientation:mixed; letter-spacing:0.05em;">
+                                    {{ $payInitial }}
+                                </span>
+                                {{-- Tooltip teleportado al body --}}
+                                <template x-teleport="body">
+                                    <div x-show="show"
+                                         :style="`position:fixed; left:${tx - 165}px; top:${ty - 16}px; z-index:9999; pointer-events:none; min-width:150px; border-radius:12px; padding:10px 12px; box-shadow:0 8px 24px rgba(0,0,0,0.25); background:{{ $payBg }};`">
+                                        @foreach($tipLines as $line)
+                                            <div style="display:flex; align-items:center; justify-content:space-between; gap:16px; margin-bottom: {{ !$loop->last ? '6px' : '0' }};">
+                                                <span style="font-size:11px; color:rgba(255,255,255,0.7); font-weight:400; white-space:nowrap;">{{ $line['label'] }}</span>
+                                                <span style="font-size:11px; color:#fff; font-weight:{{ ($line['bold'] ?? false) ? '700' : '600' }}; white-space:nowrap;">{{ $line['value'] }}</span>
+                                            </div>
+                                        @endforeach
+                                        <span style="position:absolute; left:100%; top:50%; transform:translateY(-50%); width:0; height:0; border-top:6px solid transparent; border-bottom:6px solid transparent; border-left:6px solid {{ $payBg }};"></span>
+                                    </div>
+                                </template>
                             </div>
 
                         </div>
