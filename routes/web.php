@@ -42,7 +42,9 @@ Route::middleware('throttle:60,1')->group(function () {
         ->name('appointment.confirm.do');
 });
 
-Route::get('/', fn () => auth()->check()
+Route::get('/', fn () => response()->file(public_path('landing.html')));
+
+Route::get('/app', fn () => auth()->check()
     ? redirect()->route('dashboard')
     : redirect()->route('login')
 );
