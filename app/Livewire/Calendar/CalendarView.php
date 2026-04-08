@@ -11,6 +11,7 @@ use App\Models\Client;
 use App\Models\ClientSchedule;
 use App\Models\Contact;
 use App\Models\Service;
+use App\Models\StaffMember;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Mail;
 use Livewire\Attributes\Computed;
@@ -23,6 +24,8 @@ class CalendarView extends Component
     public string $currentDate;
     #[Url(as: 'negocio', except: null)]
     public ?int $filterClientId = null;
+    #[Url(as: 'empleado', except: null)]
+    public ?int $filterStaffId = null;
     public bool $showSelectBusinessModal = false;
     public bool $showConfirm = false;
     public ?int $confirmId = null;
@@ -37,6 +40,7 @@ class CalendarView extends Component
     public string $blockEndTime = '18:00';
     public bool $blockAllDay = false;
     public string $blockReason = '';
+    public ?int $blockStaffId = null;
     public ?int $confirmBlockId = null;
     public bool $showConfirmBlock = false;
 
@@ -56,6 +60,7 @@ class CalendarView extends Component
     public string $editTime = '';
     public string $editNotes = '';
     public ?int $editServiceId = null;
+    public ?int $editStaffId = null;
     public ?int $editClientId = null;
     public string $editStatus = 'pending';
 
@@ -73,6 +78,7 @@ class CalendarView extends Component
     public string $createContactEmail = '';
     public string $createContactType = 'existing'; // existing | new
     public string $createEndsAt = '';
+    public ?int $createStaffId = null;
 
     public function mount(): void
     {
@@ -134,19 +140,26 @@ class CalendarView extends Component
             return;
         }
 
-        $this->reset(['createClientId', 'createContactId', 'createServiceId', 'createNotes', 'createContactPhone', 'createContactPhoneCode', 'createContactName', 'createContactEmail', 'createEndsAt']);
+        $this->reset(['createClientId', 'createContactId', 'createServiceId', 'createStaffId', 'createNotes', 'createContactPhone', 'createContactPhoneCode', 'createContactName', 'createContactEmail', 'createEndsAt']);
         $this->createContactPhoneCode = '+57';
         $this->createContactType = 'existing';
         $this->createDate     = $date ?? $this->currentDate;
         $this->createTime     = $time ?? '09:00';
         $this->createClientId = $this->filterClientId;
+        $this->createStaffId  = $this->filterStaffId; // pre-fill si hay filtro activo
         $this->showCreate     = true;
+    }
+
+    public function updatedFilterClientId(): void
+    {
+        $this->filterStaffId = null;
     }
 
     public function updatedCreateClientId(): void
     {
         $this->createContactId = null;
         $this->createServiceId = null;
+        $this->createStaffId = null;
         $this->createEndsAt = '';
     }
 
@@ -183,6 +196,7 @@ class CalendarView extends Component
             'createTime'      => 'required',
             'createClientId'  => 'required|exists:clients,id',
             'createServiceId' => 'required|exists:services,id',
+            'createStaffId'   => 'nullable|exists:staff_members,id',
             'createContactPhone' => $this->createContactType === 'new' ? 'required|string' : 'nullable',
             'createContactName'  => $this->createContactType === 'new' ? 'required|string|max:120' : 'nullable',
             'createContactEmail' => $this->createContactType === 'new' ? 'nullable|email' : 'nullable',
@@ -240,14 +254,15 @@ class CalendarView extends Component
         }
 
         $appt = Appointment::create([
-            'client_id'    => $this->createClientId,
-            'contact_id'   => $contact->id,
-            'service_id'   => $service->id,
-            'title'        => $service->name,
-            'scheduled_at' => $scheduledAt,
-            'ends_at'      => $endsAt,
-            'status'       => 'pending',
-            'notes'        => $this->createNotes ?: null,
+            'client_id'       => $this->createClientId,
+            'contact_id'      => $contact->id,
+            'service_id'      => $service->id,
+            'staff_member_id' => $this->createStaffId,
+            'title'           => $service->name,
+            'scheduled_at'    => $scheduledAt,
+            'ends_at'         => $endsAt,
+            'status'          => 'pending',
+            'notes'           => $this->createNotes ?: null,
         ]);
 
         if ($contact->email) {
@@ -270,6 +285,7 @@ class CalendarView extends Component
         $this->editTime      = $appt->scheduled_at->format('H:i');
         $this->editNotes     = $appt->notes ?? '';
         $this->editServiceId = $appt->service_id;
+        $this->editStaffId   = $appt->staff_member_id;
         $this->editClientId  = $appt->client_id;
         $this->editStatus    = $appt->status;
         $this->showEdit      = true;
@@ -315,11 +331,12 @@ class CalendarView extends Component
         $nowConfirming = $this->editStatus === 'confirmed' && !$wasConfirmed;
 
         $updateData = [
-            'scheduled_at' => $start,
-            'ends_at'      => $start->copy()->addMinutes($service->duration_minutes),
-            'service_id'   => $this->editServiceId,
-            'notes'        => $this->editNotes ?: null,
-            'status'       => $this->editStatus,
+            'scheduled_at'    => $start,
+            'ends_at'         => $start->copy()->addMinutes($service->duration_minutes),
+            'service_id'      => $this->editServiceId,
+            'staff_member_id' => $this->editStaffId,
+            'notes'           => $this->editNotes ?: null,
+            'status'          => $this->editStatus,
         ];
 
         if ($nowConfirming) {
@@ -426,7 +443,7 @@ class CalendarView extends Component
 
     public function openBlock(): void
     {
-        $this->reset(['blockClientId', 'blockDate', 'blockStartTime', 'blockEndTime', 'blockAllDay', 'blockReason']);
+        $this->reset(['blockClientId', 'blockStaffId', 'blockDate', 'blockStartTime', 'blockEndTime', 'blockAllDay', 'blockReason']);
         $this->blockDate      = $this->currentDate;
         $this->blockStartTime = '08:00';
         $this->blockEndTime   = '18:00';
@@ -465,11 +482,12 @@ class CalendarView extends Component
         }
 
         AgendaBlock::create([
-            'client_id' => $this->blockClientId,
-            'starts_at' => $starts,
-            'ends_at'   => $ends,
-            'all_day'   => $this->blockAllDay,
-            'reason'    => $this->blockReason,
+            'client_id'       => $this->blockClientId,
+            'staff_member_id' => $this->blockStaffId,
+            'starts_at'       => $starts,
+            'ends_at'         => $ends,
+            'all_day'         => $this->blockAllDay,
+            'reason'          => $this->blockReason,
         ]);
 
         $this->showBlock = false;
@@ -577,24 +595,31 @@ class CalendarView extends Component
 
         if (! $this->filterClientId) {
             return view('livewire.calendar.calendar-view', [
-                'appointments'   => collect(),
-                'clients'        => $clients,
-                'dateLabel'      => $dateLabel,
-                'editServices'   => collect(),
-                'createServices' => collect(),
-                'createContacts' => collect(),
-                'blocks'         => collect(),
-                'blocksByDay'    => [],
-                'scheduleByDow'  => [],
+                'appointments'      => collect(),
+                'clients'           => $clients,
+                'dateLabel'         => $dateLabel,
+                'editServices'      => collect(),
+                'createServices'    => collect(),
+                'createContacts'    => collect(),
+                'blocks'            => collect(),
+                'blocksByDay'       => [],
+                'scheduleByDow'     => [],
+                'staffMembers'      => collect(),
+                'createStaffMembers' => collect(),
+                'editStaffMembers'  => collect(),
             ]);
         }
 
-        $query = Appointment::with(['contact', 'client', 'service', 'payments'])
+        $query = Appointment::with(['contact', 'client', 'service', 'staffMember', 'payments'])
             ->whereBetween('scheduled_at', [$start, $end])
             ->where('status', '!=', 'cancelled')
             ->orderBy('scheduled_at');
 
         $query->where('client_id', $this->filterClientId);
+
+        if ($this->filterStaffId) {
+            $query->where('staff_member_id', $this->filterStaffId);
+        }
 
         $editServices = $this->editClientId
             ? Service::where('client_id', $this->editClientId)->where('active', true)->get()
@@ -631,16 +656,31 @@ class CalendarView extends Component
             }
         }
 
+        $staffMembers = $this->filterClientId
+            ? StaffMember::where('client_id', $this->filterClientId)->where('active', true)->orderBy('name')->get()
+            : collect();
+
+        $createStaffMembers = $this->createClientId
+            ? StaffMember::where('client_id', $this->createClientId)->where('active', true)->orderBy('name')->get()
+            : collect();
+
+        $editStaffMembers = $this->editClientId
+            ? StaffMember::where('client_id', $this->editClientId)->where('active', true)->orderBy('name')->get()
+            : collect();
+
         return view('livewire.calendar.calendar-view', [
-            'appointments'   => $query->get(),
-            'clients'        => $clients,
-            'dateLabel'      => $dateLabel,
-            'editServices'   => $editServices,
-            'createServices' => $createServices,
-            'createContacts' => $createContacts,
-            'blocks'         => $blocks,
-            'blocksByDay'    => $blocksByDay,
-            'scheduleByDow'  => $scheduleByDow,
+            'appointments'       => $query->get(),
+            'clients'            => $clients,
+            'dateLabel'          => $dateLabel,
+            'editServices'       => $editServices,
+            'createServices'     => $createServices,
+            'createContacts'     => $createContacts,
+            'blocks'             => $blocks,
+            'blocksByDay'        => $blocksByDay,
+            'scheduleByDow'      => $scheduleByDow,
+            'staffMembers'       => $staffMembers,
+            'createStaffMembers' => $createStaffMembers,
+            'editStaffMembers'   => $editStaffMembers,
         ]);
     }
 }

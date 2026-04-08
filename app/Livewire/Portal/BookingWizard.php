@@ -10,6 +10,7 @@ use App\Models\Client;
 use App\Models\ClientSchedule;
 use App\Models\Contact;
 use App\Models\Service;
+use App\Models\StaffMember;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Mail;
 use Livewire\Component;
@@ -24,13 +25,17 @@ class BookingWizard extends Component
     // Step 1 — Service selection
     public ?int $selectedServiceId = null;
 
-    // Step 2 — Date/time selection
+    // Step 2 — Staff selection (optional)
+    public ?int $selectedStaffId = null;
+    public bool $hasStaff = false;
+
+    // Step 3 — Date/time selection
     public string $weekStart;
     public string $windowDay;   // first day of the 2-day visible window
     public ?string $selectedDate = null;
     public ?string $selectedTime = null;
 
-    // Step 3 — Customer data
+    // Step 4 — Customer data
     public string $customerName      = '';
     public string $customerPhoneCode = '+57';
     public string $customerPhone     = '';
@@ -51,18 +56,35 @@ class BookingWizard extends Component
     public function selectService(int $serviceId): void
     {
         $this->selectedServiceId = $serviceId;
+        $this->selectedStaffId   = null;
         $this->selectedDate      = null;
         $this->selectedTime      = null;
         $this->windowDay         = now()->format('Y-m-d');
         $this->weekStart         = now()->startOfWeek()->format('Y-m-d');
-        $this->step              = 2;
+        $this->hasStaff          = $this->client->activeStaffMembers()->exists();
+
+        if ($this->hasStaff) {
+            $this->step = 2; // staff selection
+        } else {
+            $this->step = 3; // skip to date/time
+        }
+    }
+
+    public function selectStaff(?int $staffId): void
+    {
+        $this->selectedStaffId = $staffId;
+        $this->selectedDate    = null;
+        $this->selectedTime    = null;
+        $this->windowDay       = now()->format('Y-m-d');
+        $this->weekStart       = now()->startOfWeek()->format('Y-m-d');
+        $this->step            = 3;
     }
 
     public function selectSlot(string $date, string $time): void
     {
         $this->selectedDate = $date;
         $this->selectedTime = $time;
-        $this->step         = 3;
+        $this->step         = 4;
     }
 
     public function selectWindowDay(string $date): void
@@ -110,6 +132,8 @@ class BookingWizard extends Component
     {
         $this->step              = 1;
         $this->selectedServiceId = null;
+        $this->selectedStaffId   = null;
+        $this->hasStaff          = false;
         $this->selectedDate      = null;
         $this->selectedTime      = null;
         $this->customerName      = '';
@@ -168,12 +192,17 @@ class BookingWizard extends Component
         $current = $day->copy()->setTime((int)$oh, (int)$om);
         $closes  = $day->copy()->setTime((int)$ch, (int)$cm);
 
-        $appointments = Appointment::where('client_id', $this->client->id)
+        $apptQuery = Appointment::where('client_id', $this->client->id)
             ->whereDate('scheduled_at', $day)
-            ->whereIn('status', ['confirmed', 'pending'])
-            ->get(['scheduled_at', 'ends_at']);
+            ->whereIn('status', ['confirmed', 'pending']);
 
-        $blocks = AgendaBlock::where('client_id', $this->client->id)
+        if ($this->selectedStaffId) {
+            $apptQuery->where('staff_member_id', $this->selectedStaffId);
+        }
+
+        $appointments = $apptQuery->get(['scheduled_at', 'ends_at']);
+
+        $blockQuery = AgendaBlock::where('client_id', $this->client->id)
             ->where(function ($q) use ($day) {
                 $q->where('all_day', true)
                   ->orWhere(function ($q2) use ($day) {
@@ -181,8 +210,16 @@ class BookingWizard extends Component
                          ->whereDate('ends_at',   '>=', $day);
                   });
             })
-            ->active()
-            ->get(['starts_at', 'ends_at', 'all_day']);
+            ->active();
+
+        if ($this->selectedStaffId) {
+            $blockQuery->where(function ($q) {
+                $q->whereNull('staff_member_id')
+                  ->orWhere('staff_member_id', $this->selectedStaffId);
+            });
+        }
+
+        $blocks = $blockQuery->get(['starts_at', 'ends_at', 'all_day']);
 
         $slots = [];
 
@@ -245,13 +282,14 @@ class BookingWizard extends Component
         );
 
         $appointment = Appointment::create([
-            'client_id'    => $this->client->id,
-            'contact_id'   => $contact->id,
-            'service_id'   => $service->id,
-            'title'        => $service->name,
-            'scheduled_at' => $scheduledAt,
-            'ends_at'      => $endsAt,
-            'status'       => 'pending',
+            'client_id'       => $this->client->id,
+            'contact_id'      => $contact->id,
+            'service_id'      => $service->id,
+            'staff_member_id' => $this->selectedStaffId,
+            'title'           => $service->name,
+            'scheduled_at'    => $scheduledAt,
+            'ends_at'         => $endsAt,
+            'status'          => 'pending',
         ]);
 
         $loaded = $appointment->load(['service', 'contact', 'client']);
@@ -285,12 +323,13 @@ class BookingWizard extends Component
         $selectedService = $this->selectedServiceId
             ? Service::find($this->selectedServiceId)
             : null;
-        $windowSlots   = $this->step === 2 ? $this->availableSlotsForWindow() : [];
-        $weekActivity  = $this->step === 2 ? $this->weekDayActivity() : [];
+        $windowSlots   = $this->step === 3 ? $this->availableSlotsForWindow() : [];
+        $weekActivity  = $this->step === 3 ? $this->weekDayActivity() : [];
         $weekDays      = collect(range(0, 6))->map(
             fn($d) => Carbon::parse($this->weekStart)->addDays($d)
         );
         $windowDays    = collect([Carbon::parse($this->windowDay)]);
+        $staffMembers  = $this->client->activeStaffMembers()->get();
 
         return view('livewire.portal.booking-wizard', [
             'services'        => $services,
@@ -299,6 +338,7 @@ class BookingWizard extends Component
             'weekActivity'    => $weekActivity,
             'weekDays'        => $weekDays,
             'windowDays'      => $windowDays,
+            'staffMembers'    => $staffMembers,
         ]);
     }
 }

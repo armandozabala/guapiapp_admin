@@ -81,4 +81,14 @@ class Client extends Model
     {
         return $this->hasMany(Contact::class);
     }
+
+    public function staffMembers(): HasMany
+    {
+        return $this->hasMany(StaffMember::class)->orderBy('name');
+    }
+
+    public function activeStaffMembers(): HasMany
+    {
+        return $this->hasMany(StaffMember::class)->where('active', true)->orderBy('name');
+    }
 }

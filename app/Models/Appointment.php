@@ -13,7 +13,7 @@ class Appointment extends Model
     use HasFactory;
 
     protected $fillable = [
-        'client_id', 'contact_id', 'service_id',
+        'client_id', 'contact_id', 'service_id', 'staff_member_id',
         'title', 'scheduled_at', 'ends_at',
         'status', 'notes', 'google_event_id',
         'reminder_sent_at', 'reminder_2h_sent_at',
@@ -50,6 +50,11 @@ class Appointment extends Model
     public function service(): BelongsTo
     {
         return $this->belongsTo(Service::class);
+    }
+
+    public function staffMember(): BelongsTo
+    {
+        return $this->belongsTo(StaffMember::class);
     }
 
     public function isPending(): bool { return $this->status === 'pending'; }

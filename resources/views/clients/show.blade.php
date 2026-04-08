@@ -11,6 +11,9 @@
 
         <div class="max-w-4xl mx-auto">
             <livewire:services.service-list :client="$client" />
+            <div class="mt-8">
+                <livewire:clients.staff-member-list :client="$client" />
+            </div>
             <livewire:clients.schedule-editor :client="$client" />
         </div>
     </div>

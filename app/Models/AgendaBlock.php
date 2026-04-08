@@ -8,11 +8,16 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class AgendaBlock extends Model
 {
-    protected $fillable = ['client_id', 'starts_at', 'ends_at', 'all_day', 'reason'];
+    protected $fillable = ['client_id', 'staff_member_id', 'starts_at', 'ends_at', 'all_day', 'reason'];
 
     public function client(): BelongsTo
     {
         return $this->belongsTo(Client::class);
+    }
+
+    public function staffMember(): BelongsTo
+    {
+        return $this->belongsTo(StaffMember::class);
     }
 
     protected $casts = [
