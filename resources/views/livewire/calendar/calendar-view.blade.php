@@ -1669,7 +1669,13 @@
                         </div>
                         <div>
                             <h3 class="font-semibold text-gray-900">Compartir agenda</h3>
-                            <p class="text-xs text-gray-500 mt-0.5">Enlace público de solo lectura por negocio</p>
+                            <p class="text-xs text-gray-500 mt-0.5">
+                                @if($filterStaffId)
+                                    Enlace personal del empleado seleccionado
+                                @else
+                                    Enlace del negocio y sus empleados
+                                @endif
+                            </p>
                         </div>
                     </div>
                     <button wire:click="$set('showShare', false)"
@@ -1681,56 +1687,9 @@
                 </div>
 
                 {{-- Cuerpo --}}
-                <div class="px-6 py-5 space-y-4">
-                    <p class="text-xs text-gray-500">
-                        Enlace público de solo lectura. No requiere contraseña.
-                    </p>
+                <div class="px-6 py-5 space-y-5 max-h-[70vh] overflow-y-auto">
 
-                    @if($filterClientId)
-                        {{-- Negocio ya seleccionado en el filtro --}}
-                        @php
-                            $sharedClient = $clients->firstWhere('id', $filterClientId);
-                        @endphp
-                        @if($sharedClient)
-                            @php $portalUrl = route('portal.agenda', $sharedClient->portal_token); @endphp
-                            <div class="flex items-center gap-3 p-3 bg-gray-50 rounded-xl border border-gray-200">
-                                <div class="w-9 h-9 rounded-lg bg-green-100 flex items-center justify-center text-green-700 text-sm font-bold shrink-0">
-                                    {{ strtoupper(mb_substr($sharedClient->name, 0, 1)) }}
-                                </div>
-                                <div class="min-w-0">
-                                    <div class="text-sm font-semibold text-gray-900">{{ $sharedClient->name }}</div>
-                                    <div class="text-xs text-gray-400">Vista pública · solo lectura</div>
-                                </div>
-                                <a href="{{ $portalUrl }}" target="_blank"
-                                   class="ml-auto shrink-0 text-xs text-blue-600 hover:text-blue-700 flex items-center gap-1 font-medium">
-                                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                            d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/>
-                                    </svg>
-                                    Abrir
-                                </a>
-                            </div>
-                            <div class="flex items-center gap-2" x-data="{ copied: false }">
-                                <div class="flex-1 bg-gray-50 border border-gray-200 rounded-lg px-3 py-2 text-xs text-gray-500 font-mono truncate">
-                                    {{ $portalUrl }}
-                                </div>
-                                <button
-                                    @click="navigator.clipboard.writeText('{{ $portalUrl }}').then(() => { copied = true; setTimeout(() => copied = false, 2000) })"
-                                    class="shrink-0 flex items-center gap-1.5 px-3 py-2 rounded-lg border text-xs font-medium transition"
-                                    :class="copied ? 'border-green-300 bg-green-50 text-green-700' : 'border-gray-300 bg-white text-gray-700 hover:bg-gray-50'">
-                                    <svg x-show="!copied" class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                            d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/>
-                                    </svg>
-                                    <svg x-show="copied" class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
-                                    </svg>
-                                    <span x-text="copied ? 'Copiado' : 'Copiar'"></span>
-                                </button>
-                            </div>
-                        @endif
-
-                    @else
+                    @if(!$filterClientId)
                         {{-- Modo "todos" → dropdown para seleccionar --}}
                         <div>
                             <label class="block text-xs font-semibold text-gray-500 uppercase tracking-wider mb-1.5">Seleccionar negocio</label>
@@ -1742,23 +1701,85 @@
                                 @endforeach
                             </select>
                         </div>
+                    @endif
 
-                        @if($shareClientId)
+                    @php
+                        $resolvedClientId = $filterClientId ?: $shareClientId;
+                        $sharedClient     = $resolvedClientId ? $clients->firstWhere('id', $resolvedClientId) : null;
+                    @endphp
+
+                    @if($sharedClient)
+                        @php
+                            $allStaffMembers  = $sharedClient->staffMembers()->where('active', true)->orderBy('name')->get();
+                            $selectedStaff    = $filterStaffId ? $allStaffMembers->firstWhere('id', $filterStaffId) : null;
+                            $showAllStaff     = !$filterStaffId; // "Todos" activo → mostrar negocio + todos los empleados
+                        @endphp
+
+                        @if($selectedStaff)
+                            {{-- ── Empleado específico seleccionado ── --}}
                             @php
-                                $sharedClient = $clients->firstWhere('id', $shareClientId);
-                                $portalUrl    = $sharedClient ? route('portal.agenda', $sharedClient->portal_token) : null;
+                                $staffUrl   = route('portal.staff.agenda', $selectedStaff->portal_token);
+                                $smInitials = collect(explode(' ', $selectedStaff->name))->take(2)->map(fn($w) => strtoupper(substr($w, 0, 1)))->implode('');
                             @endphp
-                            @if($sharedClient && $portalUrl)
-                                <div class="flex items-center gap-3 p-3 bg-gray-50 rounded-xl border border-gray-200">
+                            <div x-data="{ copied: false }">
+                                <div class="flex items-center gap-3 p-3 bg-gray-50 rounded-xl border border-gray-200 mb-2">
+                                    <div class="w-9 h-9 rounded-lg flex items-center justify-center text-white text-xs font-bold shrink-0"
+                                         style="background-color: {{ $selectedStaff->color }}">
+                                        {{ $smInitials ?: '?' }}
+                                    </div>
+                                    <div class="min-w-0 flex-1">
+                                        <div class="text-sm font-semibold text-gray-900">{{ $selectedStaff->name }}</div>
+                                        <div class="text-xs text-gray-400">{{ $sharedClient->name }} · Agenda personal</div>
+                                    </div>
+                                    <a href="{{ $staffUrl }}" target="_blank"
+                                       class="shrink-0 text-xs text-blue-600 hover:text-blue-700 flex items-center gap-1 font-medium">
+                                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                                d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/>
+                                        </svg>
+                                        Abrir
+                                    </a>
+                                </div>
+                                <div class="flex items-center gap-2">
+                                    <div class="flex-1 bg-gray-50 border border-gray-200 rounded-lg px-3 py-2 text-xs text-gray-500 font-mono truncate">
+                                        {{ $staffUrl }}
+                                    </div>
+                                    <button
+                                        @click="navigator.clipboard.writeText('{{ $staffUrl }}').then(() => { copied = true; setTimeout(() => copied = false, 2000) })"
+                                        class="shrink-0 flex items-center gap-1.5 px-3 py-2 rounded-lg border text-xs font-medium transition"
+                                        :class="copied ? 'border-green-300 bg-green-50 text-green-700' : 'border-gray-300 bg-white text-gray-700 hover:bg-gray-50'">
+                                        <svg x-show="!copied" class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                                d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/>
+                                        </svg>
+                                        <svg x-show="copied" class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
+                                        </svg>
+                                        <span x-text="copied ? 'Copiado' : 'Copiar'"></span>
+                                    </button>
+                                </div>
+                            </div>
+
+                        @else
+                            {{-- ── "Todos" → link del negocio + todos los empleados ── --}}
+                            @php $portalUrl = route('portal.agenda', $sharedClient->portal_token); @endphp
+
+                            {{-- Link del negocio --}}
+                            <div>
+                                <div class="flex items-center gap-2 mb-2">
+                                    <span class="text-xs font-semibold text-gray-500 uppercase tracking-wider">Agenda del negocio</span>
+                                    <div class="flex-1 h-px bg-gray-100"></div>
+                                </div>
+                                <div class="flex items-center gap-3 p-3 bg-gray-50 rounded-xl border border-gray-200 mb-2">
                                     <div class="w-9 h-9 rounded-lg bg-green-100 flex items-center justify-center text-green-700 text-sm font-bold shrink-0">
                                         {{ strtoupper(mb_substr($sharedClient->name, 0, 1)) }}
                                     </div>
-                                    <div class="min-w-0">
+                                    <div class="min-w-0 flex-1">
                                         <div class="text-sm font-semibold text-gray-900">{{ $sharedClient->name }}</div>
-                                        <div class="text-xs text-gray-400">Vista pública · solo lectura</div>
+                                        <div class="text-xs text-gray-400">Todas las citas del negocio</div>
                                     </div>
                                     <a href="{{ $portalUrl }}" target="_blank"
-                                       class="ml-auto shrink-0 text-xs text-blue-600 hover:text-blue-700 flex items-center gap-1 font-medium">
+                                       class="shrink-0 text-xs text-blue-600 hover:text-blue-700 flex items-center gap-1 font-medium">
                                         <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                                 d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/>
@@ -1784,12 +1805,69 @@
                                         <span x-text="copied ? 'Copiado' : 'Copiar'"></span>
                                     </button>
                                 </div>
-                            @endif
-                        @else
-                            <div class="text-center py-6 text-gray-400 text-sm">
-                                Seleccioná un negocio para ver su enlace
                             </div>
+
+                            {{-- Links por empleado --}}
+                            @if($allStaffMembers->count())
+                                <div>
+                                    <div class="flex items-center gap-2 mb-2">
+                                        <span class="text-xs font-semibold text-gray-500 uppercase tracking-wider">Agenda por empleado</span>
+                                        <div class="flex-1 h-px bg-gray-100"></div>
+                                    </div>
+                                    <div class="space-y-2">
+                                        @foreach($allStaffMembers as $sm)
+                                            @php
+                                                $staffUrl   = route('portal.staff.agenda', $sm->portal_token);
+                                                $smInitials = collect(explode(' ', $sm->name))->take(2)->map(fn($w) => strtoupper(substr($w, 0, 1)))->implode('');
+                                            @endphp
+                                            <div x-data="{ copied: false }">
+                                                <div class="flex items-center gap-3 p-3 bg-gray-50 rounded-xl border border-gray-200 mb-1.5">
+                                                    <div class="w-9 h-9 rounded-lg flex items-center justify-center text-white text-xs font-bold shrink-0"
+                                                         style="background-color: {{ $sm->color }}">
+                                                        {{ $smInitials ?: '?' }}
+                                                    </div>
+                                                    <div class="min-w-0 flex-1">
+                                                        <div class="text-sm font-semibold text-gray-900">{{ $sm->name }}</div>
+                                                        <div class="text-xs text-gray-400">Agenda personal · solo lectura</div>
+                                                    </div>
+                                                    <a href="{{ $staffUrl }}" target="_blank"
+                                                       class="shrink-0 text-xs text-blue-600 hover:text-blue-700 flex items-center gap-1 font-medium">
+                                                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                                                d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/>
+                                                        </svg>
+                                                        Abrir
+                                                    </a>
+                                                </div>
+                                                <div class="flex items-center gap-2">
+                                                    <div class="flex-1 bg-gray-50 border border-gray-200 rounded-lg px-3 py-2 text-xs text-gray-500 font-mono truncate">
+                                                        {{ $staffUrl }}
+                                                    </div>
+                                                    <button
+                                                        @click="navigator.clipboard.writeText('{{ $staffUrl }}').then(() => { copied = true; setTimeout(() => copied = false, 2000) })"
+                                                        class="shrink-0 flex items-center gap-1.5 px-3 py-2 rounded-lg border text-xs font-medium transition"
+                                                        :class="copied ? 'border-green-300 bg-green-50 text-green-700' : 'border-gray-300 bg-white text-gray-700 hover:bg-gray-50'">
+                                                        <svg x-show="!copied" class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                                                d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/>
+                                                        </svg>
+                                                        <svg x-show="copied" class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
+                                                        </svg>
+                                                        <span x-text="copied ? 'Copiado' : 'Copiar'"></span>
+                                                    </button>
+                                                </div>
+                                            </div>
+                                        @endforeach
+                                    </div>
+                                </div>
+                            @endif
                         @endif
+
+                    @elseif(!$filterClientId)
+                        <div class="text-center py-6 text-gray-400 text-sm">
+                            Seleccioná un negocio para ver sus enlaces
+                        </div>
                     @endif
                 </div>
 

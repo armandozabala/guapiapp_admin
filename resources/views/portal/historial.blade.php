@@ -22,7 +22,7 @@
 
             {{-- Back + title --}}
             <div class="flex items-center gap-3 mb-5">
-                <a href="{{ route('portal.agenda', $client->portal_token) }}"
+                <a href="{{ isset($staff) ? route('portal.staff.agenda', $staff->portal_token) : route('portal.agenda', $client->portal_token) }}"
                    class="w-8 h-8 rounded-xl bg-white/15 hover:bg-white/25 flex items-center justify-center transition border border-white/20 shrink-0">
                     <svg class="w-4 h-4 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/>

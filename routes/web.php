@@ -17,6 +17,12 @@ Route::prefix('webhook/whatsapp')
     });
 
 Route::middleware('throttle:60,1')->group(function () {
+    Route::get('/portal/staff/{staffToken}', [App\Http\Controllers\ClientPortalController::class, 'showStaff'])
+        ->name('portal.staff.agenda');
+
+    Route::get('/portal/staff/{staffToken}/historial', [App\Http\Controllers\ClientPortalController::class, 'historyStaff'])
+        ->name('portal.staff.history');
+
     Route::get('/portal/{token}', [App\Http\Controllers\ClientPortalController::class, 'show'])
         ->name('portal.agenda');
 

@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Agenda — {{ $client->name }}</title>
+    <title>Agenda — {{ isset($staff) ? $staff->name.' · '.$client->name : $client->name }}</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link href="https://fonts.googleapis.com/css2?family=Google+Sans:wght@400;500;600;700&family=Roboto:wght@400;500&display=swap" rel="stylesheet"/>
     @vite('resources/css/app.css')
@@ -14,13 +14,30 @@
 </head>
 <body class="min-h-screen">
 
+    @php
+        $isStaffMode  = isset($staff);
+        $headerColor1 = $isStaffMode ? $staff->color : '#4a90d9';
+        // Darken the staff color for gradient end
+        $headerColor2 = $isStaffMode ? $staff->color : '#1e5199';
+    @endphp
+
     {{-- ── Header ───────────────────────────────────────────── --}}
-    <div style="background: linear-gradient(160deg, #4a90d9 0%, #2c6fba 60%, #1e5199 100%)">
+    <div style="background: linear-gradient(160deg, {{ $headerColor1 }}ee 0%, {{ $headerColor2 }}cc 100%)">
         <div class="max-w-lg mx-auto px-4 pt-8 pb-6 relative overflow-hidden">
 
-            {{-- Logo + nombre --}}
+            {{-- Logo / Avatar + nombre --}}
             <div class="flex items-center gap-3 mb-6 relative">
-                @if($client->logo_path)
+                @if($isStaffMode)
+                    {{-- Staff avatar with initials --}}
+                    @php
+                        $initials = collect(explode(' ', $staff->name))
+                            ->take(2)->map(fn($w) => strtoupper(substr($w, 0, 1)))->implode('');
+                    @endphp
+                    <div class="w-12 h-12 rounded-2xl flex items-center justify-center font-bold text-xl shadow-lg border-2 border-white/30 shrink-0"
+                         style="background: rgba(255,255,255,0.25)">
+                        <span class="text-white">{{ $initials ?: '?' }}</span>
+                    </div>
+                @elseif($client->logo_path)
                     <img src="{{ $client->logo_url }}"
                          class="w-12 h-12 rounded-2xl object-cover shadow-lg border-2 border-white/25 shrink-0"
                          alt="{{ $client->name }}">
@@ -30,14 +47,25 @@
                     </div>
                 @endif
                 <div>
-                    <h1 class="text-lg font-bold text-white leading-tight">{{ $client->name }}</h1>
-                    <span class="inline-flex items-center gap-1 text-xs font-medium text-white/75 mt-0.5">
-                        <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/>
-                        </svg>
-                        Agenda de citas
-                    </span>
+                    @if($isStaffMode)
+                        <h1 class="text-lg font-bold text-white leading-tight">{{ $staff->name }}</h1>
+                        <span class="inline-flex items-center gap-1 text-xs font-medium text-white/80 mt-0.5">
+                            <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                    d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/>
+                            </svg>
+                            {{ $client->name }}
+                        </span>
+                    @else
+                        <h1 class="text-lg font-bold text-white leading-tight">{{ $client->name }}</h1>
+                        <span class="inline-flex items-center gap-1 text-xs font-medium text-white/75 mt-0.5">
+                            <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                    d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/>
+                            </svg>
+                            Agenda de citas
+                        </span>
+                    @endif
                 </div>
             </div>
 
@@ -65,6 +93,19 @@
                 </a>
             </div>
 
+            {{-- Badge staff mode / business mode --}}
+            @if($isStaffMode)
+                <div class="flex items-center justify-center mb-3">
+                    <span class="inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1 rounded-full bg-white/20 text-white/90 border border-white/25">
+                        <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/>
+                        </svg>
+                        Agenda personal
+                    </span>
+                </div>
+            @endif
+
             {{-- Strip semanal --}}
             <div class="grid grid-cols-7 gap-1 relative">
                 @foreach($weekDays as $day)
@@ -75,8 +116,9 @@
                     <a href="?date={{ $day->format('Y-m-d') }}"
                        class="flex flex-col items-center py-2 rounded-xl transition
                            {{ $isActive
-                               ? 'bg-white text-blue-700 shadow-lg'
-                               : 'bg-white/10 text-white/80 hover:bg-white/20 border border-white/10' }}">
+                               ? 'bg-white shadow-lg'
+                               : 'bg-white/10 text-white/80 hover:bg-white/20 border border-white/10' }}"
+                       @if($isActive) style="color: {{ $headerColor1 }}" @endif>
                         <span class="text-xs font-semibold uppercase tracking-wide">
                             {{ $day->isoFormat('ddd') }}
                         </span>
@@ -117,7 +159,8 @@
                 $durText = $dur >= 60
                     ? floor($dur/60).'h'.($dur%60 ? ' '.($dur%60).'min' : '')
                     : $dur.'min';
-                $color   = $palette[$i % count($palette)];
+                // In staff mode use the staff color; in business mode rotate palette
+                $color   = $isStaffMode ? $staff->color : $palette[$i % count($palette)];
             @endphp
             <div class="bg-white rounded-2xl shadow-sm overflow-hidden mb-3 flex border border-gray-100">
                 {{-- Color bar --}}
@@ -278,7 +321,7 @@
 
         {{-- ── Link al historial ─────────────────────────────── --}}
         <div class="mt-6">
-            <a href="{{ route('portal.history', $client->portal_token) }}"
+            <a href="{{ $isStaffMode ? route('portal.staff.history', $staff->portal_token) : route('portal.history', $client->portal_token) }}"
                class="flex items-center justify-between w-full bg-white border border-gray-200 rounded-2xl px-4 py-3.5 shadow-sm hover:shadow-md transition-shadow group">
                 <div class="flex items-center gap-3">
                     <div class="w-9 h-9 rounded-xl flex items-center justify-center" style="background:#4a90d915">
@@ -289,7 +332,9 @@
                     </div>
                     <div>
                         <div class="text-sm font-semibold text-gray-800">Historial de citas</div>
-                        <div class="text-xs text-gray-400">Ver todas las citas pasadas y su estado</div>
+                        <div class="text-xs text-gray-400">
+                            {{ $isStaffMode ? 'Ver tus citas pasadas y pagos' : 'Ver todas las citas pasadas y su estado' }}
+                        </div>
                     </div>
                 </div>
                 <svg class="w-4 h-4 text-gray-300 group-hover:text-blue-500 transition-colors" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -305,7 +350,7 @@
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                         d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/>
                 </svg>
-                Vista de solo lectura · {{ $client->name }}
+                Vista de solo lectura · {{ $isStaffMode ? $staff->name.' · '.$client->name : $client->name }}
             </div>
         </div>
     </div>

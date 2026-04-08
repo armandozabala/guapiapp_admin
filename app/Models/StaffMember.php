@@ -5,10 +5,18 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Str;
 
 class StaffMember extends Model
 {
-    protected $fillable = ['client_id', 'name', 'color', 'phone', 'active'];
+    protected $fillable = ['client_id', 'name', 'color', 'phone', 'active', 'portal_token'];
+
+    protected static function booted(): void
+    {
+        static::creating(function (self $staff) {
+            $staff->portal_token ??= (string) Str::uuid();
+        });
+    }
 
     protected $casts = [
         'active' => 'boolean',
