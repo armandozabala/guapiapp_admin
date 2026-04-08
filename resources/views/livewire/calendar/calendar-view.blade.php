@@ -41,6 +41,10 @@
 
     if ($view === 'week') {
         $days = collect(range(0, 6))->map(fn($d) => $date->copy()->startOfWeek()->addDays($d));
+    } elseif ($view === '2days') {
+        $days = collect(range(0, 1))->map(fn($d) => $date->copy()->addDays($d));
+    } elseif ($view === '3days') {
+        $days = collect(range(0, 2))->map(fn($d) => $date->copy()->addDays($d));
     } elseif ($view === '4days') {
         $days = collect(range(0, 3))->map(fn($d) => $date->copy()->addDays($d));
     } else {
@@ -203,10 +207,12 @@
 
                 {{-- Vista toggle desktop --}}
                 <div class="flex border border-gray-200 rounded-lg overflow-hidden text-xs font-semibold bg-white">
-                    <button wire:click="$set('view','day')" class="px-3 py-2 transition {{ $view === 'day' ? 'bg-gray-900 text-white' : 'text-gray-500 hover:bg-gray-50' }}">Día</button>
-                    <button wire:click="$set('view','4days')" class="px-3 py-2 border-l border-gray-200 transition {{ $view === '4days' ? 'bg-gray-900 text-white' : 'text-gray-500 hover:bg-gray-50' }}">4 días</button>
-                    <button wire:click="$set('view','week')" class="px-3 py-2 border-l border-gray-200 transition {{ $view === 'week' ? 'bg-gray-900 text-white' : 'text-gray-500 hover:bg-gray-50' }}">Semana</button>
-                    <button wire:click="$set('view','month')" class="px-3 py-2 border-l border-gray-200 transition {{ $view === 'month' ? 'bg-gray-900 text-white' : 'text-gray-500 hover:bg-gray-50' }}">Mes</button>
+                    <button wire:click="$set('view','day')"   class="px-2.5 py-2 transition {{ $view === 'day'   ? 'bg-gray-900 text-white' : 'text-gray-500 hover:bg-gray-50' }}">Hoy</button>
+                    <button wire:click="$set('view','2days')" class="px-2.5 py-2 border-l border-gray-200 transition {{ $view === '2days' ? 'bg-gray-900 text-white' : 'text-gray-500 hover:bg-gray-50' }}">2d</button>
+                    <button wire:click="$set('view','3days')" class="px-2.5 py-2 border-l border-gray-200 transition {{ $view === '3days' ? 'bg-gray-900 text-white' : 'text-gray-500 hover:bg-gray-50' }}">3d</button>
+                    <button wire:click="$set('view','4days')" class="px-2.5 py-2 border-l border-gray-200 transition {{ $view === '4days' ? 'bg-gray-900 text-white' : 'text-gray-500 hover:bg-gray-50' }}">4d</button>
+                    <button wire:click="$set('view','week')"  class="px-2.5 py-2 border-l border-gray-200 transition {{ $view === 'week'  ? 'bg-gray-900 text-white' : 'text-gray-500 hover:bg-gray-50' }}">Semana</button>
+                    <button wire:click="$set('view','month')" class="px-2.5 py-2 border-l border-gray-200 transition {{ $view === 'month' ? 'bg-gray-900 text-white' : 'text-gray-500 hover:bg-gray-50' }}">Mes</button>
                 </div>
             </div>
 
@@ -274,9 +280,12 @@
 
             {{-- Vista toggle mobile --}}
             <div class="flex border border-gray-200 rounded-lg overflow-hidden text-xs font-semibold bg-white shrink-0">
-                <button wire:click="$set('view','day')" class="px-2.5 py-2 transition {{ $view === 'day' ? 'bg-gray-900 text-white' : 'text-gray-500 hover:bg-gray-50' }}">1d</button>
-                <button wire:click="$set('view','4days')" class="px-2.5 py-2 border-l border-gray-200 transition {{ $view === '4days' ? 'bg-gray-900 text-white' : 'text-gray-500 hover:bg-gray-50' }}">2d</button>
-                <button wire:click="$set('view','month')" class="px-2.5 py-2 border-l border-gray-200 transition {{ $view === 'month' ? 'bg-gray-900 text-white' : 'text-gray-500 hover:bg-gray-50' }}">Mes</button>
+                <button wire:click="$set('view','day')"   class="px-2 py-2 transition {{ $view === 'day'   ? 'bg-gray-900 text-white' : 'text-gray-500 hover:bg-gray-50' }}">1d</button>
+                <button wire:click="$set('view','2days')" class="px-2 py-2 border-l border-gray-200 transition {{ $view === '2days' ? 'bg-gray-900 text-white' : 'text-gray-500 hover:bg-gray-50' }}">2d</button>
+                <button wire:click="$set('view','3days')" class="px-2 py-2 border-l border-gray-200 transition {{ $view === '3days' ? 'bg-gray-900 text-white' : 'text-gray-500 hover:bg-gray-50' }}">3d</button>
+                <button wire:click="$set('view','4days')" class="px-2 py-2 border-l border-gray-200 transition {{ $view === '4days' ? 'bg-gray-900 text-white' : 'text-gray-500 hover:bg-gray-50' }}">4d</button>
+                <button wire:click="$set('view','week')"  class="px-2 py-2 border-l border-gray-200 transition {{ $view === 'week'  ? 'bg-gray-900 text-white' : 'text-gray-500 hover:bg-gray-50' }}">7d</button>
+                <button wire:click="$set('view','month')" class="px-2 py-2 border-l border-gray-200 transition {{ $view === 'month' ? 'bg-gray-900 text-white' : 'text-gray-500 hover:bg-gray-50' }}">Mes</button>
             </div>
         </div>
 
@@ -300,7 +309,7 @@
         @endif
 
         {{-- Day headers (week / 3days view) --}}
-        @if($view === 'week' || $view === '4days')
+        @if(in_array($view, ['week', '4days', '3days', '2days']))
         <div class="flex border-t border-gray-100">
             <div class="w-16 shrink-0 border-r border-gray-100"></div>
             @foreach($days as $day)

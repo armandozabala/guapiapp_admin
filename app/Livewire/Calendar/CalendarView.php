@@ -20,7 +20,7 @@ use Livewire\Component;
 
 class CalendarView extends Component
 {
-    public string $view = '4days';
+    public string $view = '3days';
     public string $currentDate;
     #[Url(as: 'negocio', except: null)]
     public ?int $filterClientId = null;
@@ -90,6 +90,8 @@ class CalendarView extends Component
         $this->currentDate = Carbon::parse($this->currentDate)
             ->sub(match($this->view) {
                 'day'    => '1 day',
+                '2days'  => '2 days',
+                '3days'  => '3 days',
                 '4days'  => '4 days',
                 'week'   => '1 week',
                 'month'  => '1 month',
@@ -102,6 +104,8 @@ class CalendarView extends Component
         $this->currentDate = Carbon::parse($this->currentDate)
             ->add(match($this->view) {
                 'day'    => '1 day',
+                '2days'  => '2 days',
+                '3days'  => '3 days',
                 '4days'  => '4 days',
                 'week'   => '1 week',
                 'month'  => '1 month',
@@ -574,6 +578,8 @@ class CalendarView extends Component
 
         [$start, $end] = match($this->view) {
             'week'   => [$date->copy()->startOfWeek(), $date->copy()->endOfWeek()],
+            '2days'  => [$date->copy()->startOfDay(), $date->copy()->addDays(1)->endOfDay()],
+            '3days'  => [$date->copy()->startOfDay(), $date->copy()->addDays(2)->endOfDay()],
             '4days'  => [$date->copy()->startOfDay(), $date->copy()->addDays(3)->endOfDay()],
             'month'  => [$date->copy()->startOfMonth()->startOfWeek(), $date->copy()->endOfMonth()->endOfWeek()],
             default  => [$date->copy()->startOfDay(), $date->copy()->endOfDay()],
@@ -593,6 +599,8 @@ class CalendarView extends Component
         $date = Carbon::parse($this->currentDate);
         $dateLabel = match($this->view) {
             'week'   => $date->copy()->startOfWeek()->isoFormat('D MMM') . ' – ' . $date->copy()->endOfWeek()->isoFormat('D MMM YYYY'),
+            '2days'  => $date->isoFormat('D MMM') . ' – ' . $date->copy()->addDays(1)->isoFormat('D MMM YYYY'),
+            '3days'  => $date->isoFormat('D MMM') . ' – ' . $date->copy()->addDays(2)->isoFormat('D MMM YYYY'),
             '4days'  => $date->isoFormat('D MMM') . ' – ' . $date->copy()->addDays(3)->isoFormat('D MMM YYYY'),
             'month'  => $date->isoFormat('MMMM YYYY'),
             default  => $date->isoFormat('dddd D [de] MMMM YYYY'),
