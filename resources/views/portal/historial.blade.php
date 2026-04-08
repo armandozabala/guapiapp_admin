@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Historial — {{ $client->name }}</title>
+    <title>Historial — {{ isset($staff) ? $staff->name.' · '.$client->name : $client->name }}</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link href="https://fonts.googleapis.com/css2?family=Google+Sans:wght@400;500;600;700&family=Roboto:wght@400;500&display=swap" rel="stylesheet"/>
     @vite('resources/css/app.css')
@@ -16,8 +16,16 @@
 </head>
 <body class="min-h-screen">
 
+    @php
+        $isStaffMode  = isset($staff);
+        $historyRoute = $isStaffMode
+            ? route('portal.staff.history', $staff->portal_token)
+            : route('portal.history', $client->portal_token);
+        $headerColor  = $isStaffMode ? $staff->color : '#4a90d9';
+    @endphp
+
     {{-- ── Header con total de ganancias ───────────────────── --}}
-    <div style="background: linear-gradient(160deg, #4a90d9 0%, #2c6fba 60%, #1e5199 100%)">
+    <div style="background: linear-gradient(160deg, {{ $headerColor }}ee 0%, {{ $headerColor }}bb 100%)">
         <div class="max-w-lg mx-auto px-4 pt-6 pb-6">
 
             {{-- Back + title --}}
@@ -30,7 +38,9 @@
                 </a>
                 <div>
                     <h1 class="text-lg font-bold text-white leading-tight">Historial de citas</h1>
-                    <p class="text-white/60 text-xs">{{ $client->name }}</p>
+                    <p class="text-white/60 text-xs">
+                        {{ $isStaffMode ? $staff->name.' · '.$client->name : $client->name }}
+                    </p>
                 </div>
             </div>
 
@@ -71,17 +81,17 @@
 
         {{-- ── Filtros ─────────────────────────────────────────── --}}
         @php
-            $hasFilter  = $filterMonth !== 'all' || $filterPayment !== 'all';
+            $hasFilter = $filterPayment !== 'all';
             $payBg      = ['paid' => '#059669', 'partial' => '#ea580c', 'unpaid' => '#6b7280'];
             $payColor   = $payBg[$filterPayment] ?? null;
         @endphp
-        <form method="GET" action="{{ route('portal.history', $client->portal_token) }}" id="filter-form">
+        <form method="GET" action="{{ $historyRoute }}" id="filter-form">
         <div class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
 
             <div class="flex items-center justify-between px-4 py-3 border-b border-gray-100">
                 <div class="flex items-center gap-2">
                     <svg class="w-4 h-4 {{ $hasFilter ? '' : 'text-gray-400' }}"
-                         @if($hasFilter) style="color:#4a90d9" @endif
+                         @if($hasFilter) style="color:{{ $headerColor }}" @endif
                          fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                             d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2a1 1 0 01-.293.707L13 13.414V19a1 1 0 01-.553.894l-4 2A1 1 0 017 21v-7.586L3.293 6.707A1 1 0 013 6V4z"/>
@@ -89,14 +99,14 @@
                     <span class="text-sm font-semibold text-gray-700">Filtros</span>
                     @if($hasFilter)
                         <span class="text-xs font-bold px-1.5 py-0.5 rounded-full text-white"
-                              style="background:#4a90d9">
-                            {{ ($filterMonth !== 'all' ? 1 : 0) + ($filterPayment !== 'all' ? 1 : 0) }}
+                              style="background:{{ $headerColor }}">
+                            {{ $filterPayment !== 'all' ? 1 : 0 }}
                         </span>
                     @endif
                 </div>
                 @if($hasFilter)
-                    <a href="{{ route('portal.history', $client->portal_token) }}"
-                       class="text-xs font-semibold" style="color:#4a90d9">Limpiar</a>
+                    <a href="{{ $historyRoute }}?month={{ now()->format('Y-m') }}"
+                       class="text-xs font-semibold" style="color:{{ $headerColor }}">Limpiar</a>
                 @endif
             </div>
 
@@ -104,25 +114,12 @@
                 {{-- Mes --}}
                 <div>
                     <label class="block text-xs font-semibold text-gray-400 mb-1.5 ml-0.5">Mes</label>
-                    <div class="relative">
-                        <select name="month" onchange="document.getElementById('filter-form').submit()"
-                            class="w-full appearance-none rounded-xl border-2 px-3 py-2.5 pr-8 text-sm font-semibold
-                                   cursor-pointer transition-all focus:outline-none
-                                   {{ $filterMonth !== 'all' ? 'text-white' : 'bg-white border-gray-200 text-gray-700' }}"
-                            @if($filterMonth !== 'all') style="background:#4a90d9; border-color:#4a90d9" @endif>
-                            <option value="all" {{ $filterMonth === 'all' ? 'selected' : '' }}>Todos</option>
-                            @foreach($availableMonths as $ym)
-                                <option value="{{ $ym }}" {{ $filterMonth === $ym ? 'selected' : '' }}>
-                                    {{ \Carbon\Carbon::parse($ym.'-01')->isoFormat('MMM YYYY') }}
-                                </option>
-                            @endforeach
-                        </select>
-                        <svg class="absolute right-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 pointer-events-none
-                                    {{ $filterMonth !== 'all' ? 'text-white/70' : 'text-gray-400' }}"
-                             fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
-                        </svg>
-                    </div>
+                    <input type="month" name="month"
+                        value="{{ $filterMonth !== 'all' ? $filterMonth : now()->format('Y-m') }}"
+                        onchange="document.getElementById('filter-form').submit()"
+                        class="w-full border border-gray-200 rounded-xl px-3 py-2.5 text-sm text-gray-700
+                               bg-white focus:ring-2 focus:border-transparent outline-none transition"
+                        style="focus-ring-color:{{ $headerColor }}">
                 </div>
 
                 {{-- Pago --}}
@@ -150,7 +147,7 @@
 
             @if($hasFilter)
             <div class="px-4 py-2 border-t flex items-center gap-2" style="border-color:#e5e7eb; background:#f9fafb">
-                <span class="w-1.5 h-1.5 rounded-full shrink-0" style="background:#4a90d9"></span>
+                <span class="w-1.5 h-1.5 rounded-full shrink-0" style="background:{{ $headerColor }}"></span>
                 <span class="text-xs font-medium text-gray-500">
                     {{ $total }} {{ $total === 1 ? 'resultado' : 'resultados' }} encontrados
                 </span>
@@ -175,7 +172,7 @@
                     <span class="text-xs text-gray-400">${{ number_format($monthCost, 0, ',', '.') }}</span>
                     @if($monthCollected > 0)
                         <span class="text-gray-300 text-xs">·</span>
-                        <span class="text-xs font-semibold" style="color:#2c6fba">${{ number_format($monthCollected, 0, ',', '.') }} cobrado</span>
+                        <span class="text-xs font-semibold" style="color:{{ $headerColor }}">${{ number_format($monthCollected, 0, ',', '.') }} cobrado</span>
                     @endif
                     @if($monthRemainder > 0)
                         <span class="text-gray-300 text-xs">·</span>
@@ -257,7 +254,7 @@
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                         d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/>
                 </svg>
-                Vista de solo lectura · {{ $client->name }}
+                Vista de solo lectura · {{ $isStaffMode ? $staff->name.' · '.$client->name : $client->name }}
             </div>
         </div>
     </div>

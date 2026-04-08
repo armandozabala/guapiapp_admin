@@ -198,6 +198,9 @@
                         {{ $row['appt']->scheduled_at->format('d/m/Y') }}
                         <span class="ml-1">{{ $row['appt']->scheduled_at->format('H:i') }}</span>
                         · {{ $row['appt']->service->name }}
+                        @if($group['hasStaff'] && $row['appt']->staffMember)
+                            · <span class="font-medium text-gray-500">{{ $row['appt']->staffMember->name }}</span>
+                        @endif
                     </p>
                 </div>
                 <div class="text-right shrink-0">
@@ -219,6 +222,9 @@
                     <th class="text-left px-5 py-2.5 text-xs font-semibold text-gray-400 uppercase tracking-wider">Fecha</th>
                     <th class="text-left px-3 py-2.5 text-xs font-semibold text-gray-400 uppercase tracking-wider">Cliente</th>
                     <th class="text-left px-3 py-2.5 text-xs font-semibold text-gray-400 uppercase tracking-wider">Servicio</th>
+                    @if($group['hasStaff'])
+                    <th class="text-left px-3 py-2.5 text-xs font-semibold text-gray-400 uppercase tracking-wider">Empleado</th>
+                    @endif
                     <th class="text-left px-3 py-2.5 text-xs font-semibold text-gray-400 uppercase tracking-wider">Estado</th>
                     <th class="text-right px-5 py-2.5 text-xs font-semibold text-gray-400 uppercase tracking-wider">Cobrado</th>
                     <th class="text-right px-5 py-2.5 text-xs font-semibold text-gray-400 uppercase tracking-wider">Acumulado</th>
@@ -237,6 +243,21 @@
                     <td class="px-3 py-3 text-sm text-gray-500 max-w-[140px] truncate">
                         {{ $row['appt']->service->name }}
                     </td>
+                    @if($group['hasStaff'])
+                    <td class="px-3 py-3">
+                        @if($row['appt']->staffMember)
+                            <div class="flex items-center gap-1.5">
+                                <span class="w-2 h-2 rounded-full shrink-0"
+                                      style="background-color: {{ $row['appt']->staffMember->color }}"></span>
+                                <span class="text-sm text-gray-600 truncate max-w-[100px]">
+                                    {{ $row['appt']->staffMember->name }}
+                                </span>
+                            </div>
+                        @else
+                            <span class="text-xs text-gray-300">—</span>
+                        @endif
+                    </td>
+                    @endif
                     <td class="px-3 py-3">
                         @if($row['status'] === 'paid')
                             <span class="inline-flex items-center gap-1 text-xs font-semibold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700">
@@ -259,7 +280,7 @@
             </tbody>
             <tfoot>
                 <tr class="border-t-2 border-gray-200 bg-gray-50/80">
-                    <td colspan="4" class="px-5 py-3 text-xs font-bold text-gray-500 uppercase tracking-wider">
+                    <td colspan="{{ $group['hasStaff'] ? 5 : 4 }}" class="px-5 py-3 text-xs font-bold text-gray-500 uppercase tracking-wider">
                         Total cobrado — {{ $group['client']->name }}
                     </td>
                     <td class="px-5 py-3 text-base font-bold text-gray-900 text-right tabular-nums">

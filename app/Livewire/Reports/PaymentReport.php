@@ -36,7 +36,7 @@ class PaymentReport extends Component
             $tenantClientIds = $clients->pluck('id');
         }
 
-        $query = Appointment::with(['contact', 'service', 'client', 'payments'])
+        $query = Appointment::with(['contact', 'service', 'client.staffMembers', 'payments', 'staffMember'])
             ->whereHas('payments')
             ->orderBy('scheduled_at');
 
@@ -78,10 +78,11 @@ class PaymentReport extends Component
                 })->values();
 
                 return [
-                    'client' => $appts->first()->client,
-                    'rows'   => $rows,
-                    'total'  => (float) $appts->sum(fn($a) => $a->payments->sum('amount')),
-                    'count'  => $appts->count(),
+                    'client'   => $appts->first()->client,
+                    'rows'     => $rows,
+                    'total'    => (float) $appts->sum(fn($a) => $a->payments->sum('amount')),
+                    'count'    => $appts->count(),
+                    'hasStaff' => $appts->first()->client->staffMembers->isNotEmpty(),
                 ];
             })
             ->sortByDesc('total')

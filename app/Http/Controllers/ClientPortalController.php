@@ -117,19 +117,23 @@ class ClientPortalController extends Controller
             abort(404);
         }
 
-        $filterMonth   = $request->query('month', 'all');
+        $filterMonth   = $request->query('month') ?: now()->format('Y-m');
         $filterPayment = $request->query('payment', 'all');
 
         $base = Appointment::with(['contact', 'service', 'payments'])
             ->where('client_id', $client->id)
             ->where('staff_member_id', $staff->id)
-            ->where('scheduled_at', '<=', now())
+            ->where('status', '!=', 'cancelled')
             ->orderByDesc('scheduled_at')
             ->get();
 
         $availableMonths = $base
             ->groupBy(fn ($a) => $a->scheduled_at->format('Y-m'))
-            ->keys()->sortDesc()->values();
+            ->keys()
+            ->push(now()->format('Y-m'))   // ensure current month always appears
+            ->unique()
+            ->sortDesc()
+            ->values();
 
         $all = $base;
         if ($filterMonth !== 'all') {
@@ -168,20 +172,21 @@ class ClientPortalController extends Controller
             ->where('active', true)
             ->firstOrFail();
 
-        $filterMonth   = $request->query('month', 'all');    // all | Y-m
-        $filterPayment = $request->query('payment', 'all');  // all | paid | partial | unpaid
+        $filterMonth   = $request->query('month') ?: now()->format('Y-m');
+        $filterPayment = $request->query('payment', 'all');
 
-        // All past appointments (including today's that have already occurred)
         $base = Appointment::with(['contact', 'service', 'payments'])
             ->where('client_id', $client->id)
             ->where('scheduled_at', '<=', now())
             ->orderByDesc('scheduled_at')
             ->get();
 
-        // Available months for the filter dropdown
+        // Available months — always include current month
         $availableMonths = $base
             ->groupBy(fn ($a) => $a->scheduled_at->format('Y-m'))
             ->keys()
+            ->push(now()->format('Y-m'))
+            ->unique()
             ->sortDesc()
             ->values();
 
