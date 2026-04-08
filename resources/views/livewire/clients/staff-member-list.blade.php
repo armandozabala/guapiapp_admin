@@ -163,7 +163,7 @@
                             <label class="block text-xs font-semibold text-gray-500 uppercase tracking-wide mb-1.5">
                                 Color en agenda
                             </label>
-                            <div class="flex items-center gap-2 flex-wrap px-3.5 py-3 bg-gray-50 rounded-xl border border-gray-200">
+                            <div class="flex items-center justify-between px-3.5 py-3 bg-gray-50 rounded-xl border border-gray-200">
                                 @foreach(['#6366f1','#8b5cf6','#ec4899','#ef4444','#f97316','#f59e0b','#10b981','#14b8a6','#3b82f6','#64748b'] as $preset)
                                     <button type="button"
                                         wire:click="$set('color', '{{ $preset }}')"
