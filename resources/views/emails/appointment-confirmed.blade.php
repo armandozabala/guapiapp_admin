@@ -21,9 +21,11 @@
                 </td>
             </tr>
         </table>
-            <div style="width:56px;height:56px;background:rgba(255,255,255,0.2);border-radius:16px;margin:0 auto 16px;display:flex;align-items:center;justify-content:center;">
-                <span style="font-size:28px;">✅</span>
-            </div>
+            <table cellpadding="0" cellspacing="0" border="0" style="margin:0 auto 16px;">
+                <tr>
+                    <td width="56" height="56" style="width:56px;height:56px;background:rgba(255,255,255,0.2);border-radius:16px;text-align:center;vertical-align:middle;font-size:28px;">✅</td>
+                </tr>
+            </table>
             <h1 style="margin:0;color:#fff;font-size:22px;font-weight:700;">¡Reserva confirmada!</h1>
             <p style="margin:8px 0 0;color:rgba(255,255,255,0.85);font-size:14px;">
                 {{ $appointment->client->name }} te espera
@@ -50,7 +52,7 @@
                     <td style="padding:14px 16px;border-bottom:1px solid #e2e8f0;">
                         <span style="display:block;font-size:11px;color:#9ca3af;text-transform:uppercase;letter-spacing:.05em;margin-bottom:3px;">Fecha y hora</span>
                         <strong style="color:#111827;font-size:15px;">
-                            {{ $appointment->scheduled_at->isoFormat('dddd D [de] MMMM YYYY') }}
+                            {{ ucfirst($appointment->scheduled_at->locale('es')->isoFormat('dddd D [de] MMMM [de] YYYY')) }}
                         </strong>
                         <span style="display:block;color:#16a34a;font-size:18px;font-weight:700;margin-top:2px;">
                             {{ $appointment->scheduled_at->format('g:i A') }}
@@ -98,7 +100,7 @@
             <p style="margin:20px 0 0;color:#6b7280;font-size:13px;line-height:1.6;background:#f0fdf4;padding:12px 16px;border-radius:8px;border-left:3px solid #16a34a;">
                 Confirmada por: <strong>{{ $appointment->confirmed_by }}</strong>
                 @if($appointment->confirmed_at)
-                    el {{ $appointment->confirmed_at->isoFormat('D [de] MMMM [a las] H:i') }}
+                    el {{ $appointment->confirmed_at->locale('es')->isoFormat('D [de] MMMM [de] YYYY [a las] H:mm') }}
                 @endif
             </p>
             @endif

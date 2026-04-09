@@ -23,9 +23,11 @@
                     </td>
                 </tr>
             </table>
-            <div style="width:56px;height:56px;background:rgba(255,255,255,0.2);border-radius:16px;margin:0 auto 16px;display:inline-flex;align-items:center;justify-content:center;">
-                <span style="font-size:28px;">✅</span>
-            </div>
+            <table cellpadding="0" cellspacing="0" border="0" style="margin:0 auto 16px;">
+                <tr>
+                    <td width="56" height="56" style="width:56px;height:56px;background:rgba(255,255,255,0.2);border-radius:16px;text-align:center;vertical-align:middle;font-size:28px;">✅</td>
+                </tr>
+            </table>
             <h1 style="margin:0;color:#fff;font-size:22px;font-weight:700;">¡Tu WhatsApp está activo!</h1>
             <p style="margin:8px 0 0;color:rgba(255,255,255,0.85);font-size:14px;">
                 El número ya fue configurado exitosamente
