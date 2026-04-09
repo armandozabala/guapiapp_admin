@@ -12,6 +12,7 @@ class ConversationSlide extends Component
 {
     public int $conversationId;
     public string $messageText = '';
+    public int $messageLimit = 50;
 
     public function mount(int $conversationId): void
     {
@@ -47,22 +48,35 @@ class ConversationSlide extends Component
         $this->dispatch('close-conversation');
     }
 
+    public function loadMore(): void
+    {
+        $this->messageLimit += 50;
+    }
+
     #[On('echo-private:conversation.{conversationId},MessageReceived')]
     public function onNewMessage(): void
     {
-        // Re-renderiza para mostrar el nuevo mensaje
+        $this->dispatch('scroll-to-bottom');
     }
 
     public function render()
     {
-        $conversation = Conversation::with([
-            'contact',
-            'client',
-            'messages' => fn($q) => $q->orderBy('created_at'),
-        ])->findOrFail($this->conversationId);
+        $conversation = Conversation::with(['contact', 'client'])
+            ->findOrFail($this->conversationId);
+
+        $totalMessages = $conversation->messages()->count();
+
+        $messages = $conversation->messages()
+            ->orderByDesc('created_at')
+            ->limit($this->messageLimit)
+            ->get()
+            ->reverse()
+            ->values();
 
         return view('livewire.inbox.conversation-slide', [
             'conversation' => $conversation,
+            'messages'     => $messages,
+            'hasMore'      => $totalMessages > $this->messageLimit,
         ]);
     }
 }

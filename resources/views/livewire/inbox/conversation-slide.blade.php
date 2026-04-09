@@ -44,12 +44,51 @@
     {{-- ── Historial mensajes ──────────────────────────────── --}}
     <div class="flex-1 overflow-y-auto px-4 py-4 space-y-1"
          style="background-color: #f0f2f5;"
-         x-data
-         x-init="$el.scrollTop = $el.scrollHeight"
-         x-on:message-sent.window="$nextTick(() => { $el.scrollTop = $el.scrollHeight })">
+         x-data="{
+             savedH: 0,
+             init() {
+                 this.$nextTick(() => { this.$el.scrollTop = this.$el.scrollHeight; });
+             },
+             scrollBottom() {
+                 this.$nextTick(() => { this.$el.scrollTop = this.$el.scrollHeight; });
+             },
+             loadMore() {
+                 this.savedH = this.$el.scrollHeight;
+                 this.$wire.loadMore().then(() => {
+                     this.$nextTick(() => {
+                         this.$el.scrollTop = this.$el.scrollHeight - this.savedH;
+                     });
+                 });
+             }
+         }"
+         @message-sent.window="scrollBottom()"
+         @scroll-to-bottom.window="scrollBottom()">
+
+        {{-- Botón cargar más --}}
+        @if($hasMore)
+            <div class="flex justify-center py-2">
+                <button @click="loadMore()"
+                    wire:loading.attr="disabled"
+                    wire:target="loadMore"
+                    class="flex items-center gap-1.5 text-xs text-gray-500 bg-white/80 hover:bg-white border border-gray-200 px-4 py-1.5 rounded-full shadow-sm transition">
+                    <span wire:loading.remove wire:target="loadMore">
+                        <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 15l7-7 7 7"/>
+                        </svg>
+                    </span>
+                    <span wire:loading wire:target="loadMore">
+                        <svg class="w-3 h-3 animate-spin" fill="none" viewBox="0 0 24 24">
+                            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z"></path>
+                        </svg>
+                    </span>
+                    Mensajes anteriores
+                </button>
+            </div>
+        @endif
 
         @php
-            $grouped = $conversation->messages->groupBy(fn($m) => $m->created_at->format('Y-m-d'));
+            $grouped = $messages->groupBy(fn($m) => $m->created_at->format('Y-m-d'));
         @endphp
 
         @foreach($grouped as $date => $messages)
