@@ -10,6 +10,7 @@ class ScheduleEditor extends Component
 {
     public Client $client;
     public string $bookingEmail = '';
+    public ?int   $bookingAdvanceMinutes = null;
     public array  $days = [];
     public bool   $saved = false;
 
@@ -17,8 +18,9 @@ class ScheduleEditor extends Component
 
     public function mount(Client $client): void
     {
-        $this->client       = $client;
-        $this->bookingEmail = $client->booking_email ?? '';
+        $this->client               = $client;
+        $this->bookingEmail         = $client->booking_email ?? '';
+        $this->bookingAdvanceMinutes = $client->booking_advance_minutes;
 
         $schedules = $client->schedules->keyBy('day_of_week');
         for ($i = 0; $i <= 6; $i++) {
@@ -34,12 +36,16 @@ class ScheduleEditor extends Component
     public function save(): void
     {
         $this->validate([
-            'bookingEmail'     => 'nullable|email|max:120',
-            'days.*.opens_at'  => 'required|date_format:H:i',
-            'days.*.closes_at' => 'required|date_format:H:i',
+            'bookingEmail'          => 'nullable|email|max:120',
+            'bookingAdvanceMinutes' => 'nullable|integer|min:0',
+            'days.*.opens_at'       => 'required|date_format:H:i',
+            'days.*.closes_at'      => 'required|date_format:H:i',
         ]);
 
-        $this->client->update(['booking_email' => $this->bookingEmail ?: null]);
+        $this->client->update([
+            'booking_email'            => $this->bookingEmail ?: null,
+            'booking_advance_minutes'  => $this->bookingAdvanceMinutes,
+        ]);
 
         for ($i = 0; $i <= 6; $i++) {
             ClientSchedule::updateOrCreate(

@@ -18,6 +18,7 @@ class Client extends Model
         'name', 'email', 'logo_path', 'description', 'address',
         'phone_number_id', 'wa_access_token',
         'google_calendar_id', 'portal_token', 'active', 'tenant_id', 'booking_email',
+        'booking_advance_minutes',
     ];
 
     protected $casts = [

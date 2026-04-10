@@ -14,6 +14,28 @@
             @error('bookingEmail') <p class="text-red-500 text-xs mt-1">{{ $message }}</p> @enderror
         </div>
 
+        {{-- Booking advance time --}}
+        <div class="mb-5">
+            <label class="block text-xs font-medium text-gray-600 mb-1.5">
+                Tiempo mínimo de anticipación para reservar
+            </label>
+            <select wire:model="bookingAdvanceMinutes"
+                class="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm focus:ring-2 focus:ring-green-500 focus:border-transparent outline-none bg-white">
+                <option value="">Sin restricción</option>
+                <option value="30">30 minutos</option>
+                <option value="60">1 hora</option>
+                <option value="120">2 horas</option>
+                <option value="180">3 horas</option>
+                <option value="240">4 horas</option>
+                <option value="360">6 horas</option>
+                <option value="480">8 horas</option>
+                <option value="720">12 horas</option>
+                <option value="1440">24 horas</option>
+                <option value="2880">48 horas</option>
+            </select>
+            <p class="text-xs text-gray-400 mt-1">El cliente no podrá reservar con menos anticipación que la indicada.</p>
+        </div>
+
         {{-- Share link --}}
         <div class="mb-5 flex items-center gap-2">
             <div class="flex-1 bg-gray-50 border border-gray-100 rounded-xl px-3 py-2 text-xs text-gray-500 truncate">
