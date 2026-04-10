@@ -1322,36 +1322,7 @@
     </div>
     @endif {{-- end @else month --}}
 
-    {{-- ── Pending actions bar ────────────────────────────────── --}}
-    @php $pending = $appointments->where('status', 'pending'); @endphp
-    @if($pending->count())
-    <div class="border-t border-amber-200 bg-amber-50 px-3 py-2 shrink-0">
-        <div class="flex items-start gap-2 flex-wrap">
-            <span class="text-xs font-semibold text-amber-700 flex items-center gap-1.5 shrink-0 pt-1">
-                <span class="w-2 h-2 rounded-full bg-amber-400 inline-block"></span>
-                Por confirmar
-            </span>
-            <div class="flex flex-wrap gap-1.5">
-                @foreach($pending as $appt)
-                    <div class="flex items-center gap-1.5 bg-white border border-amber-200 rounded-lg px-2.5 py-1.5 text-xs shadow-sm">
-                        <span class="text-gray-700 font-medium truncate max-w-[120px]">
-                            {{ $appt->scheduled_at->format('H:i') }}
-                            · {{ $appt->contact->name ?? $appt->contact->phone }}
-                        </span>
-                        <button wire:click="confirm({{ $appt->id }})"
-                            class="text-green-700 font-bold hover:text-green-800 transition shrink-0">
-                            ✓
-                        </button>
-                        <button wire:click="askCancel({{ $appt->id }})"
-                            class="text-red-500 hover:text-red-700 transition font-medium shrink-0">
-                            ✕
-                        </button>
-                    </div>
-                @endforeach
-            </div>
-        </div>
-    </div>
-    @endif
+    {{-- Pending actions bar removed --}}
 
     {{-- ── Modal nueva cita ────────────────────────────────────── --}}
     @if($showCreate)

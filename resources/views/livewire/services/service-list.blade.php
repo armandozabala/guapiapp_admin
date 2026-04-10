@@ -42,17 +42,19 @@
 
     @if($showForm)
         <form wire:submit="save"
-            class="bg-gray-50 border border-gray-200 rounded-xl p-4 mb-5 space-y-3">
+            class="bg-gray-50 border border-gray-200 rounded-xl p-4 mb-5 space-y-4">
             <h4 class="text-sm font-semibold text-gray-700">
                 {{ $editingId ? 'Editar servicio' : 'Nuevo servicio' }}
             </h4>
-            <div class="flex gap-3 items-start">
-                <div class="flex-1">
+
+            {{-- Campos básicos --}}
+            <div class="flex gap-3 items-start flex-wrap sm:flex-nowrap">
+                <div class="flex-1 min-w-0">
                     <input wire:model="name" type="text" placeholder="Nombre del servicio"
                         class="w-full border border-gray-300 rounded-lg px-3 py-2.5 text-sm focus:ring-2 focus:ring-green-500 focus:border-transparent">
                     @error('name') <p class="text-red-500 text-xs mt-1">{{ $message }}</p> @enderror
                 </div>
-                <div class="w-36">
+                <div class="w-36 shrink-0">
                     <div class="relative">
                         <input wire:model="duration_minutes" type="number" placeholder="30" min="5" max="480"
                             class="w-full border border-gray-300 rounded-lg px-3 py-2.5 text-sm focus:ring-2 focus:ring-green-500 focus:border-transparent">
@@ -60,7 +62,7 @@
                     </div>
                     @error('duration_minutes') <p class="text-red-500 text-xs mt-1">{{ $message }}</p> @enderror
                 </div>
-                <div class="w-36">
+                <div class="w-36 shrink-0">
                     <div class="relative">
                         <span class="absolute left-3 top-2.5 text-xs text-gray-400">$</span>
                         <input wire:model="price" type="number" placeholder="0.00" min="0" step="0.01"
@@ -68,12 +70,53 @@
                     </div>
                     @error('price') <p class="text-red-500 text-xs mt-1">{{ $message }}</p> @enderror
                 </div>
+            </div>
+
+            {{-- Staff asignado --}}
+            @if($clientStaff->isNotEmpty())
+            <div class="border-t border-gray-200 pt-3">
+                <p class="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-2">
+                    ¿Quién ofrece este servicio?
+                    <span class="normal-case font-normal text-gray-400 ml-1">
+                        (dejar vacío = todos los profesionales)
+                    </span>
+                </p>
+                <div class="flex flex-wrap gap-2">
+                    @foreach($clientStaff as $staff)
+                        @php $selected = in_array((string)$staff->id, $selectedStaffIds); @endphp
+                        <button type="button"
+                            wire:click="toggleStaff({{ $staff->id }})"
+                            class="flex items-center gap-1.5 px-3 py-1.5 rounded-full border text-xs font-medium transition select-none
+                                {{ $selected
+                                    ? 'bg-green-50 border-green-400 text-green-700'
+                                    : 'bg-white border-gray-200 text-gray-500 hover:border-gray-400 hover:text-gray-700' }}">
+                            @if($staff->color)
+                                <span class="w-2 h-2 rounded-full shrink-0" style="background-color: {{ $staff->color }}"></span>
+                            @endif
+                            {{ $staff->name }}
+                            @if($selected)
+                                <svg class="w-3 h-3 text-green-500 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/>
+                                </svg>
+                            @else
+                                <svg class="w-3 h-3 text-gray-300 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/>
+                                </svg>
+                            @endif
+                        </button>
+                    @endforeach
+                </div>
+            </div>
+            @endif
+
+            {{-- Acciones --}}
+            <div class="flex gap-2 pt-1">
                 <button type="submit"
-                    class="bg-green-600 text-white px-4 py-2.5 rounded-lg text-sm font-medium hover:bg-green-700 transition shrink-0">
+                    class="bg-green-600 text-white px-4 py-2.5 rounded-lg text-sm font-medium hover:bg-green-700 transition">
                     Guardar
                 </button>
                 <button type="button" wire:click="$set('showForm', false)"
-                    class="border border-gray-300 px-4 py-2.5 rounded-lg text-sm text-gray-700 hover:bg-gray-50 transition shrink-0">
+                    class="border border-gray-300 px-4 py-2.5 rounded-lg text-sm text-gray-700 hover:bg-gray-50 transition">
                     Cancelar
                 </button>
             </div>
@@ -91,10 +134,26 @@
                         </svg>
                     </div>
                     <div>
-                        <span class="font-medium text-sm text-gray-900">{{ $service->name }}</span>
-                        <span class="text-gray-400 text-xs ml-2">{{ $service->duration_label }}</span>
-                        @if($service->price)
-                            <span class="text-gray-500 text-xs ml-2 font-medium">${{ number_format($service->price, 0, ',', '.') }}</span>
+                        <div class="flex items-center gap-2 flex-wrap">
+                            <span class="font-medium text-sm text-gray-900">{{ $service->name }}</span>
+                            <span class="text-gray-400 text-xs">{{ $service->duration_label }}</span>
+                            @if($service->price)
+                                <span class="text-gray-500 text-xs font-medium">${{ number_format($service->price, 0, ',', '.') }}</span>
+                            @endif
+                        </div>
+                        @if($service->staffMembers->isNotEmpty())
+                            <div class="flex items-center gap-1 mt-1 flex-wrap">
+                                @foreach($service->staffMembers as $sm)
+                                    <span class="inline-flex items-center gap-1 text-xs px-2 py-0.5 rounded-full bg-gray-100 text-gray-600">
+                                        @if($sm->color)
+                                            <span class="w-1.5 h-1.5 rounded-full shrink-0" style="background-color: {{ $sm->color }}"></span>
+                                        @endif
+                                        {{ $sm->name }}
+                                    </span>
+                                @endforeach
+                            </div>
+                        @else
+                            <p class="text-xs text-gray-400 mt-0.5">Todos los profesionales</p>
                         @endif
                     </div>
                 </div>

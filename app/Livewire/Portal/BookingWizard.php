@@ -107,9 +107,9 @@ class BookingWizard extends Component
         $this->windowDay         = now()->format('Y-m-d');
         $this->weekStart         = now()->startOfWeek()->format('Y-m-d');
 
-        $this->hasStaff = $this->branch
-            ? $this->branch->activeStaffMembers()->exists()
-            : $this->client->activeStaffMembers()->exists();
+        // Staff that can perform this service
+        $availableStaff = $this->staffForService($serviceId);
+        $this->hasStaff = $availableStaff->isNotEmpty();
 
         if ($this->staffLocked) {
             $this->step = 3;
@@ -200,6 +200,28 @@ class BookingWizard extends Component
             $this->branch           = null;
             $this->selectedBranchId = null;
         }
+    }
+
+    // ── Staff / service filtering ────────────────────────────
+
+    /**
+     * Returns active staff that can perform the given service.
+     * Rule: if the service has no staff assigned → all active staff qualify.
+     *       if it has assignments → only those staff qualify.
+     */
+    private function staffForService(int $serviceId): \Illuminate\Support\Collection
+    {
+        $allStaff = $this->selectedBranchId
+            ? Branch::find($this->selectedBranchId)?->activeStaffMembers()->get() ?? collect()
+            : $this->client->activeStaffMembers()->get();
+
+        $service = Service::with('staffMembers')->find($serviceId);
+        if (!$service || $service->staffMembers->isEmpty()) {
+            return $allStaff;
+        }
+
+        $assignedIds = $service->staffMembers->pluck('id');
+        return $allStaff->filter(fn($s) => $assignedIds->contains($s->id))->values();
     }
 
     // ── Slot calculation ─────────────────────────────────────
@@ -434,9 +456,17 @@ class BookingWizard extends Component
     public function render()
     {
         // Services from selected branch (or client fallback)
-        $services = $this->selectedBranchId
-            ? Branch::find($this->selectedBranchId)?->activeServices()->get() ?? collect()
-            : $this->client->activeServices;
+        $services = ($this->selectedBranchId
+            ? Branch::find($this->selectedBranchId)?->activeServices()->with('staffMembers')->get() ?? collect()
+            : $this->client->activeServices()->with('staffMembers')->get());
+
+        // If staff is locked, only show services that staff member can perform
+        if ($this->staffLocked && $this->selectedStaffId) {
+            $services = $services->filter(function ($service) {
+                if ($service->staffMembers->isEmpty()) return true; // available to all
+                return $service->staffMembers->pluck('id')->contains($this->selectedStaffId);
+            })->values();
+        }
 
         $selectedService = $this->selectedServiceId ? Service::find($this->selectedServiceId) : null;
         $windowSlots     = $this->step === 3 ? $this->availableSlotsForWindow() : [];
@@ -444,9 +474,12 @@ class BookingWizard extends Component
         $weekDays        = collect(range(0, 6))->map(fn($d) => Carbon::parse($this->weekStart)->addDays($d));
         $windowDays      = collect([Carbon::parse($this->windowDay)]);
 
-        $staffMembers = $this->selectedBranchId
-            ? Branch::find($this->selectedBranchId)?->activeStaffMembers()->get() ?? collect()
-            : $this->client->activeStaffMembers()->get();
+        // Staff members filtered by the selected service
+        $staffMembers = $this->selectedServiceId
+            ? $this->staffForService($this->selectedServiceId)
+            : ($this->selectedBranchId
+                ? Branch::find($this->selectedBranchId)?->activeStaffMembers()->get() ?? collect()
+                : $this->client->activeStaffMembers()->get());
 
         $branches = $this->client->activeBranches()->get();
 

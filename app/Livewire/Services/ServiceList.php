@@ -18,6 +18,7 @@ class ServiceList extends Component
     public string $duration_minutes = '';
     public string $price = '';
     public ?int $editingId = null;
+    public array $selectedStaffIds = [];
     public bool $saved = false;
     public string $savedMessage = '';
 
@@ -39,18 +40,19 @@ class ServiceList extends Component
 
     public function openCreate(): void
     {
-        $this->reset(['name', 'duration_minutes', 'price', 'editingId']);
+        $this->reset(['name', 'duration_minutes', 'price', 'editingId', 'selectedStaffIds']);
         $this->showForm = true;
     }
 
     public function openEdit(int $id): void
     {
         $service = Service::where('client_id', $this->client->id)->findOrFail($id);
-        $this->editingId = $id;
-        $this->name = $service->name;
-        $this->duration_minutes = (string) $service->duration_minutes;
-        $this->price = $service->price !== null ? (string) $service->price : '';
-        $this->showForm = true;
+        $this->editingId         = $id;
+        $this->name              = $service->name;
+        $this->duration_minutes  = (string) $service->duration_minutes;
+        $this->price             = $service->price !== null ? (string) $service->price : '';
+        $this->selectedStaffIds  = $service->staffMembers()->pluck('staff_members.id')->map(fn($id) => (string) $id)->toArray();
+        $this->showForm          = true;
     }
 
     public function save(): void
@@ -62,20 +64,34 @@ class ServiceList extends Component
             $validated['price'] = null;
         }
 
+        $staffIds = array_map('intval', $this->selectedStaffIds);
+
         if ($this->editingId) {
-            Service::where('client_id', $this->client->id)->findOrFail($this->editingId)->update($validated);
+            $service = Service::where('client_id', $this->client->id)->findOrFail($this->editingId);
+            $service->update($validated);
+            $service->staffMembers()->sync($staffIds);
         } else {
-            Service::create(array_merge($validated, [
+            $service = Service::create(array_merge($validated, [
                 'client_id' => $this->client->id,
                 'branch_id' => $this->filterBranchId,
             ]));
+            $service->staffMembers()->sync($staffIds);
         }
 
         $wasEditing = (bool) $this->editingId;
-        $this->reset(['name', 'duration_minutes', 'price', 'editingId', 'showForm']);
-
+        $this->reset(['name', 'duration_minutes', 'price', 'editingId', 'selectedStaffIds', 'showForm']);
         $this->savedMessage = $wasEditing ? 'Servicio actualizado' : 'Servicio creado';
         $this->saved = true;
+    }
+
+    public function toggleStaff(int $staffId): void
+    {
+        $id = (string) $staffId;
+        if (in_array($id, $this->selectedStaffIds)) {
+            $this->selectedStaffIds = array_values(array_filter($this->selectedStaffIds, fn($v) => $v !== $id));
+        } else {
+            $this->selectedStaffIds[] = $id;
+        }
     }
 
     public function toggleActive(int $id): void
@@ -109,9 +125,14 @@ class ServiceList extends Component
             $query->where('branch_id', $this->filterBranchId);
         }
 
+        $staffQuery = $this->filterBranchId
+            ? \App\Models\StaffMember::where('branch_id', $this->filterBranchId)->where('active', true)
+            : \App\Models\StaffMember::where('client_id', $this->client->id)->where('active', true);
+
         return view('livewire.services.service-list', [
-            'services' => $query->orderBy('name')->get(),
-            'branches' => $this->client->activeBranches()->get(),
+            'services'     => $query->with('staffMembers')->orderBy('name')->get(),
+            'branches'     => $this->client->activeBranches()->get(),
+            'clientStaff'  => $staffQuery->orderBy('name')->get(),
         ]);
     }
 }
