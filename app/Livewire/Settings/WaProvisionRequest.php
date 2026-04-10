@@ -159,7 +159,7 @@ class WaProvisionRequest extends Component
     {
         $client = Client::where('tenant_id', auth()->user()->tenant_id)->findOrFail($this->disconnectClientId);
 
-        $client->update(['phone_number_id' => '', 'wa_access_token' => '']);
+        $client->update(['phone_number_id' => null, 'wa_access_token' => null]);
 
         $this->showDisconnectModal  = false;
         $this->disconnectClientId   = null;
