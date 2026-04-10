@@ -256,13 +256,24 @@ class BookingWizard extends Component
 
         $apptQuery = Appointment::where('client_id', $this->client->id)
             ->whereDate('scheduled_at', $day)
-            ->whereIn('status', ['confirmed', 'pending']);
+            ->whereIn('status', ['confirmed', 'pending'])
+            ->whereNotNull('ends_at');
 
         if ($this->selectedBranchId) {
-            $apptQuery->where('branch_id', $this->selectedBranchId);
+            // Include both branch-specific AND unassigned (null) appointments —
+            // a null-branch appointment blocks capacity at any branch.
+            $apptQuery->where(function ($q) {
+                $q->where('branch_id', $this->selectedBranchId)
+                  ->orWhereNull('branch_id');
+            });
         }
         if ($this->selectedStaffId) {
-            $apptQuery->where('staff_member_id', $this->selectedStaffId);
+            // Include both staff-specific AND unassigned (null) appointments —
+            // a null-staff appointment blocks the time slot for any staff member.
+            $apptQuery->where(function ($q) {
+                $q->where('staff_member_id', $this->selectedStaffId)
+                  ->orWhereNull('staff_member_id');
+            });
         }
 
         $appointments = $apptQuery->get(['scheduled_at', 'ends_at']);
@@ -363,10 +374,17 @@ class BookingWizard extends Component
                 // Re-check availability with the overlap formula
                 $taken = Appointment::where('client_id', $this->client->id)
                     ->whereIn('status', ['confirmed', 'pending'])
+                    ->whereNotNull('ends_at')
                     ->where('scheduled_at', '<', $endsAt)
                     ->where('ends_at',      '>', $scheduledAt)
-                    ->when($this->selectedBranchId, fn($q) => $q->where('branch_id', $this->selectedBranchId))
-                    ->when($this->selectedStaffId,  fn($q) => $q->where('staff_member_id', $this->selectedStaffId))
+                    ->when($this->selectedBranchId, fn($q) => $q->where(function ($inner) {
+                        $inner->where('branch_id', $this->selectedBranchId)
+                              ->orWhereNull('branch_id');
+                    }))
+                    ->when($this->selectedStaffId, fn($q) => $q->where(function ($inner) {
+                        $inner->where('staff_member_id', $this->selectedStaffId)
+                              ->orWhereNull('staff_member_id');
+                    }))
                     ->exists();
 
                 if ($taken) {

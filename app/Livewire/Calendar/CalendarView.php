@@ -737,7 +737,19 @@ class CalendarView extends Component
         $query->where('client_id', $this->filterClientId);
 
         if ($this->filterBranchId) {
-            $query->where('branch_id', $this->filterBranchId);
+            // Include appointments explicitly assigned to this branch, AND appointments
+            // with no branch set (legacy/unassigned) that belong to staff of this branch.
+            $branchStaffIds = StaffMember::where('branch_id', $this->filterBranchId)->pluck('id');
+            $query->where(function ($q) use ($branchStaffIds) {
+                $q->where('branch_id', $this->filterBranchId)
+                  ->orWhere(function ($q2) use ($branchStaffIds) {
+                      $q2->whereNull('branch_id')
+                         ->where(function ($q3) use ($branchStaffIds) {
+                             $q3->whereNull('staff_member_id')
+                                ->orWhereIn('staff_member_id', $branchStaffIds);
+                         });
+                  });
+            });
         }
 
         if ($this->filterStaffId) {

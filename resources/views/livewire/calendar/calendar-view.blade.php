@@ -956,9 +956,13 @@
                     @for($s = 0; $s < $slotsPerHr; $s++)
                         @php $sMin = $s * $slotMins; @endphp
                         <div class="relative" style="height: {{ $pxPerSlot }}px">
+                            @php
+                                $h12   = $h % 12 ?: 12;
+                                $ampm  = $h < 12 ? 'am' : 'pm';
+                            @endphp
                             <span class="absolute -top-2.5 right-3 select-none tabular-nums
                                 {{ $s === 0 ? 'text-xs text-gray-500 font-semibold' : 'text-[10px] text-gray-300 font-normal' }}">
-                                {{ str_pad($h, 2, '0', STR_PAD_LEFT) }}:{{ str_pad($sMin, 2, '0', STR_PAD_LEFT) }}
+                                @if($sMin === 0){{ $h12 }}<span class="{{ $s === 0 ? 'text-[9px]' : 'text-[8px]' }} font-normal">{{ $ampm }}</span>@else{{ $h12 }}:{{ str_pad($sMin, 2, '0', STR_PAD_LEFT) }}@endif
                             </span>
                         </div>
                     @endfor
@@ -981,9 +985,12 @@
                         @php $sWorking = !$staffInactive && $isHourInSchedule($staffDay, $h); @endphp
                         @for($s = 0; $s < $slotsPerHr; $s++)
                             @php
-                                $sMin     = $s * $slotMins;
-                                $sTime    = str_pad($h, 2, '0', STR_PAD_LEFT) . ':' . str_pad($sMin, 2, '0', STR_PAD_LEFT);
-                                $sIsFirst = $s === 0;
+                                $sMin       = $s * $slotMins;
+                                $sTime      = str_pad($h, 2, '0', STR_PAD_LEFT) . ':' . str_pad($sMin, 2, '0', STR_PAD_LEFT);
+                                $sIsFirst   = $s === 0;
+                                $sH12       = $h % 12 ?: 12;
+                                $sAmpm      = $h < 12 ? 'am' : 'pm';
+                                $sTimeLabel = $sH12 . ':' . str_pad($sMin, 2, '0', STR_PAD_LEFT) . $sAmpm;
                             @endphp
                             @if($sWorking)
                                 <div class="{{ $sIsFirst ? 'border-t border-gray-100' : 'border-t border-dashed border-gray-100/60' }} group cursor-pointer hover:bg-green-50/60 transition-colors relative"
@@ -993,7 +1000,7 @@
                                         <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4"/>
                                         </svg>
-                                        {{ $sTime }}
+                                        {{ $sTimeLabel }}
                                     </div>
                                 </div>
                             @else
@@ -1109,9 +1116,13 @@
                     @for($s = 0; $s < $slotsPerHr; $s++)
                         @php $sMin = $s * $slotMins; @endphp
                         <div class="relative" style="height: {{ $pxPerSlot }}px">
+                            @php
+                                $h12   = $h % 12 ?: 12;
+                                $ampm  = $h < 12 ? 'am' : 'pm';
+                            @endphp
                             <span class="absolute -top-2.5 right-3 select-none tabular-nums
                                 {{ $s === 0 ? 'text-xs text-gray-500 font-semibold' : 'text-[10px] text-gray-300 font-normal' }}">
-                                {{ str_pad($h, 2, '0', STR_PAD_LEFT) }}:{{ str_pad($sMin, 2, '0', STR_PAD_LEFT) }}
+                                @if($sMin === 0){{ $h12 }}<span class="{{ $s === 0 ? 'text-[9px]' : 'text-[8px]' }} font-normal">{{ $ampm }}</span>@else{{ $h12 }}:{{ str_pad($sMin, 2, '0', STR_PAD_LEFT) }}@endif
                             </span>
                         </div>
                     @endfor
@@ -1157,9 +1168,12 @@
                         @php $isWorking = !$isDayInactive && (!$filterClientId || $isHourInSchedule($day, $h)); @endphp
                         @for($s = 0; $s < $slotsPerHr; $s++)
                             @php
-                                $slotMin     = $s * $slotMins;
-                                $slotTime    = str_pad($h, 2, '0', STR_PAD_LEFT) . ':' . str_pad($slotMin, 2, '0', STR_PAD_LEFT);
-                                $isFirstSlot = $s === 0;
+                                $slotMin       = $s * $slotMins;
+                                $slotTime      = str_pad($h, 2, '0', STR_PAD_LEFT) . ':' . str_pad($slotMin, 2, '0', STR_PAD_LEFT);
+                                $isFirstSlot   = $s === 0;
+                                $slotH12       = $h % 12 ?: 12;
+                                $slotAmpm      = $h < 12 ? 'am' : 'pm';
+                                $slotTimeLabel = $slotH12 . ':' . str_pad($slotMin, 2, '0', STR_PAD_LEFT) . $slotAmpm;
                             @endphp
                             @if($isWorking)
                                 <div class="{{ $isFirstSlot ? 'border-t border-gray-100' : 'border-t border-dashed border-gray-100/60' }} group cursor-pointer hover:bg-green-50/60 transition-colors relative"
@@ -1169,7 +1183,7 @@
                                         <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4"/>
                                         </svg>
-                                        {{ $slotTime }}
+                                        {{ $slotTimeLabel }}
                                     </div>
                                 </div>
                             @else
