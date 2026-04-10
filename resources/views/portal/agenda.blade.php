@@ -157,11 +157,37 @@
     @php
         $dur     = $appt->service?->duration_minutes ?? 0;
         $durText = $dur >= 60 ? floor($dur/60).'h'.($dur%60 ? ' '.($dur%60).'min' : '') : $dur.'min';
-        $color   = $isStaffMode ? $staff->color : $palette[$i % count($palette)];
+        $accentCol = $isStaffMode ? $staff->color : $palette[$i % count($palette)];
+
+        // Status-driven card theme
+        $isConfirmed  = $appt->status === 'confirmed';
+        $isCancelled  = $appt->status === 'cancelled';
+
+        if ($isConfirmed) {
+            $barColor      = '#16a34a';          // green-600
+            $cardBg        = '#f0fdf4';           // green-50
+            $cardBorder    = '#bbf7d0';           // green-200
+            $avatarBg      = '#16a34a';
+            $dividerColor  = '#dcfce7';           // green-100
+        } elseif ($isCancelled) {
+            $barColor      = '#9ca3af';           // gray-400
+            $cardBg        = '#f9fafb';
+            $cardBorder    = '#e5e7eb';
+            $avatarBg      = '#9ca3af';
+            $dividerColor  = '#f3f4f6';
+        } else {
+            // pending
+            $barColor      = '#d97706';           // amber-600
+            $cardBg        = '#fffbeb';           // amber-50
+            $cardBorder    = '#fde68a';           // amber-200
+            $avatarBg      = $accentCol;
+            $dividerColor  = '#fef3c7';           // amber-100
+        }
     @endphp
-    <div class="bg-white rounded-2xl border border-slate-200 shadow-md overflow-hidden mb-4 flex">
+    <div class="rounded-2xl overflow-hidden mb-4 flex shadow-md"
+         style="background-color: {{ $cardBg }}; border: 1px solid {{ $cardBorder }}">
         {{-- Left color bar --}}
-        <div class="w-1.5 shrink-0" style="background-color: {{ $color }}"></div>
+        <div class="w-1.5 shrink-0" style="background-color: {{ $barColor }}"></div>
 
         <div class="flex-1 px-5 py-5">
 
@@ -169,30 +195,41 @@
             <div class="flex items-start justify-between gap-3 mb-4">
                 {{-- Time block --}}
                 <div class="flex items-center gap-2">
-                    <span class="text-2xl font-extrabold text-slate-900 tabular-nums leading-none">
+                    <span class="text-2xl font-extrabold tabular-nums leading-none"
+                          style="color: {{ $isConfirmed ? '#15803d' : ($isCancelled ? '#6b7280' : '#92400e') }}">
                         {{ $appt->scheduled_at->format('H:i') }}
                     </span>
-                    <svg class="w-3.5 h-3.5 text-slate-300 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <svg class="w-3.5 h-3.5 shrink-0" style="color: {{ $isConfirmed ? '#86efac' : ($isCancelled ? '#d1d5db' : '#fcd34d') }}" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/>
                     </svg>
-                    <span class="text-sm font-semibold text-slate-400 tabular-nums leading-none">
+                    <span class="text-sm font-semibold tabular-nums leading-none"
+                          style="color: {{ $isConfirmed ? '#4ade80' : ($isCancelled ? '#9ca3af' : '#fbbf24') }}">
                         {{ $appt->ends_at->format('H:i') }}
                     </span>
-                    <span class="text-xs px-2 py-0.5 rounded-full font-semibold bg-slate-100 text-slate-500">
+                    <span class="text-xs px-2 py-0.5 rounded-full font-semibold"
+                          style="background: {{ $isConfirmed ? '#dcfce7' : ($isCancelled ? '#f3f4f6' : '#fef3c7') }};
+                                 color: {{ $isConfirmed ? '#15803d' : ($isCancelled ? '#6b7280' : '#92400e') }}">
                         {{ $durText }}
                     </span>
                 </div>
 
                 {{-- Status badges --}}
                 <div class="shrink-0 flex flex-col items-end gap-1.5">
-                    @if($appt->status === 'confirmed')
-                        <span class="inline-flex items-center gap-1 text-xs font-semibold px-2.5 py-1 rounded-full bg-indigo-50 text-indigo-600">
-                            <span class="w-1.5 h-1.5 rounded-full bg-indigo-500"></span>
+                    @if($isConfirmed)
+                        <span class="inline-flex items-center gap-1 text-xs font-semibold px-2.5 py-1 rounded-full bg-green-100 text-green-700">
+                            <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/>
+                            </svg>
                             Confirmada
                         </span>
+                    @elseif($isCancelled)
+                        <span class="inline-flex items-center gap-1 text-xs font-semibold px-2.5 py-1 rounded-full bg-gray-100 text-gray-500">
+                            <span class="w-1.5 h-1.5 rounded-full bg-gray-400"></span>
+                            Cancelada
+                        </span>
                     @else
-                        <span class="inline-flex items-center gap-1 text-xs font-semibold px-2.5 py-1 rounded-full bg-amber-50 text-amber-600">
-                            <span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span>
+                        <span class="inline-flex items-center gap-1 text-xs font-semibold px-2.5 py-1 rounded-full bg-amber-100 text-amber-700">
+                            <span class="w-1.5 h-1.5 rounded-full bg-amber-400 pulse-dot"></span>
                             Pendiente
                         </span>
                     @endif
@@ -214,7 +251,9 @@
                             Abono · {{ $amountFmt }}
                         </span>
                     @else
-                        <span class="text-xs font-medium px-2.5 py-1 rounded-full bg-slate-100 text-slate-400">
+                        <span class="text-xs font-medium px-2.5 py-1 rounded-full"
+                              style="background: {{ $isConfirmed ? '#dcfce7' : ($isCancelled ? '#f3f4f6' : '#fef3c7') }};
+                                     color: {{ $isConfirmed ? '#4ade80' : ($isCancelled ? '#9ca3af' : '#fbbf24') }}">
                             Sin pago
                         </span>
                     @endif
@@ -222,12 +261,12 @@
             </div>
 
             {{-- Divider --}}
-            <div class="border-t border-slate-50 mb-3.5"></div>
+            <div class="border-t mb-3.5" style="border-color: {{ $dividerColor }}"></div>
 
             {{-- Contact --}}
             <div class="flex items-center gap-3 mb-3">
                 <div class="w-9 h-9 rounded-full flex items-center justify-center text-white text-sm font-bold shrink-0"
-                     style="background-color: {{ $color }}">
+                     style="background-color: {{ $avatarBg }}">
                     {{ strtoupper(mb_substr($appt->contact->name ?? $appt->contact->phone, 0, 1)) }}
                 </div>
                 <div>
@@ -242,11 +281,11 @@
 
             {{-- Service --}}
             <div class="flex items-center gap-2 pl-0.5">
-                <svg class="w-3.5 h-3.5 text-slate-300 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <svg class="w-3.5 h-3.5 shrink-0" style="color: {{ $isConfirmed ? '#86efac' : ($isCancelled ? '#d1d5db' : '#fcd34d') }}" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                         d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/>
                 </svg>
-                <span class="text-xs text-slate-500 font-medium">{{ $appt->service->name }}</span>
+                <span class="text-xs font-medium text-slate-600">{{ $appt->service->name }}</span>
             </div>
 
             @if($appt->notes)
