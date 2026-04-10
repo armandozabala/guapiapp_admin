@@ -27,7 +27,7 @@
 @if(!$booked && $step === 0)
 <div>
     {{-- Header --}}
-    <div class="px-6 pt-12 pb-5">
+    <div class="px-6 pt-16 pb-5">
         <span class="inline-flex items-center gap-1.5 text-[9px] font-extrabold text-indigo-500 uppercase tracking-widest mb-4
                       bg-indigo-50 px-2.5 py-1 rounded-full border border-indigo-100">
             <span style="width:5px;height:5px;border-radius:50%;background:#818cf8;display:inline-block;flex-shrink:0"></span>
@@ -528,7 +528,7 @@
      SUCCESS
 ══════════════════════════════════════════ --}}
 @if($booked)
-<div class="px-6 pt-8 pb-10">
+<div class="px-8 pt-8 pb-14">
 
     {{-- Success icon + headline --}}
     <div class="text-center mb-7">
