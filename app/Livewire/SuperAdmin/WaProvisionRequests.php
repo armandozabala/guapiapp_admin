@@ -4,6 +4,7 @@ namespace App\Livewire\SuperAdmin;
 
 use App\Mail\WhatsAppReadyMail;
 use App\Models\Client;
+use App\Models\Tenant;
 use App\Models\WhatsAppProvisionRequest;
 use Illuminate\Support\Facades\Mail;
 use Livewire\Component;
@@ -21,12 +22,29 @@ class WaProvisionRequests extends Component
     public string $wa_access_token = '';
     public string $superadmin_notes = '';
 
+    // Form para asignación directa
+    public bool   $assigningDirect  = false;
+    public ?int   $assignClientId   = null;
+    public string $assignPhoneId    = '';
+    public string $assignToken      = '';
+    public string $assignNotes      = '';
+
     protected function rules(): array
     {
         return [
             'phone_number_id' => 'required|string|max:50',
             'wa_access_token' => 'required|string|max:1000',
             'superadmin_notes' => 'nullable|string|max:500',
+        ];
+    }
+
+    protected function assignRules(): array
+    {
+        return [
+            'assignClientId' => 'required|integer|exists:clients,id',
+            'assignPhoneId'  => 'required|string|max:50',
+            'assignToken'    => 'required|string|max:1000',
+            'assignNotes'    => 'nullable|string|max:500',
         ];
     }
 
@@ -90,6 +108,44 @@ class WaProvisionRequests extends Component
         $this->dispatch('toast', message: 'Solicitud rechazada', type: 'warning');
     }
 
+    public function openAssign(): void
+    {
+        $this->assigningDirect = true;
+        $this->assignClientId  = null;
+        $this->assignPhoneId   = '';
+        $this->assignToken     = '';
+        $this->assignNotes     = '';
+        $this->resetValidation();
+    }
+
+    public function cancelAssign(): void
+    {
+        $this->assigningDirect = false;
+        $this->reset(['assignClientId', 'assignPhoneId', 'assignToken', 'assignNotes']);
+    }
+
+    public function saveAssign(): void
+    {
+        $this->validate($this->assignRules());
+
+        $client = Client::withoutGlobalScopes()->findOrFail($this->assignClientId);
+
+        $client->update([
+            'phone_number_id' => trim($this->assignPhoneId),
+            'wa_access_token' => trim($this->assignToken),
+        ]);
+
+        $this->cancelAssign();
+        $this->dispatch('toast', message: 'Número asignado correctamente', type: 'success');
+    }
+
+    public function disconnectClient(int $clientId): void
+    {
+        $client = Client::withoutGlobalScopes()->findOrFail($clientId);
+        $client->update(['phone_number_id' => null, 'wa_access_token' => null]);
+        $this->dispatch('toast', message: 'WhatsApp desconectado', type: 'warning');
+    }
+
     public function render()
     {
         $query = WhatsAppProvisionRequest::with(['client', 'tenant', 'requestedBy'])
@@ -100,6 +156,19 @@ class WaProvisionRequests extends Component
 
         $pendingCount = WhatsAppProvisionRequest::whereIn('status', ['pending', 'processing'])->count();
 
-        return view('livewire.super-admin.wa-provision-requests', compact('requests', 'pendingCount'));
+        // Negocios con número activo
+        $activeNumbers = Client::withoutGlobalScopes()
+            ->whereNotNull('phone_number_id')
+            ->where('phone_number_id', '!=', '')
+            ->with('tenant')
+            ->orderBy('name')
+            ->get();
+
+        // Todos los negocios para el select del modal
+        $allClients = Client::withoutGlobalScopes()
+            ->orderBy('name')
+            ->get(['id', 'name', 'tenant_id']);
+
+        return view('livewire.super-admin.wa-provision-requests', compact('requests', 'pendingCount', 'activeNumbers', 'allClients'));
     }
 }
