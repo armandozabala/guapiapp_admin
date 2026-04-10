@@ -21,7 +21,7 @@ use Livewire\Component;
 class CalendarView extends Component
 {
     public string $view = '3days';
-    public int $slotInterval = 60;
+    public int $slotInterval = 30;
     public string $currentDate;
     #[Url(as: 'negocio', except: null)]
     public ?int $filterClientId = null;
