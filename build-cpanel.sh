@@ -85,14 +85,8 @@ touch "$TMP_DIR/whatsapp-admin/storage/framework/views/.gitkeep"
 touch "$TMP_DIR/whatsapp-admin/storage/app/public/.gitkeep"
 touch "$TMP_DIR/whatsapp-admin/bootstrap/cache/.gitkeep"
 
-# ─── 5b. Crear public/uploads vacío (setup.php lo poblará) ───
-# Los archivos subidos van a public/uploads/ — sin symlinks.
-# El ZIP trae la carpeta vacía con .gitkeep para que rsync la incluya.
-mkdir -p "$TMP_DIR/whatsapp-admin/public/uploads/logos"
-mkdir -p "$TMP_DIR/whatsapp-admin/public/uploads/avatars"
-touch "$TMP_DIR/whatsapp-admin/public/uploads/logos/.gitkeep"
-touch "$TMP_DIR/whatsapp-admin/public/uploads/avatars/.gitkeep"
-echo "  ✅ public/uploads/ incluido en el ZIP (logos/, avatars/)"
+# public/uploads/ queda FUERA del ZIP intencionalmente.
+# Las imágenes subidas viven en el servidor y nunca se tocan en deploys.
 
 # ─── 6. GENERAR .env listo para usar ─────────────────────────
 echo "▶ Generando .env..."
@@ -187,4 +181,9 @@ echo "   2. En cPanel → Domains → cambiar Document Root a: whatsapp-admin/pu
 echo "   3. Editar whatsapp-admin/.env → completar DB_DATABASE, DB_USERNAME, DB_PASSWORD"
 echo "   4. Abrir https://agenda.armandozabala.dev/setup.php"
 echo "   5. Borrar setup.php al terminar"
+echo ""
+echo "⚠️  IMPORTANTE — Imágenes y uploads:"
+echo "   public/uploads/ NO está en el ZIP."
+echo "   Las imágenes del servidor se mantienen intactas en cada deploy."
+echo "   (Primera instalación: setup.php crea la carpeta automáticamente)"
 echo ""
