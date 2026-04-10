@@ -174,10 +174,10 @@ new class extends Component
              x-transition:leave="transition ease-in duration-100"
              x-transition:leave-start="opacity-100"
              x-transition:leave-end="opacity-0 scale-95"
-             class="absolute right-0 top-[calc(100%+6px)] w-64 bg-gray-800/95 backdrop-blur-sm rounded-2xl shadow-2xl shadow-black/50 overflow-hidden z-50 ring-1 ring-white/[0.08]">
+             class="absolute right-0 top-[calc(100%+6px)] w-64 bg-gray-900 rounded-2xl shadow-2xl shadow-black/60 overflow-hidden z-50 border border-gray-800">
 
             {{-- Cabecera --}}
-            <div class="px-4 pt-4 pb-4 flex items-center gap-3">
+            <div class="px-4 pt-4 pb-3 flex items-center gap-3">
                 <div class="w-12 h-12 rounded-xl overflow-hidden flex items-center justify-center {{ $accent }} shrink-0 shadow-sm">
                     @if(auth()->user()->avatar_path)
                         <img src="{{ asset('uploads/' . auth()->user()->avatar_path) }}" class="w-full h-full object-cover">
@@ -191,18 +191,18 @@ new class extends Component
                     <div class="text-white text-sm font-semibold truncate">{{ auth()->user()->name }}</div>
                     <div class="text-gray-400 text-xs truncate mt-0.5">{{ auth()->user()->email }}</div>
                     <span class="inline-block mt-1.5 text-[10px] font-semibold px-2 py-0.5 rounded-full
-                        {{ $isSuperAdmin ? 'bg-rose-500/25 text-rose-300' : ($isAdmin ? 'bg-indigo-500/25 text-indigo-300' : 'bg-gray-600/50 text-gray-400') }}">
+                        {{ $isSuperAdmin ? 'bg-rose-500 text-white' : ($isAdmin ? 'bg-indigo-600 text-white' : 'bg-gray-700 text-gray-300') }}">
                         {{ $isSuperAdmin ? 'Super Admin' : ($isAdmin ? 'Admin' : 'Agente') }}
                     </span>
                 </div>
             </div>
 
             {{-- Opciones --}}
-            <div class="px-2 pb-2 space-y-0.5">
+            <div class="px-2 py-2 space-y-0.5">
                 @if(Route::has('profile'))
                     <a href="{{ route('profile') }}" wire:navigate @click="userOpen = false"
-                       class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm text-gray-300 hover:text-white hover:bg-white/[0.07] transition-colors">
-                        <div class="w-7 h-7 rounded-lg bg-white/[0.05] flex items-center justify-center shrink-0">
+                       class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm text-gray-300 hover:text-white hover:bg-gray-800 transition-colors">
+                        <div class="w-7 h-7 rounded-lg bg-gray-800 flex items-center justify-center shrink-0">
                             <svg class="w-3.5 h-3.5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/>
                             </svg>
@@ -214,8 +214,8 @@ new class extends Component
                 <form method="POST" action="{{ route('logout') }}">
                     @csrf
                     <button type="submit"
-                        class="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm text-gray-400 hover:text-red-300 hover:bg-red-500/10 transition-colors">
-                        <div class="w-7 h-7 rounded-lg bg-white/[0.05] flex items-center justify-center shrink-0">
+                        class="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm text-gray-400 hover:text-red-300 hover:bg-red-950 transition-colors">
+                        <div class="w-7 h-7 rounded-lg bg-gray-800 flex items-center justify-center shrink-0">
                             <svg class="w-3.5 h-3.5 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/>
                             </svg>
