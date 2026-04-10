@@ -46,13 +46,18 @@ class ServiceList extends Component
 
     public function openEdit(int $id): void
     {
+        // If clicking edit on the same service, close it (toggle)
+        if ($this->editingId === $id) {
+            $this->reset(['name', 'duration_minutes', 'price', 'editingId', 'selectedStaffIds']);
+            return;
+        }
         $service = Service::where('client_id', $this->client->id)->findOrFail($id);
+        $this->showForm          = false; // close create form if open
         $this->editingId         = $id;
         $this->name              = $service->name;
         $this->duration_minutes  = (string) $service->duration_minutes;
         $this->price             = $service->price !== null ? (string) $service->price : '';
         $this->selectedStaffIds  = $service->staffMembers()->pluck('staff_members.id')->map(fn($id) => (string) $id)->toArray();
-        $this->showForm          = true;
     }
 
     public function save(): void

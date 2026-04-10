@@ -40,14 +40,12 @@
         </button>
     </div>
 
-    @if($showForm)
+    {{-- Create form (only when showForm and NOT editing an existing service) --}}
+    @if($showForm && !$editingId)
         <form wire:submit="save"
             class="bg-gray-50 border border-gray-200 rounded-xl p-4 mb-5 space-y-4">
-            <h4 class="text-sm font-semibold text-gray-700">
-                {{ $editingId ? 'Editar servicio' : 'Nuevo servicio' }}
-            </h4>
+            <h4 class="text-sm font-semibold text-gray-700">Nuevo servicio</h4>
 
-            {{-- Campos básicos --}}
             <div class="flex gap-3 items-start flex-wrap sm:flex-nowrap">
                 <div class="flex-1 min-w-0">
                     <input wire:model="name" type="text" placeholder="Nombre del servicio"
@@ -72,7 +70,6 @@
                 </div>
             </div>
 
-            {{-- Staff asignado --}}
             @if($clientStaff->isNotEmpty())
             <div class="border-t border-gray-200 pt-3">
                 <p class="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-2">
@@ -89,9 +86,10 @@
                             class="flex items-center gap-1.5 px-3 py-1.5 rounded-full border text-xs font-medium transition select-none
                                 {{ $selected
                                     ? 'bg-green-50 border-green-400 text-green-700'
-                                    : 'bg-white border-gray-200 text-gray-500 hover:border-gray-400 hover:text-gray-700' }}">
+                                    : 'bg-gray-100 border-gray-200 text-gray-400' }}">
                             @if($staff->color)
-                                <span class="w-2 h-2 rounded-full shrink-0" style="background-color: {{ $staff->color }}"></span>
+                                <span class="w-2 h-2 rounded-full shrink-0"
+                                    style="{{ $selected ? 'background-color: ' . $staff->color : 'background-color: #d1d5db' }}"></span>
                             @endif
                             {{ $staff->name }}
                             @if($selected)
@@ -109,7 +107,6 @@
             </div>
             @endif
 
-            {{-- Acciones --}}
             <div class="flex gap-2 pt-1">
                 <button type="submit"
                     class="bg-green-600 text-white px-4 py-2.5 rounded-lg text-sm font-medium hover:bg-green-700 transition">
@@ -125,7 +122,9 @@
 
     <div class="space-y-2">
         @forelse($services as $service)
-            <div class="flex items-center justify-between bg-white border border-gray-200 rounded-xl px-4 py-3 hover:shadow-sm transition">
+            {{-- Service row --}}
+            <div class="flex items-center justify-between bg-white border rounded-xl px-4 py-3 hover:shadow-sm transition
+                {{ $editingId === $service->id ? 'border-blue-300 shadow-sm' : 'border-gray-200' }}">
                 <div class="flex items-center gap-3">
                     <div class="w-8 h-8 rounded-lg bg-blue-50 flex items-center justify-center shrink-0">
                         <svg class="w-4 h-4 text-blue-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -141,8 +140,19 @@
                                 <span class="text-gray-500 text-xs font-medium">${{ number_format($service->price, 0, ',', '.') }}</span>
                             @endif
                         </div>
-                        @if($service->staffMembers->isNotEmpty())
-                            <div class="flex items-center gap-1 mt-1 flex-wrap">
+                        @php
+                            $allAssigned = $service->staffMembers->isEmpty()
+                                || ($clientStaff->count() > 0 && $service->staffMembers->count() >= $clientStaff->count());
+                        @endphp
+                        <div class="flex items-center gap-1 mt-1 flex-wrap">
+                            @if($allAssigned)
+                                <span class="inline-flex items-center gap-1 text-xs px-2 py-0.5 rounded-full bg-indigo-50 border border-indigo-200 text-indigo-500">
+                                    <svg class="w-3 h-3 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/>
+                                    </svg>
+                                    Todos
+                                </span>
+                            @else
                                 @foreach($service->staffMembers as $sm)
                                     <span class="inline-flex items-center gap-1 text-xs px-2 py-0.5 rounded-full bg-gray-100 text-gray-600">
                                         @if($sm->color)
@@ -151,10 +161,8 @@
                                         {{ $sm->name }}
                                     </span>
                                 @endforeach
-                            </div>
-                        @else
-                            <p class="text-xs text-gray-400 mt-0.5">Todos los profesionales</p>
-                        @endif
+                            @endif
+                        </div>
                     </div>
                 </div>
                 <div class="flex items-center gap-3">
@@ -164,8 +172,11 @@
                         {{ $service->active ? 'Activo' : 'Inactivo' }}
                     </span>
                     <button wire:click="openEdit({{ $service->id }})"
-                        class="text-xs px-3 py-1.5 border border-gray-200 rounded-lg hover:bg-gray-50 text-gray-700 transition font-medium">
-                        Editar
+                        class="text-xs px-3 py-1.5 border rounded-lg transition font-medium
+                            {{ $editingId === $service->id
+                                ? 'border-blue-300 bg-blue-50 text-blue-700'
+                                : 'border-gray-200 hover:bg-gray-50 text-gray-700' }}">
+                        {{ $editingId === $service->id ? 'Cerrar' : 'Editar' }}
                     </button>
                     <button wire:click="toggleActive({{ $service->id }})"
                         class="text-xs px-3 py-1.5 border border-gray-200 rounded-lg hover:bg-gray-50 text-gray-700 transition font-medium">
@@ -177,6 +188,92 @@
                     </button>
                 </div>
             </div>
+
+            {{-- Inline edit form for this service --}}
+            @if($editingId === $service->id)
+                <form wire:submit="save"
+                    class="bg-blue-50 border border-blue-200 rounded-xl p-4 space-y-4 -mt-1">
+                    <h4 class="text-sm font-semibold text-blue-700 flex items-center gap-2">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/>
+                        </svg>
+                        Editando: {{ $service->name }}
+                    </h4>
+
+                    <div class="flex gap-3 items-start flex-wrap sm:flex-nowrap">
+                        <div class="flex-1 min-w-0">
+                            <input wire:model="name" type="text" placeholder="Nombre del servicio"
+                                class="w-full border border-blue-200 bg-white rounded-lg px-3 py-2.5 text-sm focus:ring-2 focus:ring-blue-400 focus:border-transparent">
+                            @error('name') <p class="text-red-500 text-xs mt-1">{{ $message }}</p> @enderror
+                        </div>
+                        <div class="w-36 shrink-0">
+                            <div class="relative">
+                                <input wire:model="duration_minutes" type="number" placeholder="30" min="5" max="480"
+                                    class="w-full border border-blue-200 bg-white rounded-lg px-3 py-2.5 text-sm focus:ring-2 focus:ring-blue-400 focus:border-transparent">
+                                <span class="absolute right-3 top-2.5 text-xs text-gray-400">min</span>
+                            </div>
+                            @error('duration_minutes') <p class="text-red-500 text-xs mt-1">{{ $message }}</p> @enderror
+                        </div>
+                        <div class="w-36 shrink-0">
+                            <div class="relative">
+                                <span class="absolute left-3 top-2.5 text-xs text-gray-400">$</span>
+                                <input wire:model="price" type="number" placeholder="0.00" min="0" step="0.01"
+                                    class="w-full border border-blue-200 bg-white rounded-lg pl-6 pr-3 py-2.5 text-sm focus:ring-2 focus:ring-blue-400 focus:border-transparent">
+                            </div>
+                            @error('price') <p class="text-red-500 text-xs mt-1">{{ $message }}</p> @enderror
+                        </div>
+                    </div>
+
+                    @if($clientStaff->isNotEmpty())
+                    <div class="border-t border-blue-200 pt-3">
+                        <p class="text-xs font-semibold text-blue-600 uppercase tracking-wider mb-2">
+                            ¿Quién ofrece este servicio?
+                            <span class="normal-case font-normal text-blue-400 ml-1">
+                                (dejar vacío = todos los profesionales)
+                            </span>
+                        </p>
+                        <div class="flex flex-wrap gap-2">
+                            @foreach($clientStaff as $staff)
+                                @php $selected = in_array((string)$staff->id, $selectedStaffIds); @endphp
+                                <button type="button"
+                                    wire:click="toggleStaff({{ $staff->id }})"
+                                    class="flex items-center gap-1.5 px-3 py-1.5 rounded-full border text-xs font-medium transition select-none
+                                        {{ $selected
+                                            ? 'bg-green-50 border-green-400 text-green-700'
+                                            : 'bg-gray-100 border-gray-200 text-gray-400' }}">
+                                    @if($staff->color)
+                                        <span class="w-2 h-2 rounded-full shrink-0"
+                                            style="{{ $selected ? 'background-color: ' . $staff->color : 'background-color: #d1d5db' }}"></span>
+                                    @endif
+                                    {{ $staff->name }}
+                                    @if($selected)
+                                        <svg class="w-3 h-3 text-green-500 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/>
+                                        </svg>
+                                    @else
+                                        <svg class="w-3 h-3 text-gray-300 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/>
+                                        </svg>
+                                    @endif
+                                </button>
+                            @endforeach
+                        </div>
+                    </div>
+                    @endif
+
+                    <div class="flex gap-2 pt-1">
+                        <button type="submit"
+                            class="bg-blue-600 text-white px-4 py-2.5 rounded-lg text-sm font-medium hover:bg-blue-700 transition">
+                            Guardar cambios
+                        </button>
+                        <button type="button" wire:click="openEdit({{ $service->id }})"
+                            class="border border-blue-200 px-4 py-2.5 rounded-lg text-sm text-blue-700 hover:bg-blue-100 transition">
+                            Cancelar
+                        </button>
+                    </div>
+                </form>
+            @endif
         @empty
             <div class="text-center py-10 text-gray-400">
                 <svg class="w-10 h-10 mx-auto text-gray-200 mb-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
