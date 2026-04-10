@@ -4,12 +4,13 @@
 @if(!$booked)
 <div class="px-5 pt-4 pb-3 border-b border-gray-100">
     @php
-        $totalSteps = $hasStaff ? 4 : 3;
-        // Map internal steps to display steps
-        if ($hasStaff) {
-            $displayStep = $step; // 1=service, 2=staff, 3=datetime, 4=data
+        // staffLocked: step 2 is skipped, always 3 display steps
+        $showStaffStep = $hasStaff && !$staffLocked;
+        $totalSteps    = $showStaffStep ? 4 : 3;
+
+        if ($showStaffStep) {
+            $displayStep = $step;
         } else {
-            // No staff: 1=service, 3=datetime, 4=data → display as 1,2,3
             $displayStep = match(true) {
                 $step <= 1 => 1,
                 $step <= 3 => 2,
@@ -34,8 +35,8 @@
         </div>
         <div class="flex-1 h-px mx-2 {{ $displayStep > 1 ? 'bg-blue-600' : 'bg-gray-200' }}"></div>
 
-        @if($hasStaff)
-        {{-- Step 2: Empleado --}}
+        @if($showStaffStep)
+        {{-- Step 2: Empleado (solo si no está bloqueado) --}}
         <div class="flex items-center gap-2 {{ $displayStep >= 2 ? 'text-blue-600' : 'text-gray-400' }}">
             <div class="w-6 h-6 rounded-full flex items-center justify-center text-xs font-semibold
                 {{ $displayStep > 2 ? 'bg-blue-600 text-white' : ($displayStep === 2 ? 'bg-blue-600 text-white' : 'bg-gray-200 text-gray-500') }}">
@@ -53,7 +54,7 @@
         @endif
 
         {{-- Step: Fecha y hora --}}
-        @php $dtDisplayNum = $hasStaff ? 3 : 2; @endphp
+        @php $dtDisplayNum = $showStaffStep ? 3 : 2; @endphp
         <div class="flex items-center gap-2 {{ $displayStep >= $dtDisplayNum ? 'text-blue-600' : 'text-gray-400' }}">
             <div class="w-6 h-6 rounded-full flex items-center justify-center text-xs font-semibold
                 {{ $displayStep > $dtDisplayNum ? 'bg-blue-600 text-white' : ($displayStep === $dtDisplayNum ? 'bg-blue-600 text-white' : 'bg-gray-200 text-gray-500') }}">
@@ -70,7 +71,7 @@
         <div class="flex-1 h-px mx-2 {{ $displayStep > $dtDisplayNum ? 'bg-blue-600' : 'bg-gray-200' }}"></div>
 
         {{-- Step: Tus datos --}}
-        @php $dataDisplayNum = $hasStaff ? 4 : 3; @endphp
+        @php $dataDisplayNum = $showStaffStep ? 4 : 3; @endphp
         <div class="flex items-center gap-2 {{ $displayStep >= $dataDisplayNum ? 'text-blue-600' : 'text-gray-400' }}">
             <div class="w-6 h-6 rounded-full flex items-center justify-center text-xs font-semibold
                 {{ $displayStep === $dataDisplayNum ? 'bg-blue-600 text-white' : 'bg-gray-200 text-gray-500' }}">
@@ -205,24 +206,32 @@
 <div class="p-5">
 
     {{-- Service bar --}}
-    <div class="flex items-center justify-between mb-4">
-        <div class="flex items-center gap-2">
-            <span class="px-2.5 py-1 bg-blue-50 text-blue-700 text-xs font-medium rounded-full border border-blue-100">
+    <div class="flex items-center justify-between mb-4 gap-2">
+        <div class="flex items-center gap-2 flex-wrap min-w-0">
+            <span class="px-2.5 py-1 bg-blue-50 text-blue-700 text-xs font-medium rounded-full border border-blue-100 shrink-0">
                 {{ $selectedService->name }}
             </span>
-            <span class="text-xs text-gray-400">· {{ $selectedService->duration_minutes }} min</span>
-            @if($selectedStaffId)
+            <span class="text-xs text-gray-400 shrink-0">{{ $selectedService->duration_minutes }} min</span>
+            @if($selectedStaffId && !$staffLocked)
                 @php $selectedStaff = $staffMembers->firstWhere('id', $selectedStaffId); @endphp
                 @if($selectedStaff)
-                    <span class="flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium rounded-full border border-gray-200 text-gray-600">
-                        <span class="w-2 h-2 rounded-full" style="background-color: {{ $selectedStaff->color }}"></span>
+                    <span class="flex items-center gap-1.5 px-2 py-1 text-xs font-semibold rounded-full border border-gray-200 text-gray-700 bg-gray-50 shrink-0">
+                        @if($selectedStaff->avatar_path)
+                            <img src="{{ asset('uploads/' . $selectedStaff->avatar_path) }}"
+                                 class="w-4 h-4 rounded-full object-cover shrink-0">
+                        @else
+                            <span class="w-4 h-4 rounded-full shrink-0 flex items-center justify-center text-white text-[9px] font-bold"
+                                  style="background-color: {{ $selectedStaff->color }}">
+                                {{ strtoupper(substr($selectedStaff->name, 0, 1)) }}
+                            </span>
+                        @endif
                         {{ $selectedStaff->name }}
                     </span>
                 @endif
             @endif
         </div>
-        <button wire:click="backToStep({{ $hasStaff ? 2 : 1 }})"
-            class="text-xs text-gray-400 hover:text-blue-600 transition-colors flex items-center gap-1">
+        <button wire:click="backToStep({{ $staffLocked ? 1 : ($showStaffStep ? 2 : 1) }})"
+            class="text-xs text-gray-400 hover:text-blue-600 transition-colors flex items-center gap-1 shrink-0">
             <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/>
             </svg>

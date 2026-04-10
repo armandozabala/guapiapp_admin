@@ -1,20 +1,16 @@
 <div class="flex flex-col overflow-auto h-full bg-gray-50/80">
 
     {{-- ── Welcome banner ──────────────────────────────────────────── --}}
-    <div class="shrink-0 bg-gradient-to-br from-gray-900 via-gray-800 to-gray-900 px-6 py-6 sm:py-8 relative overflow-hidden">
-        {{-- Decorative blobs --}}
-        <div class="absolute -top-8 -right-8 w-40 h-40 rounded-full opacity-10 {{ $user->isSuperAdmin() ? 'bg-rose-400' : 'bg-indigo-400' }}"></div>
-        <div class="absolute bottom-0 left-1/3 w-24 h-24 rounded-full opacity-5 {{ $user->isSuperAdmin() ? 'bg-rose-300' : 'bg-indigo-300' }}"></div>
-
-        <div class="relative flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+    <div class="shrink-0 bg-white border-b border-gray-200 px-6 py-5 sm:py-6">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
             <div>
-                <p class="text-xs font-medium uppercase tracking-widest {{ $user->isSuperAdmin() ? 'text-rose-400' : 'text-indigo-400' }} mb-1">
+                <p class="text-xs font-semibold uppercase tracking-widest {{ $user->isSuperAdmin() ? 'text-rose-600' : 'text-indigo-600' }} mb-1">
                     {{ now()->translatedFormat('l, j \d\e F') }}
                 </p>
-                <h1 class="text-xl sm:text-2xl font-bold text-white leading-tight">
+                <h1 class="text-xl sm:text-2xl font-bold text-gray-900 leading-tight">
                     Hola, {{ explode(' ', $user->name)[0] }} 👋
                 </h1>
-                <p class="text-sm text-gray-400 mt-1">
+                <p class="text-sm text-gray-500 mt-0.5">
                     @if($user->isSuperAdmin())
                         Panel de administración general
                     @else
@@ -26,24 +22,24 @@
             @if($user->isSuperAdmin())
                 <div class="flex items-center gap-2 w-full sm:w-auto">
                     <select wire:model.live="filterTenantId"
-                        class="flex-1 sm:flex-none border border-white/10 rounded-xl px-3.5 py-2.5 text-sm bg-white/10 text-white placeholder-gray-400 focus:ring-2 focus:ring-rose-400 focus:border-transparent outline-none sm:min-w-52">
-                        <option value="" class="text-gray-900">Todas las organizaciones</option>
+                        class="flex-1 sm:flex-none border border-gray-200 rounded-xl px-3.5 py-2.5 text-sm bg-white text-gray-700 focus:ring-2 focus:ring-rose-400 focus:border-transparent outline-none sm:min-w-52">
+                        <option value="">Todas las organizaciones</option>
                         @foreach($tenants as $tenant)
-                            <option value="{{ $tenant->id }}" class="text-gray-900">{{ $tenant->name }}</option>
+                            <option value="{{ $tenant->id }}">{{ $tenant->name }}</option>
                         @endforeach
                     </select>
                 </div>
             @else
                 <div class="flex items-center gap-2.5">
                     <a href="{{ route('calendar') }}" wire:navigate
-                       class="inline-flex items-center gap-2 px-4 py-2.5 {{ $user->isSuperAdmin() ? 'bg-rose-500 hover:bg-rose-400' : 'bg-indigo-500 hover:bg-indigo-400' }} text-white text-sm font-semibold rounded-xl transition shadow-lg shadow-indigo-900/30">
+                       class="inline-flex items-center gap-2 px-4 py-2.5 {{ $user->isSuperAdmin() ? 'bg-rose-600 hover:bg-rose-700' : 'bg-indigo-600 hover:bg-indigo-700' }} text-white text-sm font-semibold rounded-xl transition shadow-sm">
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/>
                         </svg>
                         Nueva cita
                     </a>
                     <a href="{{ route('inbox') }}" wire:navigate
-                       class="inline-flex items-center gap-2 px-4 py-2.5 bg-white/10 hover:bg-white/20 text-white text-sm font-medium rounded-xl transition border border-white/10">
+                       class="inline-flex items-center gap-2 px-4 py-2.5 bg-gray-100 hover:bg-gray-200 text-gray-700 text-sm font-medium rounded-xl transition border border-gray-200">
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z"/>
                         </svg>
@@ -352,18 +348,18 @@
             <div class="space-y-4">
 
                 {{-- Hoy en agenda --}}
-                <div class="bg-gradient-to-br from-indigo-600 to-indigo-700 rounded-2xl p-5 text-white shadow-lg shadow-indigo-200">
+                <div class="bg-white rounded-2xl border border-gray-100 p-5 shadow-sm">
                     <div class="flex items-center justify-between mb-4">
                         <div class="flex items-center gap-2">
-                            <div class="w-8 h-8 bg-white/20 rounded-lg flex items-center justify-center">
-                                <svg class="w-4 h-4 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <div class="w-8 h-8 bg-indigo-100 rounded-lg flex items-center justify-center">
+                                <svg class="w-4 h-4 text-indigo-700" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/>
                                 </svg>
                             </div>
-                            <span class="font-semibold text-sm">Hoy en agenda</span>
+                            <span class="font-semibold text-sm text-gray-800">Hoy en agenda</span>
                         </div>
                         <a href="{{ route('calendar') }}" wire:navigate
-                           class="text-xs text-white/70 hover:text-white font-medium flex items-center gap-1 transition-colors">
+                           class="text-xs text-indigo-600 hover:text-indigo-800 font-semibold flex items-center gap-1 transition-colors">
                             Ver
                             <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/>
@@ -371,10 +367,10 @@
                         </a>
                     </div>
                     <div class="flex items-end gap-2">
-                        <span class="text-5xl font-bold tracking-tight tabular-nums">{{ $todayAppointments }}</span>
-                        <span class="text-sm text-white/60 pb-1.5">{{ $todayAppointments === 1 ? 'cita' : 'citas' }}</span>
+                        <span class="text-5xl font-bold tracking-tight tabular-nums text-gray-900">{{ $todayAppointments }}</span>
+                        <span class="text-sm text-gray-400 pb-1.5">{{ $todayAppointments === 1 ? 'cita' : 'citas' }}</span>
                     </div>
-                    <p class="text-xs text-white/50 mt-1.5">{{ now()->translatedFormat('l, j \d\e F') }}</p>
+                    <p class="text-xs text-gray-400 mt-1.5">{{ now()->translatedFormat('l, j \d\e F') }}</p>
                 </div>
 
                 {{-- Acciones rápidas --}}
