@@ -36,7 +36,7 @@
     <div style="position:absolute;inset:0;background:linear-gradient(170deg,rgba(30,27,75,0.72) 0%,rgba(67,56,202,0.82) 60%,rgba(49,46,129,0.88) 100%)"></div>
 
     {{-- Content --}}
-    <div class="relative max-w-xl mx-auto px-5 pt-10 pb-12 flex flex-col items-center text-center">
+    <div class="relative max-w-xl mx-auto px-5 pt-10 pb-8 flex flex-col items-center text-center">
 
         {{-- Medium icon --}}
         <div class="mb-4" style="margin-top:4px">
@@ -63,9 +63,10 @@
             Reservas online disponibles
         </span>
 
-        {{-- Description --}}
+        {{-- Description (max 2 lines) --}}
         @if($client->description)
-        <p style="color:rgba(199,210,254,0.9);font-size:13px;line-height:1.55;max-width:260px;margin-bottom:10px">
+        <p style="color:rgba(199,210,254,0.9);font-size:13px;line-height:1.55;max-width:280px;margin-bottom:10px;
+                  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden">
             {{ $client->description }}
         </p>
         @endif
@@ -115,7 +116,7 @@
 {{-- ══════════════════════════════════════════════════════
      BOOKING SECTION
 ══════════════════════════════════════════════════════ --}}
-<div class="mx-auto px-3 -mt-5 pb-12" style="max-width: 600px">
+<div class="mx-auto px-4 pb-12" style="max-width: 600px; margin-top: -16px; position: relative; z-index: 10">
 
     {{-- Wizard card --}}
     <div class="bg-white rounded-3xl overflow-hidden"

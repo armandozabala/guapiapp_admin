@@ -26,34 +26,48 @@
 ══════════════════════════════════════════ --}}
 @if(!$booked && $step === 0)
 <div>
-    <div class="px-6 pt-7 pb-5 border-b border-slate-100">
-        <p class="text-xs font-bold text-indigo-500 uppercase tracking-widest mb-1">Primer paso</p>
-        <h2 class="text-xl font-extrabold text-slate-900">¿En qué sede reservás?</h2>
-        <p class="text-sm text-slate-500 mt-1">Elegí la sede más conveniente para vos</p>
+    {{-- Header --}}
+    <div class="px-6 pt-9 pb-5">
+        <span class="inline-flex items-center gap-1.5 text-[9px] font-extrabold text-indigo-500 uppercase tracking-widest mb-4
+                      bg-indigo-50 px-2.5 py-1 rounded-full border border-indigo-100">
+            <span style="width:5px;height:5px;border-radius:50%;background:#818cf8;display:inline-block;flex-shrink:0"></span>
+            Primer paso
+        </span>
+        <h2 class="text-xl font-extrabold text-slate-900 leading-tight mb-1.5">¿En qué sede reservás?</h2>
+        <p class="text-sm text-slate-400 leading-relaxed">Elegí la sede más conveniente para vos</p>
     </div>
-    <div class="p-5 space-y-3">
+
+    {{-- Branch list --}}
+    <div class="px-5 pb-6 space-y-2.5">
         @foreach($branches as $branchOption)
         <button wire:click="selectBranch({{ $branchOption->id }})"
-            class="w-full text-left rounded-2xl border-2 border-slate-100 bg-slate-50 hover:border-indigo-300 hover:bg-indigo-50 transition-all group"
-            style="padding: 14px 16px;">
-            <div class="flex items-center gap-4">
-                <div class="w-10 h-10 rounded-xl bg-white border border-slate-200 flex items-center justify-center shrink-0 group-hover:border-indigo-200 group-hover:bg-indigo-50 transition-all">
-                    <svg class="w-5 h-5 text-slate-400 group-hover:text-indigo-500 transition-colors" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            class="w-full text-left rounded-2xl border border-slate-200 bg-white hover:border-indigo-400 hover:bg-indigo-50/40 transition-all group"
+            style="padding: 16px 18px; box-shadow: 0 1px 4px rgba(0,0,0,0.05)">
+            <div class="flex items-center gap-3.5">
+                {{-- Icon --}}
+                <div class="w-10 h-10 rounded-xl bg-slate-100 flex items-center justify-center shrink-0
+                             group-hover:bg-indigo-600 transition-all">
+                    <svg class="w-5 h-5 text-slate-400 group-hover:text-white transition-colors" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                             d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"/>
                     </svg>
                 </div>
+
+                {{-- Info --}}
                 <div class="flex-1 min-w-0">
-                    <p class="font-bold text-slate-900 group-hover:text-indigo-700 transition-colors text-sm">{{ $branchOption->name }}</p>
+                    <p class="font-bold text-sm text-slate-800 group-hover:text-indigo-700 transition-colors leading-tight">
+                        {{ $branchOption->name }}
+                    </p>
                     @if($branchOption->address)
                         <p class="text-xs text-slate-400 mt-0.5 truncate">{{ $branchOption->address }}</p>
                     @endif
                 </div>
-                <div class="w-7 h-7 rounded-lg bg-white border border-slate-200 flex items-center justify-center shrink-0 group-hover:bg-indigo-600 group-hover:border-indigo-600 transition-all">
-                    <svg class="w-3.5 h-3.5 text-slate-300 group-hover:text-white transition-colors" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9 5l7 7-7 7"/>
-                    </svg>
-                </div>
+
+                {{-- Arrow --}}
+                <svg class="w-4 h-4 text-slate-300 group-hover:text-indigo-500 transition-colors shrink-0"
+                     fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9 5l7 7-7 7"/>
+                </svg>
             </div>
         </button>
         @endforeach
@@ -116,18 +130,18 @@
             <p class="text-sm font-semibold text-slate-400">Sin servicios disponibles</p>
         </div>
     @else
-        <div class="space-y-2">
+        <div class="space-y-2.5">
             @foreach($services as $service)
             <button wire:click="selectService({{ $service->id }})"
-                class="w-full text-left rounded-2xl border-2 border-slate-100 bg-slate-50 hover:border-indigo-300 hover:bg-indigo-50 transition-all group"
-                style="padding: 16px 18px;">
+                class="w-full text-left rounded-2xl border border-slate-200 bg-white hover:border-indigo-300 hover:bg-indigo-50/40 transition-all group"
+                style="padding: 18px 20px; box-shadow: 0 1px 4px rgba(0,0,0,0.05)">
                 <div class="flex items-center gap-4">
                     <div class="min-w-0 flex-1">
-                        <p class="font-bold text-base text-slate-900 group-hover:text-indigo-700 transition-colors leading-tight">{{ $service->name }}</p>
+                        <p class="font-bold text-base text-slate-900 group-hover:text-indigo-700 transition-colors leading-tight mb-2">{{ $service->name }}</p>
                         @if($service->description)
-                            <p class="text-xs text-slate-500 mt-1 leading-relaxed line-clamp-2">{{ $service->description }}</p>
+                            <p class="text-xs text-slate-500 mb-2 leading-relaxed line-clamp-2">{{ $service->description }}</p>
                         @endif
-                        <div class="flex items-center gap-2 mt-2 flex-wrap">
+                        <div class="flex items-center gap-2 flex-wrap">
                             <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-white border border-slate-200 text-slate-500">
                                 <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
@@ -141,7 +155,8 @@
                             @endif
                         </div>
                     </div>
-                    <div class="w-9 h-9 rounded-xl bg-white border border-slate-200 flex items-center justify-center shrink-0 group-hover:bg-indigo-600 group-hover:border-indigo-600 transition-all">
+                    <div class="w-9 h-9 rounded-2xl bg-white border border-slate-200 flex items-center justify-center shrink-0 group-hover:bg-indigo-600 group-hover:border-indigo-600 transition-all"
+                         style="box-shadow: 0 1px 3px rgba(0,0,0,0.06)">
                         <svg class="w-4 h-4 text-slate-300 group-hover:text-white transition-colors" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/>
                         </svg>
@@ -513,70 +528,85 @@
      SUCCESS
 ══════════════════════════════════════════ --}}
 @if($booked)
-<div>
-    <div class="px-6 pt-10 pb-8 text-center"
-         style="background: linear-gradient(160deg, #064e3b 0%, #065f46 100%)">
-        <div class="w-16 h-16 rounded-full mx-auto mb-4 flex items-center justify-center"
-             style="background: rgba(52,211,153,0.25)">
-            <svg class="w-8 h-8 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/>
-            </svg>
+<div class="px-6 pt-8 pb-10">
+
+    {{-- Success icon + headline --}}
+    <div class="text-center mb-7">
+        {{-- Outer glow ring → icon --}}
+        <div class="mx-auto mb-5" style="width:88px; height:88px; border-radius:50%; background:rgba(99,102,241,0.12); display:flex; align-items:center; justify-content:center">
+            <div style="width:68px; height:68px; border-radius:50%; background:linear-gradient(135deg,#4f46e5,#6366f1); box-shadow:0 10px 28px rgba(79,70,229,0.38); display:flex; align-items:center; justify-content:center">
+                <svg style="width:30px;height:30px;color:#fff" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/>
+                </svg>
+            </div>
         </div>
-        <h2 class="text-xl font-extrabold text-white mb-1">¡Reserva recibida!</h2>
-        <p class="text-emerald-300 text-sm">Revisá tu email para la confirmación</p>
+        <h2 class="text-2xl font-extrabold text-slate-900 leading-tight mb-1.5">¡Reserva recibida!</h2>
+        <p class="text-sm text-slate-400 leading-relaxed">Revisá tu email para la confirmación</p>
     </div>
 
-    <div class="px-6 py-6">
-        <div class="bg-slate-50 rounded-2xl border border-slate-200 p-5 mb-5 space-y-3.5">
-            <div class="flex items-center gap-3">
-                <div class="w-7 h-7 rounded-lg bg-indigo-50 flex items-center justify-center shrink-0">
-                    <svg class="w-3.5 h-3.5 text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                            d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/>
-                    </svg>
-                </div>
-                <span class="text-sm font-bold text-slate-900">{{ $selectedService->name }}</span>
+    {{-- Booking detail card --}}
+    <div class="bg-slate-50 rounded-2xl border border-slate-200 p-5 mb-5 space-y-4">
+        <div class="flex items-center gap-3.5">
+            <div class="w-9 h-9 rounded-xl bg-indigo-50 flex items-center justify-center shrink-0">
+                <svg class="w-4 h-4 text-indigo-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                        d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/>
+                </svg>
             </div>
-            <div class="flex items-center gap-3">
-                <div class="w-7 h-7 rounded-lg bg-indigo-50 flex items-center justify-center shrink-0">
-                    <svg class="w-3.5 h-3.5 text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                            d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/>
-                    </svg>
-                </div>
-                <span class="text-sm text-slate-700 capitalize">
+            <div>
+                <p class="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-0.5">Servicio</p>
+                <p class="text-sm font-bold text-slate-900">{{ $selectedService->name }}</p>
+            </div>
+        </div>
+
+        <div class="flex items-center gap-3.5">
+            <div class="w-9 h-9 rounded-xl bg-indigo-50 flex items-center justify-center shrink-0">
+                <svg class="w-4 h-4 text-indigo-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                        d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/>
+                </svg>
+            </div>
+            <div>
+                <p class="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-0.5">Fecha y hora</p>
+                <p class="text-sm font-semibold text-slate-800 capitalize">
                     {{ \Carbon\Carbon::parse($selectedDate)->isoFormat('dddd D [de] MMMM') }}
                     · {{ $selectedTime }}
-                </span>
+                </p>
             </div>
-            @if($selectedStaffId)
-                @php $bookedStaff = $staffMembers->firstWhere('id', $selectedStaffId); @endphp
-                @if($bookedStaff)
-                <div class="flex items-center gap-3">
-                    <div class="w-7 h-7 rounded-lg bg-indigo-50 flex items-center justify-center shrink-0">
-                        <svg class="w-3.5 h-3.5 text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/>
-                        </svg>
-                    </div>
-                    <span class="text-sm text-slate-700 flex items-center gap-1.5">
-                        <span class="w-2 h-2 rounded-full" style="background-color: {{ $bookedStaff->color ?? '#4f46e5' }}"></span>
-                        {{ $bookedStaff->name }}
-                    </span>
-                </div>
-                @endif
-            @endif
         </div>
 
-        <button wire:click="startOver"
-            class="w-full flex items-center justify-center gap-2 py-3.5 rounded-xl border-2 border-slate-200
-                   text-sm font-bold text-slate-600 hover:bg-indigo-600 hover:text-white hover:border-indigo-600 transition-all">
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/>
-            </svg>
-            Nueva reserva
-        </button>
+        @if($selectedStaffId)
+            @php $bookedStaff = $staffMembers->firstWhere('id', $selectedStaffId); @endphp
+            @if($bookedStaff)
+            <div class="flex items-center gap-3.5">
+                <div class="w-9 h-9 rounded-xl bg-indigo-50 flex items-center justify-center shrink-0">
+                    <svg class="w-4 h-4 text-indigo-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/>
+                    </svg>
+                </div>
+                <div>
+                    <p class="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-0.5">Profesional</p>
+                    <p class="text-sm font-semibold text-slate-800 flex items-center gap-1.5">
+                        <span class="w-2 h-2 rounded-full shrink-0" style="background-color: {{ $bookedStaff->color ?? '#4f46e5' }}"></span>
+                        {{ $bookedStaff->name }}
+                    </p>
+                </div>
+            </div>
+            @endif
+        @endif
     </div>
+
+    {{-- New booking button --}}
+    <button wire:click="startOver"
+        class="w-full flex items-center justify-center gap-2 py-4 rounded-2xl border-2 border-slate-200
+               text-sm font-bold text-slate-600 hover:bg-indigo-600 hover:text-white hover:border-indigo-600 transition-all">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/>
+        </svg>
+        Nueva reserva
+    </button>
+
 </div>
 @endif
 
