@@ -250,6 +250,17 @@
 ══════════════════════════════════════════ --}}
 @if(!$booked && $step === 3)
 <div class="px-6 pt-3 pb-6">
+
+    @error('slotTaken')
+    <div class="mb-4 flex items-center gap-2.5 bg-red-50 border border-red-200 rounded-xl px-4 py-3">
+        <svg class="w-4 h-4 text-red-500 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                d="M12 9v2m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/>
+        </svg>
+        <p class="text-sm font-medium text-red-700">{{ $message }}</p>
+    </div>
+    @enderror
+
     <div class="flex items-center justify-between mb-4">
         <div>
             <h2 class="text-xl font-extrabold text-slate-900">¿Cuándo?</h2>

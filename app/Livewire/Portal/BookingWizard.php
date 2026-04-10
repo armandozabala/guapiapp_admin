@@ -13,6 +13,7 @@ use App\Models\Contact;
 use App\Models\Service;
 use App\Models\StaffMember;
 use Carbon\Carbon;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use Livewire\Component;
 
@@ -342,25 +343,63 @@ class BookingWizard extends Component
         $service     = Service::findOrFail($this->selectedServiceId);
         $scheduledAt = Carbon::parse("{$this->selectedDate} {$this->selectedTime}");
         $endsAt      = $scheduledAt->copy()->addMinutes($service->duration_minutes);
+        $fullPhone   = $this->customerPhoneCode . $this->customerPhone;
 
-        $fullPhone = $this->customerPhoneCode . $this->customerPhone;
+        $appointment = null;
 
-        $contact = Contact::firstOrCreate(
-            ['client_id' => $this->client->id, 'phone' => $fullPhone],
-            ['name' => $this->customerName, 'email' => $this->customerEmail]
-        );
+        try {
+            DB::transaction(function () use ($service, $scheduledAt, $endsAt, $fullPhone, &$appointment) {
+                // Lock existing appointments for this scope+day to serialize concurrent requests.
+                // If two requests arrive simultaneously for the same slot, the second one will
+                // wait here until the first commits, then detect the conflict below.
+                Appointment::where('client_id', $this->client->id)
+                    ->whereIn('status', ['confirmed', 'pending'])
+                    ->whereDate('scheduled_at', $scheduledAt->toDateString())
+                    ->when($this->selectedBranchId, fn($q) => $q->where('branch_id', $this->selectedBranchId))
+                    ->when($this->selectedStaffId,  fn($q) => $q->where('staff_member_id', $this->selectedStaffId))
+                    ->lockForUpdate()
+                    ->pluck('id');
 
-        $appointment = Appointment::create([
-            'client_id'       => $this->client->id,
-            'branch_id'       => $this->selectedBranchId,
-            'contact_id'      => $contact->id,
-            'service_id'      => $service->id,
-            'staff_member_id' => $this->selectedStaffId,
-            'title'           => $service->name,
-            'scheduled_at'    => $scheduledAt,
-            'ends_at'         => $endsAt,
-            'status'          => 'pending',
-        ]);
+                // Re-check availability with the overlap formula
+                $taken = Appointment::where('client_id', $this->client->id)
+                    ->whereIn('status', ['confirmed', 'pending'])
+                    ->where('scheduled_at', '<', $endsAt)
+                    ->where('ends_at',      '>', $scheduledAt)
+                    ->when($this->selectedBranchId, fn($q) => $q->where('branch_id', $this->selectedBranchId))
+                    ->when($this->selectedStaffId,  fn($q) => $q->where('staff_member_id', $this->selectedStaffId))
+                    ->exists();
+
+                if ($taken) {
+                    throw new \RuntimeException('slot_taken');
+                }
+
+                $contact = Contact::firstOrCreate(
+                    ['client_id' => $this->client->id, 'phone' => $fullPhone],
+                    ['name' => $this->customerName, 'email' => $this->customerEmail]
+                );
+
+                $appointment = Appointment::create([
+                    'client_id'       => $this->client->id,
+                    'branch_id'       => $this->selectedBranchId,
+                    'contact_id'      => $contact->id,
+                    'service_id'      => $service->id,
+                    'staff_member_id' => $this->selectedStaffId,
+                    'title'           => $service->name,
+                    'scheduled_at'    => $scheduledAt,
+                    'ends_at'         => $endsAt,
+                    'status'          => 'pending',
+                ]);
+            });
+        } catch (\RuntimeException $e) {
+            if ($e->getMessage() === 'slot_taken') {
+                $this->addError('slotTaken', 'Este horario ya no está disponible. Por favor elige otro.');
+                $this->selectedDate = null;
+                $this->selectedTime = null;
+                $this->step = 3;
+                return;
+            }
+            throw $e;
+        }
 
         $loaded = $appointment->load(['service', 'contact', 'client']);
 
