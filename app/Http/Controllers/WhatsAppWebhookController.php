@@ -33,11 +33,18 @@ class WhatsAppWebhookController extends Controller
         // Identificar el negocio por el phone_number_id del payload
         $phoneNumberId = data_get($payload, 'entry.0.changes.0.value.metadata.phone_number_id');
 
+        logger()->info('WA Webhook received', [
+            'phone_number_id' => $phoneNumberId,
+            'has_messages'    => (bool) data_get($payload, 'entry.0.changes.0.value.messages.0'),
+            'payload_keys'    => array_keys($payload),
+        ]);
+
         $client = Client::where('phone_number_id', $phoneNumberId)
             ->where('active', true)
             ->first();
 
         if (!$client) {
+            logger()->warning('WA Webhook: no client found for phone_number_id', ['phone_number_id' => $phoneNumberId]);
             return response('ok', 200);
         }
 
