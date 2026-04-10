@@ -49,38 +49,6 @@
             </button>
         </div>
 
-        {{-- Weekly schedule --}}
-        <div class="mb-5">
-            <p class="text-xs font-medium text-gray-600 mb-3">Horario de atención</p>
-            <div class="space-y-2">
-                @foreach($dayNames as $i => $name)
-                <div class="flex items-center gap-3">
-                    {{-- Toggle --}}
-                    <label class="flex items-center cursor-pointer shrink-0 w-28 gap-2">
-                        <div class="relative">
-                            <input type="checkbox" wire:model.live="days.{{ $i }}.active" class="sr-only peer">
-                            <div class="w-8 h-4 bg-gray-200 rounded-full peer-checked:bg-green-500 transition"></div>
-                            <div class="absolute top-0.5 left-0.5 w-3 h-3 bg-white rounded-full shadow transition peer-checked:translate-x-4"></div>
-                        </div>
-                        <span class="text-sm {{ $days[$i]['active'] ? 'text-gray-900 font-medium' : 'text-gray-400' }}">{{ $name }}</span>
-                    </label>
-
-                    @if($days[$i]['active'])
-                    <div class="flex items-center gap-1.5 text-sm flex-1">
-                        <input wire:model="days.{{ $i }}.opens_at" type="time"
-                            class="border border-gray-200 rounded-lg px-2 py-1 text-sm focus:ring-1 focus:ring-green-500 outline-none">
-                        <span class="text-gray-400 text-xs">→</span>
-                        <input wire:model="days.{{ $i }}.closes_at" type="time"
-                            class="border border-gray-200 rounded-lg px-2 py-1 text-sm focus:ring-1 focus:ring-green-500 outline-none">
-                    </div>
-                    @else
-                        <span class="text-xs text-gray-300 italic">No disponible</span>
-                    @endif
-                </div>
-                @endforeach
-            </div>
-        </div>
-
         {{-- Save button --}}
         <div class="flex items-center justify-end">
             <button wire:click="save"

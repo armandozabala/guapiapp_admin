@@ -237,7 +237,7 @@
         <div class="mx-4 border-t border-gray-100"></div>
 
         {{-- Dropdown de negocios --}}
-        <div x-data="{ openNeg: false }" class="px-3 pt-3 pb-4 relative">
+        <div x-data="{ openNeg: false }" class="px-3 pt-3 pb-2 relative">
             <span class="block text-[10px] font-bold uppercase tracking-widest text-gray-400 mb-2 px-1">Negocio</span>
             <button @click="openNeg = !openNeg"
                 class="w-full flex items-center gap-2 border rounded-lg px-2.5 py-2 text-xs font-medium transition
@@ -287,6 +287,88 @@
                 @endforeach
             </div>
         </div>
+
+        {{-- Dropdown de sucursales (solo si el negocio tiene más de una) --}}
+        @if($filterClientId && $branches->count() > 1)
+        <div x-data="{ openBranch: false }" class="px-3 pb-4 relative">
+            <span class="block text-[10px] font-bold uppercase tracking-widest text-gray-400 mb-2 px-1">Sucursal</span>
+            <button @click="openBranch = !openBranch"
+                class="w-full flex items-center gap-2 border rounded-lg px-2.5 py-2 text-xs font-medium transition
+                    {{ $filterBranchId ? 'border-blue-300 bg-blue-50 text-blue-800' : 'border-gray-200 bg-white text-gray-600 hover:bg-gray-50' }}">
+                @if($filterBranchId)
+                    @php $activeBranch = $branches->firstWhere('id', $filterBranchId); @endphp
+                    <svg class="w-3 h-3 shrink-0 text-blue-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"/>
+                    </svg>
+                    <span class="truncate flex-1 text-left">{{ $activeBranch?->name ?? 'Sucursal' }}</span>
+                @else
+                    <svg class="w-3 h-3 shrink-0 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"/>
+                    </svg>
+                    <span class="flex-1 text-left text-gray-500">Todas las sucursales</span>
+                @endif
+                <svg class="w-3 h-3 text-gray-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
+                </svg>
+            </button>
+            <div x-show="openBranch" @click.outside="openBranch = false"
+                 x-transition:enter="transition ease-out duration-100"
+                 x-transition:enter-start="opacity-0 scale-95"
+                 x-transition:enter-end="opacity-100 scale-100"
+                 class="absolute left-3 right-3 mt-1 bg-white border border-gray-200 rounded-xl shadow-lg z-50 py-1.5">
+                <button wire:click="$set('filterBranchId', null)" @click="openBranch = false"
+                    class="w-full text-left px-3 py-2 text-xs font-medium flex items-center gap-2 transition
+                        {{ !$filterBranchId ? 'bg-gray-50 text-gray-900 font-semibold' : 'text-gray-500 hover:bg-gray-50' }}">
+                    <span class="truncate">Todas las sucursales</span>
+                    @if(!$filterBranchId)
+                        <svg class="w-3 h-3 text-gray-700 shrink-0 ml-auto" fill="currentColor" viewBox="0 0 20 20">
+                            <path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd"/>
+                        </svg>
+                    @endif
+                </button>
+                @foreach($branches as $branch)
+                <button wire:click="$set('filterBranchId', {{ $branch->id }})" @click="openBranch = false"
+                    class="w-full text-left px-3 py-2 text-xs font-medium flex items-center gap-2 transition
+                        {{ (int)$filterBranchId === $branch->id ? 'bg-gray-50 text-gray-900 font-semibold' : 'text-gray-600 hover:bg-gray-50' }}">
+                    <span class="truncate flex-1">{{ $branch->name }}</span>
+                    @if($branch->is_main)
+                        <span class="text-[9px] px-1 py-0.5 rounded bg-blue-100 text-blue-600 font-semibold shrink-0">Principal</span>
+                    @endif
+                    @if((int)$filterBranchId === $branch->id)
+                        <svg class="w-3 h-3 text-gray-700 shrink-0" fill="currentColor" viewBox="0 0 20 20">
+                            <path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd"/>
+                        </svg>
+                    @endif
+                </button>
+                @endforeach
+            </div>
+        </div>
+        @endif
+
+        @if($filterClientId)
+        <div class="px-3 pb-4">
+            <span class="block text-[10px] font-bold uppercase tracking-widest text-gray-400 mb-2 px-1">Anticipación mínima</span>
+            <select wire:model.live="calAdvanceMinutes"
+                class="w-full border border-gray-200 rounded-lg px-2.5 py-2 text-xs text-gray-700 bg-white focus:border-blue-400 focus:ring-1 focus:ring-blue-100 outline-none transition cursor-pointer">
+                <option value="">Sin restricción</option>
+                <option value="30">30 minutos</option>
+                <option value="60">1 hora</option>
+                <option value="120">2 horas</option>
+                <option value="180">3 horas</option>
+                <option value="240">4 horas</option>
+                <option value="360">6 horas</option>
+                <option value="480">8 horas</option>
+                <option value="720">12 horas</option>
+                <option value="1440">24 horas</option>
+                <option value="2880">48 horas</option>
+            </select>
+            <button wire:click="saveAdvanceMinutes"
+                class="mt-2 w-full py-1.5 text-xs font-semibold rounded-lg transition
+                    {{ $advanceSaved ? 'bg-green-100 text-green-700' : 'bg-gray-100 text-gray-600 hover:bg-gray-200' }}">
+                {{ $advanceSaved ? '¡Guardado!' : 'Guardar' }}
+            </button>
+        </div>
+        @endif
     </aside>
 
     {{-- ── Main area ────────────────────────────────────────── --}}
@@ -468,6 +550,23 @@
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
                 </svg>
             </div>
+
+            {{-- Filtro sucursal (solo si hay más de una) --}}
+            @if($filterClientId && $branches->count() > 1)
+            <div class="relative flex-1 min-w-0">
+                <select wire:model.live="filterBranchId"
+                    class="w-full appearance-none border border-blue-200 rounded-lg pl-3 pr-7 py-2 text-sm text-gray-700 bg-blue-50 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                    <option value="">Todas las sucursales</option>
+                    @foreach($branches as $branch)
+                        <option value="{{ $branch->id }}">{{ $branch->name }}</option>
+                    @endforeach
+                </select>
+                <svg class="absolute right-2 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-blue-400 pointer-events-none"
+                     fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
+                </svg>
+            </div>
+            @endif
 
             {{-- Intervalo mobile --}}
             <div x-data="{ openInterval: false }" class="relative shrink-0">

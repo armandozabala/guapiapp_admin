@@ -12,11 +12,12 @@ class BranchList extends Component
     public Client $client;
 
     // CRUD form
-    public bool $showForm   = false;
-    public ?int $editingId  = null;
-    public string $name     = '';
-    public string $address  = '';
-    public string $phone    = '';
+    public bool $showForm    = false;
+    public ?int $editingId   = null;
+    public string $name      = '';
+    public string $address   = '';
+    public string $phoneCode   = '+57';
+    public string $phoneNumber = '';
 
     // Schedule inline per branch
     public ?int $scheduleOpenFor = null;   // branch id whose schedule is open
@@ -31,15 +32,19 @@ class BranchList extends Component
     const DAY_NAMES = ['Domingo','Lunes','Martes','Miércoles','Jueves','Viernes','Sábado'];
 
     protected array $rules = [
-        'name'    => 'required|string|max:120',
-        'address' => 'nullable|string|max:255',
-        'phone'   => 'nullable|string|max:30',
+        'name'        => 'required|string|max:120',
+        'address'     => 'nullable|string|max:255',
+        'phoneCode'   => 'nullable|string|max:6',
+        'phoneNumber' => 'nullable|string|max:25',
     ];
+
+    const PHONE_CODES = ['+1','+52','+53','+54','+55','+56','+57','+58','+591','+593','+595','+598','+51','+502','+503','+504','+505','+506','+507','+34','+44','+49','+33','+39'];
 
     public function openCreate(): void
     {
-        $this->reset(['name', 'address', 'phone', 'editingId']);
-        $this->showForm = true;
+        $this->reset(['name', 'address', 'phoneNumber', 'editingId']);
+        $this->phoneCode = '+57';
+        $this->showForm  = true;
     }
 
     public function openEdit(int $id): void
@@ -48,18 +53,33 @@ class BranchList extends Component
         $this->editingId = $id;
         $this->name      = $branch->name;
         $this->address   = $branch->address ?? '';
-        $this->phone     = $branch->phone   ?? '';
-        $this->showForm  = true;
+
+        $phone = $branch->phone ?? '';
+        $this->phoneCode   = '+57';
+        $this->phoneNumber = $phone;
+        foreach (self::PHONE_CODES as $code) {
+            if (str_starts_with($phone, $code)) {
+                $this->phoneCode   = $code;
+                $this->phoneNumber = substr($phone, strlen($code));
+                break;
+            }
+        }
+
+        $this->showForm = true;
     }
 
     public function save(): void
     {
         $this->validate();
 
+        $fullPhone = $this->phoneNumber
+            ? trim($this->phoneCode . $this->phoneNumber)
+            : null;
+
         $data = [
             'name'    => $this->name,
             'address' => $this->address ?: null,
-            'phone'   => $this->phone   ?: null,
+            'phone'   => $fullPhone,
         ];
 
         if ($this->editingId) {
@@ -68,7 +88,8 @@ class BranchList extends Component
             $this->client->branches()->create(array_merge($data, ['active' => true]));
         }
 
-        $this->reset(['name', 'address', 'phone', 'editingId', 'showForm']);
+        $this->reset(['name', 'address', 'phoneNumber', 'editingId', 'showForm']);
+        $this->phoneCode = '+57';
         $this->saved = true;
     }
 

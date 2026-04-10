@@ -7,6 +7,7 @@ use App\Mail\AppointmentConfirmedMail;
 use App\Models\AgendaBlock;
 use App\Models\Appointment;
 use App\Models\AppointmentPayment;
+use App\Models\Branch;
 use App\Models\Client;
 use App\Models\ClientSchedule;
 use App\Models\Contact;
@@ -25,6 +26,10 @@ class CalendarView extends Component
     public string $currentDate;
     #[Url(as: 'negocio', except: null)]
     public ?int $filterClientId = null;
+    #[Url(as: 'sucursal', except: null)]
+    public ?int $filterBranchId = null;
+    public ?int $calAdvanceMinutes = null;
+    public bool $advanceSaved = false;
     #[Url(as: 'empleado', except: null)]
     public ?int $filterStaffId = null;
     public string $panelMonth = '';
@@ -87,6 +92,9 @@ class CalendarView extends Component
     {
         $this->currentDate = now()->format('Y-m-d');
         $this->panelMonth  = now()->format('Y-m');
+        if ($this->filterClientId) {
+            $this->calAdvanceMinutes = Client::find($this->filterClientId)?->booking_advance_minutes;
+        }
     }
 
     public function panelPrevMonth(): void
@@ -193,8 +201,27 @@ class CalendarView extends Component
 
     public function updatedFilterClientId(): void
     {
+        $this->filterBranchId    = null;
+        $this->filterStaffId     = null;
+        $this->currentDate       = now()->format('Y-m-d');
+        $this->calAdvanceMinutes = $this->filterClientId
+            ? Client::find($this->filterClientId)?->booking_advance_minutes
+            : null;
+        $this->advanceSaved = false;
+    }
+
+    public function saveAdvanceMinutes(): void
+    {
+        if (!$this->filterClientId) return;
+        Client::findOrFail($this->filterClientId)->update([
+            'booking_advance_minutes' => $this->calAdvanceMinutes,
+        ]);
+        $this->advanceSaved = true;
+    }
+
+    public function updatedFilterBranchId(): void
+    {
         $this->filterStaffId = null;
-        $this->currentDate   = now()->format('Y-m-d');
     }
 
     public function updatedCreateClientId(): void
@@ -658,10 +685,15 @@ class CalendarView extends Component
             default  => $date->isoFormat('dddd D [de] MMMM YYYY'),
         };
 
+        $branches = $this->filterClientId
+            ? Branch::where('client_id', $this->filterClientId)->where('active', true)->orderByDesc('is_main')->orderBy('name')->get()
+            : collect();
+
         if (! $this->filterClientId) {
             return view('livewire.calendar.calendar-view', [
                 'appointments'      => collect(),
                 'clients'           => $clients,
+                'branches'          => $branches,
                 'dateLabel'         => $dateLabel,
                 'editServices'      => collect(),
                 'createServices'    => collect(),
@@ -681,6 +713,10 @@ class CalendarView extends Component
             ->orderBy('scheduled_at');
 
         $query->where('client_id', $this->filterClientId);
+
+        if ($this->filterBranchId) {
+            $query->where('branch_id', $this->filterBranchId);
+        }
 
         if ($this->filterStaffId) {
             $query->where('staff_member_id', $this->filterStaffId);
@@ -713,16 +749,21 @@ class CalendarView extends Component
             }
         }
 
-        // Schedule by day-of-week for the filtered client (0=Sun … 6=Sat)
+        // Schedule by day-of-week: prefer branch schedule if branch is selected
         $scheduleByDow = [];
         if ($this->filterClientId) {
-            foreach (ClientSchedule::where('client_id', $this->filterClientId)->get() as $s) {
+            $scheduleQuery = $this->filterBranchId
+                ? ClientSchedule::where('branch_id', $this->filterBranchId)
+                : ClientSchedule::where('client_id', $this->filterClientId);
+            foreach ($scheduleQuery->get() as $s) {
                 $scheduleByDow[$s->day_of_week] = $s;
             }
         }
 
         $staffMembers = $this->filterClientId
-            ? StaffMember::where('client_id', $this->filterClientId)->where('active', true)->orderBy('name')->get()
+            ? StaffMember::where('client_id', $this->filterClientId)
+                ->when($this->filterBranchId, fn($q) => $q->where('branch_id', $this->filterBranchId))
+                ->where('active', true)->orderBy('name')->get()
             : collect();
 
         // Mini calendar: appointment dates for the panel month
@@ -749,6 +790,7 @@ class CalendarView extends Component
         return view('livewire.calendar.calendar-view', [
             'appointments'       => $query->get(),
             'clients'            => $clients,
+            'branches'           => $branches,
             'dateLabel'          => $dateLabel,
             'editServices'       => $editServices,
             'createServices'     => $createServices,

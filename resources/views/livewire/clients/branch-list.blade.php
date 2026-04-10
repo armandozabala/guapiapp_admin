@@ -78,9 +78,13 @@
                     {{-- Booking link copy --}}
                     @if($branch->portal_token)
                     <button type="button" x-data
-                        @click="navigator.clipboard.writeText('{{ route('portal.booking.branch', $branch->portal_token) }}').then(() => { $el.textContent = '¡Copiado!'; setTimeout(() => $el.textContent = 'Link', 2000) })"
-                        class="text-xs px-2.5 py-1.5 border border-indigo-200 bg-indigo-50 text-indigo-700 rounded-lg hover:bg-indigo-100 transition font-medium">
-                        Link
+                        @click="navigator.clipboard.writeText('{{ route('portal.booking.branch', $branch->portal_token) }}').then(() => { $el.innerHTML = '<svg class=\'w-3 h-3\' fill=\'none\' stroke=\'currentColor\' viewBox=\'0 0 24 24\'><path stroke-linecap=\'round\' stroke-linejoin=\'round\' stroke-width=\'2\' d=\'M5 13l4 4L19 7\'/></svg> ¡Copiado!'; setTimeout(() => $el.innerHTML = '<svg class=\'w-3 h-3\' fill=\'none\' stroke=\'currentColor\' viewBox=\'0 0 24 24\'><path stroke-linecap=\'round\' stroke-linejoin=\'round\' stroke-width=\'2\' d=\'M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1\'/></svg> Link de reserva', 2000) })"
+                        class="flex items-center gap-1.5 text-xs px-2.5 py-1.5 border border-indigo-200 bg-indigo-50 text-indigo-700 rounded-lg hover:bg-indigo-100 transition font-medium">
+                        <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1"/>
+                        </svg>
+                        Link de reserva
                     </button>
                     @endif
 
@@ -230,10 +234,40 @@
                         <label class="block text-xs font-semibold text-gray-500 uppercase tracking-wide mb-1.5">
                             Teléfono <span class="text-gray-400 normal-case font-normal">(opcional)</span>
                         </label>
-                        <input wire:model="phone" type="tel"
-                            placeholder="601 000 0000"
-                            class="w-full border border-gray-200 rounded-xl px-3.5 py-2.5 text-sm text-gray-900 placeholder-gray-400 bg-gray-50 focus:bg-white focus:border-blue-400 focus:ring-2 focus:ring-blue-100 outline-none transition">
-                        @error('phone') <p class="text-red-500 text-xs mt-1">{{ $message }}</p> @enderror
+                        <div class="flex gap-2">
+                            <select wire:model="phoneCode"
+                                style="width: 120px; flex-shrink: 0;"
+                                class="border border-gray-200 rounded-xl px-3 py-2.5 text-sm text-gray-700 bg-gray-50 focus:bg-white focus:border-blue-400 focus:ring-2 focus:ring-blue-100 outline-none transition cursor-pointer">
+                                <option value="+57">🇨🇴 +57</option>
+                                <option value="+1">🇺🇸 +1</option>
+                                <option value="+52">🇲🇽 +52</option>
+                                <option value="+54">🇦🇷 +54</option>
+                                <option value="+55">🇧🇷 +55</option>
+                                <option value="+56">🇨🇱 +56</option>
+                                <option value="+51">🇵🇪 +51</option>
+                                <option value="+58">🇻🇪 +58</option>
+                                <option value="+593">🇪🇨 +593</option>
+                                <option value="+591">🇧🇴 +591</option>
+                                <option value="+595">🇵🇾 +595</option>
+                                <option value="+598">🇺🇾 +598</option>
+                                <option value="+502">🇬🇹 +502</option>
+                                <option value="+503">🇸🇻 +503</option>
+                                <option value="+504">🇭🇳 +504</option>
+                                <option value="+505">🇳🇮 +505</option>
+                                <option value="+506">🇨🇷 +506</option>
+                                <option value="+507">🇵🇦 +507</option>
+                                <option value="+53">🇨🇺 +53</option>
+                                <option value="+34">🇪🇸 +34</option>
+                                <option value="+44">🇬🇧 +44</option>
+                                <option value="+49">🇩🇪 +49</option>
+                                <option value="+33">🇫🇷 +33</option>
+                                <option value="+39">🇮🇹 +39</option>
+                            </select>
+                            <input wire:model="phoneNumber" type="tel"
+                                placeholder="300 000 0000"
+                                class="flex-1 border border-gray-200 rounded-xl px-3.5 py-2.5 text-sm text-gray-900 placeholder-gray-400 bg-gray-50 focus:bg-white focus:border-blue-400 focus:ring-2 focus:ring-blue-100 outline-none transition">
+                        </div>
+                        @error('phoneNumber') <p class="text-red-500 text-xs mt-1">{{ $message }}</p> @enderror
                     </div>
                 </div>
 
