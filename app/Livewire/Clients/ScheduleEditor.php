@@ -10,17 +10,29 @@ class ScheduleEditor extends Component
 {
     public Client  $client;
     public ?Branch $branch = null;
+    public ?int    $selectedBranchId = null;
     public string  $bookingEmail = '';
     public ?int    $bookingAdvanceMinutes = null;
     public bool    $saved = false;
 
     public function mount(Client $client, ?Branch $branch = null): void
     {
-        $this->client  = $client;
-        $this->branch  = $branch ?? $client->mainBranch;
+        $this->client = $client;
+        $this->branch = $branch ?? $client->mainBranch;
+        $this->selectedBranchId = $this->branch?->id;
 
-        $this->bookingEmail          = $client->booking_email ?? '';
-        $this->bookingAdvanceMinutes = $client->booking_advance_minutes;
+        $this->bookingEmail = $client->booking_email ?? '';
+        $this->bookingAdvanceMinutes = $this->branch?->booking_advance_minutes
+            ?? $client->booking_advance_minutes;
+    }
+
+    public function switchBranch(int $branchId): void
+    {
+        $this->branch = Branch::findOrFail($branchId);
+        $this->selectedBranchId = $branchId;
+        $this->bookingAdvanceMinutes = $this->branch->booking_advance_minutes
+            ?? $this->client->booking_advance_minutes;
+        $this->saved = false;
     }
 
     public function save(): void
@@ -30,18 +42,23 @@ class ScheduleEditor extends Component
             'bookingAdvanceMinutes' => 'nullable|integer|min:0',
         ]);
 
-        $this->client->update([
-            'booking_email'           => $this->bookingEmail ?: null,
-            'booking_advance_minutes' => $this->bookingAdvanceMinutes,
-        ]);
+        // Email stays at client level (shared)
+        $this->client->update(['booking_email' => $this->bookingEmail ?: null]);
+
+        // Advance minutes saved per branch (or client if no branch)
+        if ($this->branch) {
+            $this->branch->update(['booking_advance_minutes' => $this->bookingAdvanceMinutes]);
+        } else {
+            $this->client->update(['booking_advance_minutes' => $this->bookingAdvanceMinutes]);
+        }
 
         $this->saved = true;
     }
 
     public function render()
     {
-        // Re-fetch branch fresh from DB to guarantee portal_token is loaded
-        $branch = $this->branch ? \App\Models\Branch::find($this->branch->id) : null;
+        $branch = $this->branch ? Branch::find($this->branch->id) : null;
+        $branches = $this->client->activeBranches()->get();
 
         $portalLink = ($branch && $branch->portal_token)
             ? route('portal.booking.branch', $branch->portal_token)
@@ -49,6 +66,7 @@ class ScheduleEditor extends Component
 
         return view('livewire.clients.schedule-editor', [
             'portalLink' => $portalLink,
+            'branches'   => $branches,
         ]);
     }
 }

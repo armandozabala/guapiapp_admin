@@ -9,7 +9,7 @@ use Illuminate\Support\Str;
 
 class Branch extends Model
 {
-    protected $fillable = ['client_id', 'name', 'address', 'phone', 'active', 'is_main', 'portal_token'];
+    protected $fillable = ['client_id', 'name', 'address', 'phone', 'active', 'is_main', 'portal_token', 'booking_advance_minutes'];
 
     protected $casts = [
         'active'  => 'boolean',

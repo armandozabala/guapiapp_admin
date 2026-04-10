@@ -4,6 +4,29 @@
 
         <h3 class="text-sm font-bold text-gray-900 mb-4">Configuración de reservas online</h3>
 
+        {{-- Branch selector (only if multiple branches) --}}
+        @if($branches->count() > 1)
+        <div class="flex gap-2 flex-wrap mb-5">
+            @foreach($branches as $b)
+            <button wire:click="switchBranch({{ $b->id }})"
+                class="text-xs font-semibold px-3 py-1.5 rounded-lg border transition
+                       {{ $selectedBranchId === $b->id
+                           ? 'bg-indigo-600 text-white border-indigo-600'
+                           : 'bg-white text-gray-600 border-gray-200 hover:bg-gray-50' }}">
+                {{ $b->name }}
+                @if($b->booking_advance_minutes !== null)
+                    <span class="ml-1 opacity-70">·
+                        @if($b->booking_advance_minutes >= 1440) {{ $b->booking_advance_minutes / 1440 }}d
+                        @elseif($b->booking_advance_minutes >= 60) {{ $b->booking_advance_minutes / 60 }}h
+                        @else {{ $b->booking_advance_minutes }}m
+                        @endif
+                    </span>
+                @endif
+            </button>
+            @endforeach
+        </div>
+        @endif
+
         {{-- Booking email --}}
         <div class="mb-5">
             <label class="block text-xs font-medium text-gray-600 mb-1.5">

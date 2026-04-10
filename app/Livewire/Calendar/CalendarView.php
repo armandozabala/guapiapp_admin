@@ -93,7 +93,7 @@ class CalendarView extends Component
         $this->currentDate = now()->format('Y-m-d');
         $this->panelMonth  = now()->format('Y-m');
         if ($this->filterClientId) {
-            $this->calAdvanceMinutes = Client::find($this->filterClientId)?->booking_advance_minutes;
+            $this->calAdvanceMinutes = $this->resolveAdvanceMinutes();
         }
     }
 
@@ -199,29 +199,46 @@ class CalendarView extends Component
         $this->showCreate     = true;
     }
 
+    private function resolveAdvanceMinutes(): ?int
+    {
+        if ($this->filterBranchId) {
+            $branch = \App\Models\Branch::find($this->filterBranchId);
+            return $branch?->booking_advance_minutes ?? Client::find($this->filterClientId)?->booking_advance_minutes;
+        }
+        return Client::find($this->filterClientId)?->booking_advance_minutes;
+    }
+
     public function updatedFilterClientId(): void
     {
         $this->filterBranchId    = null;
         $this->filterStaffId     = null;
         $this->currentDate       = now()->format('Y-m-d');
-        $this->calAdvanceMinutes = $this->filterClientId
-            ? Client::find($this->filterClientId)?->booking_advance_minutes
-            : null;
-        $this->advanceSaved = false;
+        $this->calAdvanceMinutes = $this->filterClientId ? $this->resolveAdvanceMinutes() : null;
+        $this->advanceSaved      = false;
     }
 
     public function saveAdvanceMinutes(): void
     {
         if (!$this->filterClientId) return;
-        Client::findOrFail($this->filterClientId)->update([
-            'booking_advance_minutes' => $this->calAdvanceMinutes,
-        ]);
+
+        if ($this->filterBranchId) {
+            \App\Models\Branch::findOrFail($this->filterBranchId)->update([
+                'booking_advance_minutes' => $this->calAdvanceMinutes,
+            ]);
+        } else {
+            Client::findOrFail($this->filterClientId)->update([
+                'booking_advance_minutes' => $this->calAdvanceMinutes,
+            ]);
+        }
+
         $this->advanceSaved = true;
     }
 
     public function updatedFilterBranchId(): void
     {
-        $this->filterStaffId = null;
+        $this->filterStaffId     = null;
+        $this->calAdvanceMinutes = $this->filterClientId ? $this->resolveAdvanceMinutes() : null;
+        $this->advanceSaved      = false;
     }
 
     public function updatedCreateClientId(): void
@@ -322,8 +339,13 @@ class CalendarView extends Component
             $contact = Contact::findOrFail($this->createContactId);
         }
 
+        // Resolve branch: use active filter, or fall back to the staff member's branch
+        $branchId = $this->filterBranchId
+            ?? ($this->createStaffId ? \App\Models\StaffMember::find($this->createStaffId)?->branch_id : null);
+
         $appt = Appointment::create([
             'client_id'       => $this->createClientId,
+            'branch_id'       => $branchId,
             'contact_id'      => $contact->id,
             'service_id'      => $service->id,
             'staff_member_id' => $this->createStaffId,
