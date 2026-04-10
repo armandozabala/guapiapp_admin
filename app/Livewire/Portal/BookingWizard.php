@@ -184,7 +184,7 @@ class BookingWizard extends Component
     {
         $this->step              = $this->branchLocked ? 1 : 0;
         $this->selectedServiceId = null;
-        $this->selectedStaffId   = null;
+        $this->selectedStaffId   = $this->staffLocked ? $this->staffMember?->id : null;
         $this->hasStaff          = false;
         $this->selectedDate      = null;
         $this->selectedTime      = null;
