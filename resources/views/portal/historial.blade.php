@@ -13,7 +13,7 @@
         * { font-family: 'Inter', system-ui, sans-serif; }
     </style>
 </head>
-<body class="min-h-screen bg-slate-50">
+<body class="min-h-screen" style="background: #e8edf4">
 
 @php
     $isStaffMode  = isset($staff);
@@ -24,20 +24,27 @@
 @endphp
 
 {{-- ── Header ────────────────────────────────────────────── --}}
-<div class="bg-slate-900">
-    <div class="max-w-lg mx-auto px-4 pt-7 pb-6">
+<div class="relative overflow-hidden" style="background: linear-gradient(150deg, #4f46e5 0%, #6366f1 45%, #818cf8 75%, #a5b4fc 100%)">
+
+    {{-- Decorative blobs --}}
+    <div class="absolute -top-10 -left-10 w-48 h-48 rounded-full opacity-20 pointer-events-none"
+         style="background: radial-gradient(circle, #c7d2fe, transparent 70%)"></div>
+    <div class="absolute -bottom-8 -right-8 w-40 h-40 rounded-full opacity-15 pointer-events-none"
+         style="background: radial-gradient(circle, #e0e7ff, transparent 70%)"></div>
+
+    <div class="relative max-w-lg mx-auto px-4 pt-8 pb-6">
 
         {{-- Back + identity --}}
         <div class="flex items-center gap-3 mb-6">
             <a href="{{ isset($staff) ? route('portal.staff.agenda', $staff->portal_token) : route('portal.agenda', $client->portal_token) }}"
-               class="w-9 h-9 rounded-xl bg-white/10 hover:bg-white/20 flex items-center justify-center transition border border-white/10 shrink-0">
-                <svg class="w-4 h-4 text-slate-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+               class="w-9 h-9 rounded-xl bg-white/20 hover:bg-white/30 flex items-center justify-center transition border border-white/25 shrink-0">
+                <svg class="w-4 h-4 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/>
                 </svg>
             </a>
             <div class="min-w-0">
                 <h1 class="text-base font-bold text-white leading-tight">Historial de citas</h1>
-                <p class="text-xs text-slate-400 mt-0.5 truncate">
+                <p class="text-xs text-indigo-200 mt-0.5 truncate">
                     {{ $isStaffMode ? $staff->name.' · '.$client->name : $client->name }}
                 </p>
             </div>
@@ -45,30 +52,30 @@
 
         {{-- Stats --}}
         <div class="grid grid-cols-2 gap-2 mb-2">
-            <div class="bg-white/10 border border-white/10 rounded-2xl px-4 py-3">
-                <p class="text-xs text-slate-400 font-medium mb-1">Facturado</p>
+            <div class="rounded-2xl px-4 py-3 border border-white/25" style="background: rgba(255,255,255,0.15)">
+                <p class="text-xs text-indigo-200 font-medium mb-1">Facturado</p>
                 <p class="text-xl font-bold text-white leading-none">${{ number_format($totalCost, 0, ',', '.') }}</p>
-                <p class="text-xs text-slate-500 mt-1">costo servicios</p>
+                <p class="text-xs text-indigo-300 mt-1">costo servicios</p>
             </div>
-            <div class="bg-white/10 border border-white/10 rounded-2xl px-4 py-3">
-                <p class="text-xs text-slate-400 font-medium mb-1">Cobrado</p>
+            <div class="rounded-2xl px-4 py-3 border border-white/25" style="background: rgba(255,255,255,0.15)">
+                <p class="text-xs text-indigo-200 font-medium mb-1">Cobrado</p>
                 <p class="text-xl font-bold text-white leading-none">${{ number_format($totalCollected, 0, ',', '.') }}</p>
-                <p class="text-xs text-slate-500 mt-1">pagadas al 100%</p>
+                <p class="text-xs text-indigo-300 mt-1">pagadas al 100%</p>
             </div>
         </div>
 
         @if($totalRemainder > 0)
-        <div class="bg-orange-500/10 border border-orange-500/20 rounded-2xl px-4 py-3 flex items-center justify-between">
+        <div class="rounded-2xl px-4 py-3 flex items-center justify-between border border-orange-300/30" style="background: rgba(251,146,60,0.15)">
             <div>
-                <p class="text-xs font-semibold text-orange-300">Por cobrar</p>
-                <p class="text-xs text-slate-500 mt-0.5">diferencia pendiente</p>
+                <p class="text-xs font-semibold text-orange-200">Por cobrar</p>
+                <p class="text-xs text-indigo-300 mt-0.5">diferencia pendiente</p>
             </div>
-            <p class="text-2xl font-bold text-orange-300">${{ number_format($totalRemainder, 0, ',', '.') }}</p>
+            <p class="text-2xl font-bold text-orange-200">${{ number_format($totalRemainder, 0, ',', '.') }}</p>
         </div>
         @else
-        <div class="bg-emerald-500/10 border border-emerald-500/20 rounded-2xl px-4 py-3 flex items-center justify-between">
-            <p class="text-xs font-semibold text-emerald-400">Todo al día</p>
-            <span class="inline-flex items-center gap-1 text-xs font-bold px-2.5 py-1 rounded-full bg-emerald-500/20 text-emerald-300">
+        <div class="rounded-2xl px-4 py-3 flex items-center justify-between border border-emerald-300/30" style="background: rgba(52,211,153,0.15)">
+            <p class="text-xs font-semibold text-emerald-200">Todo al día</p>
+            <span class="inline-flex items-center gap-1 text-xs font-bold px-2.5 py-1 rounded-full bg-emerald-400/20 text-emerald-200">
                 <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/>
                 </svg>

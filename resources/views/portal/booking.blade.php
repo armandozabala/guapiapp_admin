@@ -12,169 +12,126 @@
     @livewireStyles
     <style>
         * { font-family: 'Inter', sans-serif; }
-        @keyframes pulse-dot {
-            0%, 100% { opacity: 1; }
-            50% { opacity: 0.4; }
-        }
-        .pulse-dot { animation: pulse-dot 1.8s ease-in-out infinite; }
-        body { background-color: #020617; }
+        @keyframes pulse-dot { 0%,100%{opacity:1} 50%{opacity:.4} }
+        .pulse-dot { animation: pulse-dot 2s ease-in-out infinite; }
+        html { scroll-behavior: smooth; }
     </style>
 </head>
-<body class="min-h-screen">
+<body class="min-h-screen" style="background:#eef2f7">
 
-    {{-- Background gradient + blobs --}}
-    <div class="fixed inset-0 z-0 overflow-hidden pointer-events-none"
-         style="background: linear-gradient(135deg, #020617 0%, #0f0a2e 50%, #020617 100%)">
-        <div class="absolute -top-60 -right-60 w-[500px] h-[500px] rounded-full"
-             style="background: radial-gradient(circle, rgba(99,102,241,0.18) 0%, transparent 70%)"></div>
-        <div class="absolute top-1/2 -left-40 w-80 h-80 rounded-full"
-             style="background: radial-gradient(circle, rgba(139,92,246,0.12) 0%, transparent 70%)"></div>
-        <div class="absolute -bottom-40 right-1/3 w-72 h-72 rounded-full"
-             style="background: radial-gradient(circle, rgba(79,70,229,0.12) 0%, transparent 70%)"></div>
-    </div>
+{{-- ══════════════════════════════════════════════════════
+     HERO — blurred background + compact overlay
+══════════════════════════════════════════════════════ --}}
+@php $addr = !empty($branch) ? $branch->address : $client->address; @endphp
+<div class="relative overflow-hidden" style="min-height: 230px">
 
-    <div class="relative z-10 min-h-screen flex flex-col">
+    {{-- Blurred background layer --}}
+    @if($client->logo_path)
+        <img src="{{ $client->logo_url }}" alt=""
+             aria-hidden="true"
+             style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;filter:blur(22px);transform:scale(1.15);opacity:0.75">
+    @endif
 
-        {{-- ── Top navbar ──────────────────────────────────────────────── --}}
-        <nav style="background: rgba(2,6,23,0.7); border-bottom: 1px solid rgba(255,255,255,0.06); backdrop-filter: blur(16px);">
-            <div class="max-w-5xl mx-auto px-4 sm:px-6 h-16 flex items-center gap-3">
-                @if($client->logo_path)
-                    <img src="{{ $client->logo_url }}"
-                         class="w-9 h-9 rounded-xl object-cover shrink-0"
-                         alt="{{ $client->name }}">
-                @else
-                    <div class="w-9 h-9 rounded-xl flex items-center justify-center font-bold text-sm shrink-0 bg-indigo-600 text-white">
-                        {{ strtoupper(mb_substr($client->name, 0, 1)) }}
-                    </div>
-                @endif
-                <span class="font-bold text-white text-sm truncate flex-1">{{ $client->name }}</span>
-                <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold shrink-0"
-                      style="background: rgba(16,185,129,0.12); border: 1px solid rgba(16,185,129,0.2); color: #6ee7b7;">
-                    <span class="pulse-dot w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
-                    Reservas online
-                </span>
-            </div>
-        </nav>
+    {{-- Gradient overlay (always applied, doubles as fallback when no logo) --}}
+    <div style="position:absolute;inset:0;background:linear-gradient(170deg,rgba(30,27,75,0.72) 0%,rgba(67,56,202,0.82) 60%,rgba(49,46,129,0.88) 100%)"></div>
 
-        {{-- ── Main ───────────────────────────────────────────────────── --}}
-        <div class="flex-1 flex justify-center px-4 sm:px-6 py-8 lg:py-12">
-            <div class="w-full max-w-5xl flex flex-col lg:flex-row gap-8 items-start">
+    {{-- Content --}}
+    <div class="relative max-w-xl mx-auto px-5 pt-10 pb-12 flex flex-col items-center text-center">
 
-                {{-- ── Left sidebar (desktop only) ──────────────────────── --}}
-                <aside class="hidden lg:block w-72 xl:w-80 shrink-0">
-                    <div class="sticky top-8 space-y-3">
-
-                        {{-- Identity --}}
-                        <div class="rounded-2xl p-5"
-                             style="background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.08); backdrop-filter: blur(10px)">
-                            @if($client->logo_path)
-                                <img src="{{ $client->logo_url }}"
-                                     class="w-14 h-14 rounded-2xl object-cover mb-4 shadow-xl"
-                                     alt="{{ $client->name }}">
-                            @else
-                                <div class="w-14 h-14 rounded-2xl flex items-center justify-center font-extrabold text-xl mb-4 bg-indigo-600 text-white shadow-xl">
-                                    {{ strtoupper(mb_substr($client->name, 0, 1)) }}
-                                </div>
-                            @endif
-                            <h2 class="text-base font-bold text-white leading-snug">{{ $client->name }}</h2>
-                            @if($client->description)
-                                <p class="text-sm leading-relaxed mt-2" style="color: #94a3b8">{{ $client->description }}</p>
-                            @endif
-                        </div>
-
-                        {{-- Staff locked --}}
-                        @if(!empty($staffMember))
-                        @php $sIn = collect(explode(' ', $staffMember->name))->take(2)->map(fn($w)=>strtoupper(substr($w,0,1)))->implode(''); @endphp
-                        <div class="rounded-2xl p-4"
-                             style="background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.08); backdrop-filter: blur(10px)">
-                            <p class="text-[10px] font-bold uppercase tracking-widest mb-3" style="color: #64748b">Tu especialista</p>
-                            <div class="flex items-center gap-3">
-                                @if($staffMember->avatar_path)
-                                    <img src="{{ asset('uploads/'.$staffMember->avatar_path) }}" alt="{{ $staffMember->name }}"
-                                         class="w-10 h-10 rounded-xl object-cover shrink-0">
-                                @else
-                                    <div class="w-10 h-10 rounded-xl flex items-center justify-center font-bold text-sm shrink-0 text-white"
-                                         style="background-color: {{ $staffMember->color ?? '#4f46e5' }}">{{ $sIn ?: '?' }}</div>
-                                @endif
-                                <div>
-                                    <p class="font-semibold text-sm text-white">{{ $staffMember->name }}</p>
-                                    @if($staffMember->phone)
-                                        <p class="text-xs mt-0.5" style="color: #64748b">{{ $staffMember->phone }}</p>
-                                    @endif
-                                </div>
-                            </div>
-                        </div>
-                        @endif
-
-                        {{-- Address --}}
-                        @php $addr = !empty($branch) ? $branch->address : $client->address; @endphp
-                        @if($addr)
-                        <a href="https://maps.google.com/?q={{ urlencode($addr) }}"
-                           target="_blank" rel="noopener"
-                           class="flex items-start gap-3 rounded-2xl p-4 transition-all group block"
-                           style="background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.08); backdrop-filter: blur(10px)"
-                           onmouseover="this.style.background='rgba(255,255,255,0.08)'"
-                           onmouseout="this.style.background='rgba(255,255,255,0.04)'">
-                            <div class="w-8 h-8 rounded-xl flex items-center justify-center shrink-0 mt-0.5"
-                                 style="background: rgba(99,102,241,0.2)">
-                                <svg class="w-4 h-4" style="color:#818cf8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                        d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"/>
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"/>
-                                </svg>
-                            </div>
-                            <div class="min-w-0">
-                                <p class="text-[10px] font-bold uppercase tracking-wider mb-0.5" style="color:#475569">
-                                    @if(!empty($branch)) {{ $branch->name }} @else Ubicación @endif
-                                </p>
-                                <p class="text-sm leading-snug" style="color:#cbd5e1">{{ $addr }}</p>
-                                <p class="text-xs mt-1 transition-colors" style="color:#475569">Ver en Google Maps →</p>
-                            </div>
-                        </a>
-                        @endif
-
-                        <p class="text-center text-xs pt-1" style="color: #334155">Powered by Guapi</p>
-                    </div>
-                </aside>
-
-                {{-- ── Right: wizard card ────────────────────────────────── --}}
-                <div class="flex-1 min-w-0">
-
-                    {{-- Mobile business header --}}
-                    <div class="lg:hidden flex items-center gap-3 mb-5">
-                        @if($client->logo_path)
-                            <img src="{{ $client->logo_url }}"
-                                 class="w-10 h-10 rounded-xl object-cover shrink-0"
-                                 alt="{{ $client->name }}">
-                        @else
-                            <div class="w-10 h-10 rounded-xl flex items-center justify-center font-bold text-base shrink-0 bg-indigo-600 text-white">
-                                {{ strtoupper(mb_substr($client->name, 0, 1)) }}
-                            </div>
-                        @endif
-                        <div class="min-w-0">
-                            <p class="font-bold text-white text-sm leading-tight">{{ $client->name }}</p>
-                            @if($client->description)
-                                <p class="text-xs truncate mt-0.5" style="color:#94a3b8">{{ $client->description }}</p>
-                            @endif
-                        </div>
-                    </div>
-
-                    {{-- Wizard --}}
-                    <div class="bg-white rounded-2xl overflow-hidden"
-                         style="box-shadow: 0 25px 60px rgba(0,0,0,0.5), 0 0 0 1px rgba(255,255,255,0.05)">
-                        <livewire:portal.booking-wizard
-                            :client="$client"
-                            :branch="$branch ?? null"
-                            :staff-member="$staffMember ?? null" />
-                    </div>
-
-                    <p class="lg:hidden text-center text-xs mt-5" style="color:#334155">Powered by Guapi</p>
+        {{-- Medium icon --}}
+        <div class="mb-4" style="margin-top:4px">
+            @if($client->logo_path)
+                <img src="{{ $client->logo_url }}"
+                     alt="{{ $client->name }}"
+                     style="width:68px;height:68px;border-radius:20px;object-fit:cover;box-shadow:0 8px 32px rgba(0,0,0,0.35);border:2px solid rgba(255,255,255,0.25)">
+            @else
+                <div style="width:68px;height:68px;border-radius:20px;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:28px;color:#fff;background:rgba(255,255,255,0.2);box-shadow:0 8px 32px rgba(0,0,0,0.3);border:2px solid rgba(255,255,255,0.25)">
+                    {{ strtoupper(mb_substr($client->name, 0, 1)) }}
                 </div>
+            @endif
+        </div>
 
+        {{-- Business name --}}
+        <h1 style="font-size:22px;font-weight:800;color:#ffffff;line-height:1.2;margin-bottom:10px;letter-spacing:-0.01em">
+            {{ $client->name }}
+        </h1>
+
+        {{-- Online badge --}}
+        <span class="inline-flex items-center gap-2 pulse-badge"
+              style="padding:5px 14px;border-radius:999px;font-size:11px;font-weight:600;color:#fff;background:rgba(255,255,255,0.18);border:1px solid rgba(255,255,255,0.28);margin-bottom:12px">
+            <span class="pulse-dot" style="width:7px;height:7px;border-radius:50%;background:#6ee7b7;display:inline-block;flex-shrink:0"></span>
+            Reservas online disponibles
+        </span>
+
+        {{-- Description --}}
+        @if($client->description)
+        <p style="color:rgba(199,210,254,0.9);font-size:13px;line-height:1.55;max-width:260px;margin-bottom:10px">
+            {{ $client->description }}
+        </p>
+        @endif
+
+        {{-- Address --}}
+        @if($addr)
+        <a href="https://maps.google.com/?q={{ urlencode($addr) }}"
+           target="_blank" rel="noopener"
+           style="display:inline-flex;align-items:center;gap:6px;color:rgba(199,210,254,0.85);font-size:12px;text-decoration:none;margin-bottom:4px">
+            <svg style="width:13px;height:13px;flex-shrink:0;color:rgba(199,210,254,0.7)" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                    d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"/>
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"/>
+            </svg>
+            {{ $addr }}
+        </a>
+        @endif
+
+        {{-- Staff locked info --}}
+        @if(!empty($staffMember))
+        @php $sIn = collect(explode(' ', $staffMember->name))->take(2)->map(fn($w)=>strtoupper(substr($w,0,1)))->implode(''); @endphp
+        <div style="margin-top:14px;display:inline-flex;align-items:center;gap:10px;background:rgba(255,255,255,0.15);border:1px solid rgba(255,255,255,0.22);border-radius:16px;padding:10px 16px">
+            @if($staffMember->avatar_path)
+                <img src="{{ asset('uploads/'.$staffMember->avatar_path) }}"
+                     alt="{{ $staffMember->name }}"
+                     style="width:36px;height:36px;border-radius:10px;object-fit:cover;border:2px solid rgba(255,255,255,0.25);flex-shrink:0">
+            @else
+                <div style="width:36px;height:36px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:12px;color:#fff;flex-shrink:0;border:2px solid rgba(255,255,255,0.25);background-color:{{ $staffMember->color ?? '#4f46e5' }}">{{ $sIn ?: '?' }}</div>
+            @endif
+            <div style="text-align:left">
+                <p style="font-size:10px;font-weight:700;color:rgba(199,210,254,0.8);text-transform:uppercase;letter-spacing:0.08em;margin-bottom:2px">Tu especialista</p>
+                <p style="font-size:13px;font-weight:600;color:#fff">{{ $staffMember->name }}</p>
             </div>
         </div>
+        @endif
+
+        {{-- Scroll hint --}}
+        <div style="margin-top:18px">
+            <svg class="animate-bounce" style="width:18px;height:18px;color:rgba(199,210,254,0.7)" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
+            </svg>
+        </div>
+
+    </div>
+</div>
+
+{{-- ══════════════════════════════════════════════════════
+     BOOKING SECTION
+══════════════════════════════════════════════════════ --}}
+<div class="max-w-xl mx-auto px-4 -mt-5 pb-12">
+
+    {{-- Wizard card --}}
+    <div class="bg-white rounded-3xl overflow-hidden"
+         style="box-shadow: 0 24px 64px rgba(79,70,229,0.18), 0 4px 20px rgba(0,0,0,0.07)">
+        <livewire:portal.booking-wizard
+            :client="$client"
+            :branch="$branch ?? null"
+            :staff-member="$staffMember ?? null" />
     </div>
 
-    @livewireScripts
+    {{-- Footer --}}
+    <p class="text-center text-xs text-slate-400 mt-6">
+        Powered by <span class="font-semibold text-slate-500">Guapi</span>
+    </p>
+</div>
+
+@livewireScripts
 </body>
 </html>
