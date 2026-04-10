@@ -173,7 +173,7 @@ class CalendarView extends Component
         }
     }
 
-    public function openCreate(?string $date = null, ?string $time = null): void
+    public function openCreate(?string $date = null, ?string $time = null, ?int $staffId = null): void
     {
         if (! $this->filterClientId) {
             $this->showSelectBusinessModal = true;
@@ -186,7 +186,7 @@ class CalendarView extends Component
         $this->createDate     = $date ?? $this->currentDate;
         $this->createTime     = $time ?? '09:00';
         $this->createClientId = $this->filterClientId;
-        $this->createStaffId  = $this->filterStaffId; // pre-fill si hay filtro activo
+        $this->createStaffId  = $staffId ?? $this->filterStaffId;
         $this->showCreate     = true;
     }
 

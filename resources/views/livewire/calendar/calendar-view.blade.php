@@ -168,48 +168,48 @@
         $pmDayNames = ['L','M','X','J','V','S','D'];
     @endphp
     <aside class="shrink-0 bg-white border-r border-gray-100 flex flex-col overflow-hidden transition-all duration-200 hidden sm:flex"
-           :class="sidebarOpen ? 'w-72' : 'w-0'">
+           :class="sidebarOpen ? 'w-56' : 'w-0'">
 
         {{-- Sidebar header --}}
-        <div class="px-5 pt-5 pb-3 shrink-0 flex items-center justify-between">
-            <span class="text-xs font-bold uppercase tracking-widest text-gray-400">Calendario</span>
+        <div class="px-4 pt-4 pb-2 shrink-0 flex items-center justify-between">
+            <span class="text-[10px] font-bold uppercase tracking-widest text-gray-400">Calendario</span>
             <button @click="sidebarOpen = false"
-                class="w-6 h-6 flex items-center justify-center rounded-lg text-gray-300 hover:text-gray-500 hover:bg-gray-100 transition">
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                class="w-5 h-5 flex items-center justify-center rounded-md text-gray-300 hover:text-gray-500 hover:bg-gray-100 transition">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/>
                 </svg>
             </button>
         </div>
 
         {{-- Mini Calendar --}}
-        <div class="px-5 pb-4 shrink-0">
+        <div class="px-3 pb-3 shrink-0">
             {{-- Month nav --}}
-            <div class="flex items-center justify-between mb-3">
+            <div class="flex items-center justify-between mb-2">
                 <button wire:click="panelPrevMonth"
-                    class="w-7 h-7 flex items-center justify-center rounded-lg hover:bg-gray-100 text-gray-400 hover:text-gray-700 transition">
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    class="w-6 h-6 flex items-center justify-center rounded-md hover:bg-gray-100 text-gray-400 hover:text-gray-700 transition">
+                    <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M15 19l-7-7 7-7"/>
                     </svg>
                 </button>
-                <span class="text-sm font-bold text-gray-800 capitalize">
+                <span class="text-xs font-bold text-gray-700 capitalize">
                     {{ $pmDate->locale('es')->isoFormat('MMMM YYYY') }}
                 </span>
                 <button wire:click="panelNextMonth"
-                    class="w-7 h-7 flex items-center justify-center rounded-lg hover:bg-gray-100 text-gray-400 hover:text-gray-700 transition">
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    class="w-6 h-6 flex items-center justify-center rounded-md hover:bg-gray-100 text-gray-400 hover:text-gray-700 transition">
+                    <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9 5l7 7-7 7"/>
                     </svg>
                 </button>
             </div>
             {{-- Day headers --}}
-            <div class="grid grid-cols-7 mb-1.5">
+            <div class="grid grid-cols-7 mb-1">
                 @foreach($pmDayNames as $dn)
-                    <div class="text-center text-[11px] font-semibold text-gray-300 py-1">{{ $dn }}</div>
+                    <div class="text-center text-[9px] font-bold text-gray-300 py-0.5">{{ $dn }}</div>
                 @endforeach
             </div>
             {{-- Days grid --}}
             @foreach($pmWeeks as $pmWeek)
-                <div class="grid grid-cols-7 mb-0.5">
+                <div class="grid grid-cols-7">
                     @foreach($pmWeek as $pmDay)
                         @php
                             $pmKey        = $pmDay->format('Y-m-d');
@@ -218,20 +218,15 @@
                             $pmIsSelected = $pmKey === $currentDate;
                             $pmHasAppts   = isset($panelApptDays[$pmKey]);
                         @endphp
-                        <div class="flex flex-col items-center py-0.5">
+                        <div class="flex items-center justify-center">
                             <button wire:click="goToDate('{{ $pmKey }}')"
-                                class="w-7 h-7 flex items-center justify-center rounded-full text-[12px] transition leading-none
+                                class="w-6 h-6 flex items-center justify-center rounded-full text-[10px] transition leading-none
                                     {{ !$pmInMonth ? 'text-gray-200' : '' }}
-                                    {{ $pmIsSelected && $pmInMonth ? 'bg-gray-900 text-white font-bold shadow-sm' : '' }}
+                                    {{ $pmIsSelected && $pmInMonth ? 'bg-gray-900 text-white font-bold' : '' }}
                                     {{ $pmIsToday && !$pmIsSelected ? 'bg-green-100 text-green-700 font-bold ring-1 ring-green-400' : '' }}
                                     {{ $pmInMonth && !$pmIsSelected && !$pmIsToday ? 'text-gray-600 hover:bg-gray-100 font-medium' : '' }}">
                                 {{ $pmDay->format('j') }}
                             </button>
-                            @if($pmHasAppts && $pmInMonth)
-                                <span class="w-1.5 h-1.5 rounded-full -mt-0.5 {{ $pmIsSelected ? 'bg-gray-400' : 'bg-green-500' }}"></span>
-                            @else
-                                <span class="w-1.5 h-1.5 -mt-0.5"></span>
-                            @endif
                         </div>
                     @endforeach
                 </div>
@@ -239,41 +234,58 @@
         </div>
 
         {{-- Divisor --}}
-        <div class="mx-5 border-t border-gray-100"></div>
+        <div class="mx-4 border-t border-gray-100"></div>
 
-        {{-- Lista de negocios --}}
-        <div class="flex-1 overflow-y-auto pt-4 pb-4">
-            <div class="px-5 pb-3">
-                <span class="text-[11px] font-bold uppercase tracking-widest text-gray-400">Negocios</span>
-            </div>
-            <div class="px-3 space-y-0.5">
+        {{-- Dropdown de negocios --}}
+        <div x-data="{ openNeg: false }" class="px-3 pt-3 pb-4 relative">
+            <span class="block text-[10px] font-bold uppercase tracking-widest text-gray-400 mb-2 px-1">Negocio</span>
+            <button @click="openNeg = !openNeg"
+                class="w-full flex items-center gap-2 border rounded-lg px-2.5 py-2 text-xs font-medium transition
+                    {{ $filterClientId ? 'border-green-300 bg-green-50 text-green-800' : 'border-gray-200 bg-white text-gray-600 hover:bg-gray-50' }}">
+                @if($filterClientId)
+                    @php $activeSideClient = $clients->firstWhere('id', $filterClientId); @endphp
+                    <span class="w-2 h-2 rounded-full shrink-0"
+                          style="background-color: {{ $clientColor[$filterClientId] ?? '#6366f1' }}"></span>
+                    <span class="truncate flex-1 text-left">{{ $activeSideClient?->name ?? 'Negocio' }}</span>
+                @else
+                    <span class="w-2 h-2 rounded-full shrink-0 bg-gray-300"></span>
+                    <span class="flex-1 text-left text-gray-500">Todos los negocios</span>
+                @endif
+                <svg class="w-3 h-3 text-gray-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
+                </svg>
+            </button>
+            <div x-show="openNeg" @click.outside="openNeg = false"
+                 x-transition:enter="transition ease-out duration-100"
+                 x-transition:enter-start="opacity-0 scale-95"
+                 x-transition:enter-end="opacity-100 scale-100"
+                 class="absolute left-3 right-3 mt-1 bg-white border border-gray-200 rounded-xl shadow-lg z-50 py-1.5">
+                <button wire:click="$set('filterClientId', null)" @click="openNeg = false"
+                    class="w-full text-left px-3 py-2 text-xs font-medium flex items-center gap-2 transition
+                        {{ !$filterClientId ? 'bg-gray-50 text-gray-900 font-semibold' : 'text-gray-500 hover:bg-gray-50' }}">
+                    <span class="w-2 h-2 rounded-full shrink-0 bg-gray-300"></span>
+                    <span class="truncate">Todos los negocios</span>
+                    @if(!$filterClientId)
+                        <svg class="w-3 h-3 text-gray-700 shrink-0 ml-auto" fill="currentColor" viewBox="0 0 20 20">
+                            <path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd"/>
+                        </svg>
+                    @endif
+                </button>
                 @foreach($clients as $client)
-                    @php $isActive = (int)$filterClientId === $client->id; @endphp
-                    <button wire:click="$set('filterClientId', {{ $client->id }})"
-                        class="w-full text-left px-3 py-2.5 rounded-xl flex items-center gap-3 transition group
-                            {{ $isActive ? 'bg-green-50 shadow-sm' : 'hover:bg-gray-50' }}">
-                        <span class="w-3 h-3 rounded-full shrink-0 shadow-sm"
+                    <button wire:click="$set('filterClientId', {{ $client->id }})" @click="openNeg = false"
+                        class="w-full text-left px-3 py-2 text-xs font-medium flex items-center gap-2 transition
+                            {{ (int)$filterClientId === $client->id ? 'bg-gray-50 text-gray-900 font-semibold' : 'text-gray-600 hover:bg-gray-50' }}">
+                        <span class="w-2 h-2 rounded-full shrink-0"
                               style="background-color: {{ $clientColor[$client->id] ?? '#6366f1' }}"></span>
-                        <span class="text-sm truncate flex-1 {{ $isActive ? 'font-semibold text-green-800' : 'text-gray-600 font-medium' }}">
-                            {{ $client->name }}
-                        </span>
-                        @if($isActive)
-                            <svg class="w-4 h-4 text-green-500 shrink-0" fill="currentColor" viewBox="0 0 20 20">
+                        <span class="truncate flex-1">{{ $client->name }}</span>
+                        @if((int)$filterClientId === $client->id)
+                            <svg class="w-3 h-3 text-gray-700 shrink-0" fill="currentColor" viewBox="0 0 20 20">
                                 <path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd"/>
                             </svg>
                         @endif
                     </button>
                 @endforeach
             </div>
-            @if($filterClientId)
-                <div class="px-3 mt-3 pt-3 border-t border-gray-100 mx-2">
-                    <button wire:click="$set('filterClientId', null)"
-                        class="w-full text-left px-3 py-2 rounded-xl flex items-center gap-3 hover:bg-red-50 transition">
-                        <span class="w-3 h-3 rounded-full shrink-0 bg-gray-200"></span>
-                        <span class="text-sm text-gray-400 font-medium">Todos los negocios</span>
-                    </button>
-                </div>
-            @endif
         </div>
     </aside>
 
@@ -331,13 +343,6 @@
                         </svg>
                     </button>
                 </div>
-
-                {{-- Negocio activo (badge, no dropdown) --}}
-                @if($filterClientId)
-                <span class="text-xs font-semibold text-gray-700 bg-gray-100 px-2.5 py-1.5 rounded-lg truncate max-w-[150px]">
-                    {{ $clients->firstWhere('id', $filterClientId)?->name }}
-                </span>
-                @endif
 
                 {{-- Intervalo de tiempo --}}
                 <div x-data="{ openInterval: false }" class="relative">
@@ -551,33 +556,39 @@
             </div>
         </div>
         {{-- Columnas por empleado --}}
-        <div class="flex border-t border-gray-100">
+        <div class="flex border-t border-gray-100 bg-gray-50/40">
             <div class="w-16 shrink-0 border-r border-gray-100"></div>
             @foreach($staffMembers as $staff)
-            <div class="flex-1 border-r border-gray-100 last:border-r-0 py-2 flex flex-col items-center gap-1">
+            @php $sc = count($byStaff[$staff->id] ?? []); @endphp
+            <div class="flex-1 border-r border-gray-100 last:border-r-0 py-3 flex flex-col items-center gap-1.5 min-w-0">
                 @if($staff->avatar_path)
                     <img src="{{ asset('uploads/' . $staff->avatar_path) }}"
                          alt="{{ $staff->name }}"
-                         class="w-7 h-7 rounded-full object-cover shadow-sm border border-gray-200 shrink-0">
+                         class="w-10 h-10 rounded-full object-cover ring-2 ring-white shadow-sm shrink-0">
                 @else
-                    <div class="w-7 h-7 rounded-full flex items-center justify-center text-white text-xs font-bold shadow-sm shrink-0"
+                    <div class="w-10 h-10 rounded-full flex items-center justify-center text-white text-sm font-bold ring-2 ring-white shadow-sm shrink-0"
                          style="background-color: {{ $staff->color }}">
                         {{ strtoupper(mb_substr($staff->name, 0, 1)) }}
                     </div>
                 @endif
-                <span class="text-xs font-semibold text-gray-700 truncate px-1 max-w-full leading-tight">{{ $staff->name }}</span>
-                @php $sc = count($byStaff[$staff->id] ?? []); @endphp
-                @if($sc > 0)
-                    <span class="text-[10px] text-gray-400 font-medium">{{ $sc }} {{ $sc === 1 ? 'cita' : 'citas' }}</span>
-                @endif
+                <span class="text-xs font-semibold text-gray-800 truncate px-2 max-w-full leading-tight text-center">{{ $staff->name }}</span>
+                <span class="text-[10px] font-medium {{ $sc > 0 ? 'text-indigo-500' : 'text-gray-300' }} leading-none">
+                    {{ $sc > 0 ? $sc . ' ' . ($sc === 1 ? 'cita' : 'citas') : 'libre' }}
+                </span>
             </div>
             @endforeach
             @if($hasUnassigned)
-            <div class="flex-1 border-r border-gray-100 last:border-r-0 py-2 flex flex-col items-center gap-1">
-                <div class="w-7 h-7 rounded-full bg-gray-200 flex items-center justify-center text-gray-500 text-xs font-bold shadow-sm">?</div>
-                <span class="text-xs font-semibold text-gray-400 truncate px-1 leading-tight">Sin asignar</span>
-                @php $sc = count($byStaff[0]); @endphp
-                <span class="text-[10px] text-gray-400 font-medium">{{ $sc }} {{ $sc === 1 ? 'cita' : 'citas' }}</span>
+            @php $sc = count($byStaff[0]); @endphp
+            <div class="flex-1 border-r border-gray-100 last:border-r-0 py-3 flex flex-col items-center gap-1.5 min-w-0">
+                <div class="w-10 h-10 rounded-full bg-gray-200 ring-2 ring-white shadow-sm flex items-center justify-center shrink-0">
+                    <svg class="w-5 h-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/>
+                    </svg>
+                </div>
+                <span class="text-xs font-semibold text-gray-400 truncate px-2 leading-tight text-center">Sin asignar</span>
+                <span class="text-[10px] font-medium {{ $sc > 0 ? 'text-amber-500' : 'text-gray-300' }} leading-none">
+                    {{ $sc > 0 ? $sc . ' ' . ($sc === 1 ? 'cita' : 'citas') : 'libre' }}
+                </span>
             </div>
             @endif
         </div>
@@ -859,7 +870,7 @@
                             @if($sWorking)
                                 <div class="{{ $sIsFirst ? 'border-t border-gray-100' : 'border-t border-dashed border-gray-100/60' }} group cursor-pointer hover:bg-green-50/60 transition-colors relative"
                                      style="height: {{ $pxPerSlot }}px"
-                                     wire:click="openCreate('{{ $staffDayKey }}', '{{ $sTime }}')">
+                                     wire:click="openCreate('{{ $staffDayKey }}', '{{ $sTime }}', {{ $staff->id }})">
                                     <div class="hidden group-hover:flex items-center gap-1 pl-2 h-full text-xs text-green-500 font-medium pointer-events-none">
                                         <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4"/>
@@ -910,8 +921,8 @@
                         @include('livewire.calendar._appt-block', ['appt' => $appt, 'top' => $top, 'height' => $height, 'colPct' => $colPct, 'widthPct' => $widthPct])
                     @endforeach
 
-                    {{-- Agenda blocks --}}
-                    @foreach($blocksByDay[$staffDayKey] ?? [] as $block)
+                    {{-- Agenda blocks (solo los del staff actual, o los sin asignar) --}}
+                    @foreach(collect($blocksByDay[$staffDayKey] ?? [])->filter(fn($b) => !$b->staff_member_id || $b->staff_member_id == $staff->id) as $block)
                         @php
                             if ($block->all_day) { $blockTop = 0; $blockHeight = $totalHeight; }
                             else {
