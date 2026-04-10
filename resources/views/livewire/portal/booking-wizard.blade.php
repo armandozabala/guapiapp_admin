@@ -1,30 +1,70 @@
 <div>
+@php \Carbon\Carbon::setLocale('es'); @endphp
 
-{{-- ── STEP 0: Choose branch ────────────────────────────────── --}}
+{{-- ────────────────────────────────────────────────────────────────
+     Shared PHP: compute step display helpers (used across all steps)
+──────────────────────────────────────────────────────────────────── --}}
+@php
+    $showStaffStep = $hasStaff && !$staffLocked;
+    $totalSteps    = $showStaffStep ? 4 : 3;
+    if ($showStaffStep) {
+        $displayStep = $step;
+    } else {
+        $displayStep = match(true) {
+            $step <= 1 => 1,
+            $step <= 3 => 2,
+            default    => 3,
+        };
+    }
+    $stepLabels = $showStaffStep
+        ? ['Servicio', 'Profesional', 'Fecha', 'Datos']
+        : ['Servicio', 'Fecha', 'Datos'];
+@endphp
+
+{{-- ════════════════════════════════════════════════════════════════
+     STEP 0 — Branch selection
+════════════════════════════════════════════════════════════════════ --}}
 @if(!$booked && $step === 0)
-<div class="p-6">
-    <h2 class="text-lg font-semibold text-gray-900 mb-1">¿En qué sucursal querés reservar?</h2>
-    <p class="text-sm text-gray-500 mb-5">Elegí la sede más conveniente para vos</p>
+<div>
+    {{-- Dark header --}}
+    <div style="background: linear-gradient(135deg, #0f172a 0%, #1e1b4b 100%); padding: 32px 24px 28px;">
+        <div class="flex items-center gap-3 mb-4">
+            <div class="w-10 h-10 rounded-2xl flex items-center justify-center shrink-0"
+                 style="background: rgba(99,102,241,0.2)">
+                <svg class="w-5 h-5" style="color:#a5b4fc" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                        d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"/>
+                </svg>
+            </div>
+            <div>
+                <p class="text-xs font-semibold uppercase tracking-widest" style="color:#6366f1">Seleccioná la sede</p>
+            </div>
+        </div>
+        <h2 class="text-xl font-bold text-white mb-1">¿En qué sede querés reservar?</h2>
+        <p class="text-sm" style="color:#94a3b8">Elegí la sede más conveniente para vos</p>
+    </div>
 
-    <div class="divide-y divide-gray-100 border border-gray-200 rounded-xl overflow-hidden">
+    {{-- Branch cards --}}
+    <div class="bg-slate-50 p-5 space-y-3">
         @foreach($branches as $branchOption)
         <button wire:click="selectBranch({{ $branchOption->id }})"
-            class="w-full text-left px-5 py-4 bg-white hover:bg-blue-50 transition-colors group flex items-center justify-between">
-            <div class="flex items-center gap-3">
-                <div class="w-9 h-9 rounded-xl bg-blue-100 flex items-center justify-center shrink-0">
-                    <svg class="w-4.5 h-4.5 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            class="w-full text-left rounded-2xl bg-white border-2 border-slate-100 hover:border-indigo-300 hover:shadow-lg transition-all group flex items-center justify-between"
+            style="padding: 14px 16px;">
+            <div class="flex items-center gap-4">
+                <div class="w-10 h-10 rounded-xl bg-indigo-50 flex items-center justify-center shrink-0">
+                    <svg class="w-5 h-5 text-indigo-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                             d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"/>
                     </svg>
                 </div>
                 <div>
-                    <p class="font-medium text-gray-900 group-hover:text-blue-700 transition-colors">{{ $branchOption->name }}</p>
+                    <p class="font-semibold text-slate-900 group-hover:text-indigo-700 transition-colors">{{ $branchOption->name }}</p>
                     @if($branchOption->address)
-                        <p class="text-xs text-gray-400 mt-0.5">{{ $branchOption->address }}</p>
+                        <p class="text-xs text-slate-400 mt-0.5">{{ $branchOption->address }}</p>
                     @endif
                 </div>
             </div>
-            <svg class="w-4 h-4 text-gray-300 group-hover:text-blue-500 transition-colors shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <svg class="w-4 h-4 text-slate-300 group-hover:text-indigo-500 transition-colors shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/>
             </svg>
         </button>
@@ -33,132 +73,125 @@
 </div>
 @endif
 
-{{-- ── Progress steps ─────────────────────────────────────── --}}
+{{-- ════════════════════════════════════════════════════════════════
+     STEPS 1–4: shared dark step header
+════════════════════════════════════════════════════════════════════ --}}
 @if(!$booked && $step > 0)
-<div class="px-5 pt-4 pb-3 border-b border-gray-100">
-    @php
-        // staffLocked: step 2 is skipped, always 3 display steps
-        $showStaffStep = $hasStaff && !$staffLocked;
-        $totalSteps    = $showStaffStep ? 4 : 3;
+<div style="background: #0f172a; padding: 20px 20px 0;">
 
-        if ($showStaffStep) {
-            $displayStep = $step;
-        } else {
-            $displayStep = match(true) {
-                $step <= 1 => 1,
-                $step <= 3 => 2,
-                default    => 3,
-            };
-        }
-    @endphp
-    <div class="flex items-center gap-0">
-        {{-- Step 1: Servicio --}}
-        <div class="flex items-center gap-2 {{ $displayStep >= 1 ? 'text-blue-600' : 'text-gray-400' }}">
-            <div class="w-6 h-6 rounded-full flex items-center justify-center text-xs font-semibold
-                {{ $displayStep > 1 ? 'bg-blue-600 text-white' : ($displayStep === 1 ? 'bg-blue-600 text-white' : 'bg-gray-200 text-gray-500') }}">
-                @if($displayStep > 1)
-                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/>
-                    </svg>
-                @else
-                    1
-                @endif
-            </div>
-            <span class="text-xs font-medium hidden sm:inline">Servicio</span>
+    {{-- Step number + back --}}
+    <div class="flex items-center justify-between mb-3">
+        <div class="flex items-center gap-2">
+            @if($step > 1)
+            <button wire:click="backToStep({{ $step - 1 }})"
+                class="w-7 h-7 rounded-lg flex items-center justify-center transition-colors"
+                style="background: rgba(255,255,255,0.08)"
+                onmouseover="this.style.background='rgba(255,255,255,0.15)'"
+                onmouseout="this.style.background='rgba(255,255,255,0.08)'">
+                <svg class="w-3.5 h-3.5" style="color:#94a3b8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/>
+                </svg>
+            </button>
+            @endif
+            <span class="text-xs font-semibold" style="color:#6366f1">
+                Paso {{ $displayStep }} de {{ $totalSteps }}
+            </span>
         </div>
-        <div class="flex-1 h-px mx-2 {{ $displayStep > 1 ? 'bg-blue-600' : 'bg-gray-200' }}"></div>
-
-        @if($showStaffStep)
-        {{-- Step 2: Empleado (solo si no está bloqueado) --}}
-        <div class="flex items-center gap-2 {{ $displayStep >= 2 ? 'text-blue-600' : 'text-gray-400' }}">
-            <div class="w-6 h-6 rounded-full flex items-center justify-center text-xs font-semibold
-                {{ $displayStep > 2 ? 'bg-blue-600 text-white' : ($displayStep === 2 ? 'bg-blue-600 text-white' : 'bg-gray-200 text-gray-500') }}">
-                @if($displayStep > 2)
-                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/>
-                    </svg>
-                @else
-                    2
-                @endif
-            </div>
-            <span class="text-xs font-medium hidden sm:inline">Empleado</span>
+        {{-- Context chips: selected service / staff --}}
+        @if($step >= 2 && isset($selectedService))
+        <div class="flex items-center gap-1.5">
+            <span class="text-xs font-medium px-2.5 py-1 rounded-full"
+                  style="background: rgba(99,102,241,0.15); color: #a5b4fc; border: 1px solid rgba(99,102,241,0.25)">
+                {{ $selectedService->name }}
+            </span>
         </div>
-        <div class="flex-1 h-px mx-2 {{ $displayStep > 2 ? 'bg-blue-600' : 'bg-gray-200' }}"></div>
         @endif
+    </div>
 
-        {{-- Step: Fecha y hora --}}
-        @php $dtDisplayNum = $showStaffStep ? 3 : 2; @endphp
-        <div class="flex items-center gap-2 {{ $displayStep >= $dtDisplayNum ? 'text-blue-600' : 'text-gray-400' }}">
-            <div class="w-6 h-6 rounded-full flex items-center justify-center text-xs font-semibold
-                {{ $displayStep > $dtDisplayNum ? 'bg-blue-600 text-white' : ($displayStep === $dtDisplayNum ? 'bg-blue-600 text-white' : 'bg-gray-200 text-gray-500') }}">
-                @if($displayStep > $dtDisplayNum)
-                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/>
-                    </svg>
-                @else
-                    {{ $dtDisplayNum }}
-                @endif
-            </div>
-            <span class="text-xs font-medium hidden sm:inline">Fecha y hora</span>
-        </div>
-        <div class="flex-1 h-px mx-2 {{ $displayStep > $dtDisplayNum ? 'bg-blue-600' : 'bg-gray-200' }}"></div>
+    {{-- Step title --}}
+    <h2 class="text-lg font-bold text-white mb-4">
+        @if($step === 1) ¿Qué servicio necesitás?
+        @elseif($step === 2) ¿Con quién preferís?
+        @elseif($step === 3) ¿Cuándo querés venir?
+        @elseif($step === 4) Completá tus datos
+        @endif
+    </h2>
 
-        {{-- Step: Tus datos --}}
-        @php $dataDisplayNum = $showStaffStep ? 4 : 3; @endphp
-        <div class="flex items-center gap-2 {{ $displayStep >= $dataDisplayNum ? 'text-blue-600' : 'text-gray-400' }}">
-            <div class="w-6 h-6 rounded-full flex items-center justify-center text-xs font-semibold
-                {{ $displayStep === $dataDisplayNum ? 'bg-blue-600 text-white' : 'bg-gray-200 text-gray-500' }}">
-                {{ $dataDisplayNum }}
-            </div>
-            <span class="text-xs font-medium hidden sm:inline">Tus datos</span>
+    {{-- Progress bar --}}
+    <div class="flex gap-1">
+        @foreach($stepLabels as $i => $label)
+        @php $pn = $i + 1; @endphp
+        <div class="flex-1">
+            <div class="h-0.5 rounded-full {{ $displayStep > $pn ? 'bg-indigo-500' : ($displayStep === $pn ? 'bg-indigo-400' : '') }}"
+                 style="{{ $displayStep <= $pn && $displayStep !== $pn ? 'background: rgba(255,255,255,0.12)' : '' }}
+                        {{ $displayStep === $pn ? '' : '' }}"></div>
         </div>
+        @endforeach
+    </div>
+    {{-- Step label below bar --}}
+    <div class="flex mt-1.5 mb-4">
+        @foreach($stepLabels as $i => $label)
+        @php $pn = $i + 1; @endphp
+        <div class="flex-1">
+            <span class="text-[9px] font-semibold uppercase tracking-wider
+                {{ $displayStep === $pn ? 'text-indigo-400' : '' }}"
+                  style="{{ $displayStep !== $pn ? 'color: rgba(255,255,255,0.2)' : '' }}">
+                {{ $label }}
+            </span>
+        </div>
+        @endforeach
     </div>
 </div>
 @endif
 
-{{-- ── STEP 1: Choose service ──────────────────────────────── --}}
+{{-- ════════════════════════════════════════════════════════════════
+     STEP 1 — Service selection
+════════════════════════════════════════════════════════════════════ --}}
 @if(!$booked && $step === 1)
-<div class="p-6">
-    <h2 class="text-lg font-semibold text-gray-900 mb-1">¿Qué servicio necesitás?</h2>
-    <p class="text-sm text-gray-500 mb-5">Seleccioná el servicio para ver disponibilidad</p>
-
+<div class="bg-slate-50 p-5">
     @if($services->isEmpty())
-        <div class="text-center py-10 text-gray-400">
-            <svg class="w-10 h-10 mx-auto mb-3 opacity-40" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"
-                    d="M9.172 16.172a4 4 0 015.656 0M9 10h.01M15 10h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
-            </svg>
-            <p class="text-sm">No hay servicios disponibles por el momento.</p>
+        <div class="bg-white rounded-2xl border border-slate-100 py-14 text-center">
+            <div class="w-12 h-12 rounded-full bg-slate-100 flex items-center justify-center mx-auto mb-3">
+                <svg class="w-6 h-6 text-slate-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"
+                        d="M9.172 16.172a4 4 0 015.656 0M9 10h.01M15 10h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                </svg>
+            </div>
+            <p class="text-sm font-semibold text-slate-500">Sin servicios disponibles</p>
         </div>
     @else
-        <div class="divide-y divide-gray-100 border border-gray-200 rounded-xl overflow-hidden">
+        <div class="space-y-2.5">
             @foreach($services as $service)
             <button wire:click="selectService({{ $service->id }})"
-                class="w-full text-left px-5 py-4 bg-white hover:bg-blue-50 transition-colors group flex items-center justify-between">
-                <div>
-                    <p class="font-medium text-gray-900 group-hover:text-blue-700 transition-colors">{{ $service->name }}</p>
-                    <div class="flex items-center gap-3 mt-1">
-                        <span class="flex items-center gap-1 text-xs text-gray-400">
-                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                    d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
-                            </svg>
-                            {{ $service->duration_minutes }} min
-                        </span>
-                        @if($service->price)
-                        <span class="flex items-center gap-1 text-xs text-gray-400">
-                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                    d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
-                            </svg>
-                            ${{ number_format($service->price, 0, ',', '.') }}
-                        </span>
+                class="w-full text-left rounded-2xl bg-white border-2 border-slate-100 hover:border-indigo-300 hover:shadow-md transition-all group"
+                style="padding: 14px 16px;">
+                <div class="flex items-center justify-between gap-3">
+                    <div class="min-w-0 flex-1">
+                        <p class="font-semibold text-slate-900 group-hover:text-indigo-700 transition-colors">{{ $service->name }}</p>
+                        @if($service->description)
+                            <p class="text-xs text-slate-500 mt-0.5 leading-relaxed">{{ $service->description }}</p>
                         @endif
+                        <div class="flex items-center gap-2 mt-2 flex-wrap">
+                            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium bg-slate-100 text-slate-500">
+                                <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                        d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                                </svg>
+                                {{ $service->duration_minutes }} min
+                            </span>
+                            @if($service->price)
+                            <span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-bold bg-indigo-50 text-indigo-600">
+                                ${{ number_format($service->price, 0, ',', '.') }}
+                            </span>
+                            @endif
+                        </div>
+                    </div>
+                    <div class="w-8 h-8 rounded-xl flex items-center justify-center shrink-0 bg-slate-100 group-hover:bg-indigo-500 transition-colors">
+                        <svg class="w-4 h-4 text-slate-400 group-hover:text-white transition-colors" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/>
+                        </svg>
                     </div>
                 </div>
-                <svg class="w-4 h-4 text-gray-300 group-hover:text-blue-500 transition-colors shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/>
-                </svg>
             </button>
             @endforeach
         </div>
@@ -166,332 +199,328 @@
 </div>
 @endif
 
-{{-- ── STEP 2: Choose staff member (only if client has staff) ── --}}
+{{-- ════════════════════════════════════════════════════════════════
+     STEP 2 — Staff selection
+════════════════════════════════════════════════════════════════════ --}}
 @if(!$booked && $step === 2)
-<div class="p-6">
-    {{-- Service bar --}}
-    <div class="flex items-center justify-between mb-4">
-        <div class="flex items-center gap-2">
-            <span class="px-2.5 py-1 bg-blue-50 text-blue-700 text-xs font-medium rounded-full border border-blue-100">
-                {{ $selectedService->name }}
-            </span>
-            <span class="text-xs text-gray-400">· {{ $selectedService->duration_minutes }} min</span>
-        </div>
-        <button wire:click="backToStep(1)"
-            class="text-xs text-gray-400 hover:text-blue-600 transition-colors flex items-center gap-1">
-            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/>
-            </svg>
-            Cambiar
-        </button>
-    </div>
+<div class="bg-slate-50 p-5">
+    <div class="space-y-2.5">
 
-    <h2 class="text-lg font-semibold text-gray-900 mb-1">¿Con quién preferís?</h2>
-    <p class="text-sm text-gray-500 mb-5">Elegí un profesional o dejalo sin preferencia</p>
-
-    <div class="divide-y divide-gray-100 border border-gray-200 rounded-xl overflow-hidden">
-        {{-- Sin preferencia --}}
+        {{-- No preference --}}
         <button wire:click="selectStaff(null)"
-            class="w-full text-left px-5 py-4 bg-white hover:bg-blue-50 transition-colors group flex items-center justify-between">
+            class="w-full text-left rounded-2xl bg-white border-2 border-slate-100 hover:border-indigo-300 hover:shadow-md transition-all group flex items-center justify-between"
+            style="padding: 14px 16px;">
             <div class="flex items-center gap-3">
-                <div class="w-9 h-9 rounded-full bg-gray-100 flex items-center justify-center shrink-0">
-                    <svg class="w-4.5 h-4.5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <div class="w-10 h-10 rounded-full bg-slate-100 flex items-center justify-center shrink-0">
+                    <svg class="w-5 h-5 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                             d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/>
                     </svg>
                 </div>
                 <div>
-                    <p class="font-medium text-gray-900 group-hover:text-blue-700 transition-colors">Sin preferencia</p>
-                    <p class="text-xs text-gray-400 mt-0.5">Cualquier profesional disponible</p>
+                    <p class="font-semibold text-slate-900 group-hover:text-indigo-700 transition-colors">Sin preferencia</p>
+                    <p class="text-xs text-slate-400 mt-0.5">Cualquier profesional disponible</p>
                 </div>
             </div>
-            <svg class="w-4 h-4 text-gray-300 group-hover:text-blue-500 transition-colors shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/>
-            </svg>
+            <div class="w-8 h-8 rounded-xl flex items-center justify-center shrink-0 bg-slate-100 group-hover:bg-indigo-500 transition-colors">
+                <svg class="w-4 h-4 text-slate-400 group-hover:text-white transition-colors" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/>
+                </svg>
+            </div>
         </button>
 
         @foreach($staffMembers as $staff)
         <button wire:click="selectStaff({{ $staff->id }})"
-            class="w-full text-left px-5 py-4 bg-white hover:bg-blue-50 transition-colors group flex items-center justify-between">
+            class="w-full text-left rounded-2xl bg-white border-2 border-slate-100 hover:border-indigo-300 hover:shadow-md transition-all group flex items-center justify-between"
+            style="padding: 14px 16px;">
             <div class="flex items-center gap-3">
-                <div class="w-9 h-9 rounded-full flex items-center justify-center shrink-0"
-                     style="background-color: {{ $staff->color }}20">
-                    <div class="w-3.5 h-3.5 rounded-full" style="background-color: {{ $staff->color }}"></div>
-                </div>
+                @if($staff->avatar_path)
+                    <img src="{{ asset('uploads/' . $staff->avatar_path) }}"
+                         alt="{{ $staff->name }}"
+                         class="w-10 h-10 rounded-full object-cover shrink-0 border-2 border-slate-100">
+                @else
+                    @php $initials = collect(explode(' ', $staff->name))->take(2)->map(fn($w) => strtoupper(substr($w,0,1)))->implode(''); @endphp
+                    <div class="w-10 h-10 rounded-full flex items-center justify-center font-bold text-sm text-white shrink-0"
+                         style="background-color: {{ $staff->color ?? '#4f46e5' }}">
+                        {{ $initials ?: '?' }}
+                    </div>
+                @endif
                 <div>
-                    <p class="font-medium text-gray-900 group-hover:text-blue-700 transition-colors">{{ $staff->name }}</p>
+                    <p class="font-semibold text-slate-900 group-hover:text-indigo-700 transition-colors">{{ $staff->name }}</p>
                     @if($staff->phone)
-                        <p class="text-xs text-gray-400 mt-0.5">{{ $staff->phone }}</p>
+                        <p class="text-xs text-slate-400 mt-0.5">{{ $staff->phone }}</p>
                     @endif
                 </div>
             </div>
-            <svg class="w-4 h-4 text-gray-300 group-hover:text-blue-500 transition-colors shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/>
-            </svg>
+            <div class="w-8 h-8 rounded-xl flex items-center justify-center shrink-0 bg-slate-100 group-hover:bg-indigo-500 transition-colors">
+                <svg class="w-4 h-4 text-slate-400 group-hover:text-white transition-colors" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/>
+                </svg>
+            </div>
         </button>
         @endforeach
     </div>
 </div>
 @endif
 
-{{-- ── STEP 3: Choose date/time ────────────────────────────── --}}
+{{-- ════════════════════════════════════════════════════════════════
+     STEP 3 — Date / time selection
+════════════════════════════════════════════════════════════════════ --}}
 @if(!$booked && $step === 3)
-<div class="p-5">
+<div class="bg-slate-50 p-5">
 
-    {{-- Service bar --}}
-    <div class="flex items-center justify-between mb-4 gap-2">
-        <div class="flex items-center gap-2 flex-wrap min-w-0">
-            <span class="px-2.5 py-1 bg-blue-50 text-blue-700 text-xs font-medium rounded-full border border-blue-100 shrink-0">
-                {{ $selectedService->name }}
-            </span>
-            <span class="text-xs text-gray-400 shrink-0">{{ $selectedService->duration_minutes }} min</span>
-            @if($selectedStaffId && !$staffLocked)
-                @php $selectedStaff = $staffMembers->firstWhere('id', $selectedStaffId); @endphp
-                @if($selectedStaff)
-                    <span class="flex items-center gap-1.5 px-2 py-1 text-xs font-semibold rounded-full border border-gray-200 text-gray-700 bg-gray-50 shrink-0">
-                        @if($selectedStaff->avatar_path)
-                            <img src="{{ asset('uploads/' . $selectedStaff->avatar_path) }}"
-                                 class="w-4 h-4 rounded-full object-cover shrink-0">
-                        @else
-                            <span class="w-4 h-4 rounded-full shrink-0 flex items-center justify-center text-white text-[9px] font-bold"
-                                  style="background-color: {{ $selectedStaff->color }}">
-                                {{ strtoupper(substr($selectedStaff->name, 0, 1)) }}
-                            </span>
-                        @endif
-                        {{ $selectedStaff->name }}
-                    </span>
-                @endif
+    {{-- Selected staff chip (if any) --}}
+    @if($selectedStaffId && !$staffLocked)
+        @php $selectedStaff = $staffMembers->firstWhere('id', $selectedStaffId); @endphp
+        @if($selectedStaff)
+        <div class="flex items-center gap-2 mb-4">
+            @if($selectedStaff->avatar_path)
+                <img src="{{ asset('uploads/' . $selectedStaff->avatar_path) }}" class="w-5 h-5 rounded-full object-cover">
+            @else
+                <span class="w-5 h-5 rounded-full flex items-center justify-center text-white text-[9px] font-bold"
+                      style="background-color: {{ $selectedStaff->color ?? '#4f46e5' }}">
+                    {{ strtoupper(substr($selectedStaff->name, 0, 1)) }}
+                </span>
             @endif
+            <span class="text-xs font-semibold text-slate-600">{{ $selectedStaff->name }}</span>
+            <button wire:click="backToStep(2)" class="text-xs text-indigo-500 hover:text-indigo-700 ml-1">Cambiar</button>
         </div>
-        <button wire:click="backToStep({{ $staffLocked ? 1 : ($showStaffStep ? 2 : 1) }})"
-            class="text-xs text-gray-400 hover:text-blue-600 transition-colors flex items-center gap-1 shrink-0">
-            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/>
-            </svg>
-            Cambiar
-        </button>
-    </div>
+        @endif
+    @endif
 
-    {{-- ── Day navigation carousel ─────────────────────────── --}}
+    {{-- Week navigator --}}
     @php $selectedDay = \Carbon\Carbon::parse($windowDay); @endphp
-    <div class="mb-4 rounded-2xl overflow-hidden bg-white border border-gray-200">
+    <div class="bg-white rounded-2xl border-2 border-slate-100 overflow-hidden mb-4">
 
-        {{-- Top: current day label + arrows --}}
-        <div class="flex items-center justify-between px-4 pt-4 pb-3">
+        {{-- Header --}}
+        <div class="flex items-center justify-between px-4 py-3" style="background:#f8fafc; border-bottom: 1px solid #f1f5f9;">
             <button wire:click="previousWeek"
-                class="w-9 h-9 rounded-xl bg-gray-100 hover:bg-gray-200 flex items-center justify-center transition">
-                <svg class="w-4 h-4 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                class="w-8 h-8 rounded-xl bg-white border border-slate-200 hover:border-indigo-300 hover:bg-indigo-50 flex items-center justify-center transition-all">
+                <svg class="w-4 h-4 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/>
                 </svg>
             </button>
-
             <div class="text-center">
-                <div class="text-base font-bold text-gray-900 capitalize">
-                    {{ $selectedDay->isoFormat('dddd') }}
+                <div class="text-sm font-bold text-slate-900 capitalize">
+                    {{ $selectedDay->isoFormat('MMMM YYYY') }}
                 </div>
-                <div class="text-gray-400 text-xs capitalize">
-                    {{ $selectedDay->isoFormat('D [de] MMMM YYYY') }}
+                <div class="text-xs text-slate-400 capitalize">
+                    {{ $selectedDay->isoFormat('dddd D') }}
                 </div>
             </div>
-
             <button wire:click="nextWeek"
-                class="w-9 h-9 rounded-xl bg-gray-100 hover:bg-gray-200 flex items-center justify-center transition">
-                <svg class="w-4 h-4 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                class="w-8 h-8 rounded-xl bg-white border border-slate-200 hover:border-indigo-300 hover:bg-indigo-50 flex items-center justify-center transition-all">
+                <svg class="w-4 h-4 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/>
                 </svg>
             </button>
         </div>
 
-        {{-- Week strip: 7 day chips --}}
-        <div class="grid grid-cols-7 gap-1 px-3 pb-4">
+        {{-- 7-day strip --}}
+        <div class="grid grid-cols-7 gap-1 p-3">
             @foreach($weekDays as $day)
             @php
-                $dKey       = $day->format('Y-m-d');
-                $isPast     = $day->copy()->endOfDay()->isPast();
-                $isSelected = $dKey === $windowDay;
+                $dKey        = $day->format('Y-m-d');
+                $isPast      = $day->copy()->endOfDay()->isPast();
+                $hasSchedule = $weekActivity[$dKey] ?? false;
+                $isSelected  = $dKey === $windowDay;
+                $isDisabled  = $isPast || !$hasSchedule;
             @endphp
             <button wire:click="selectWindowDay('{{ $dKey }}')"
-                @disabled($isPast)
-                class="flex flex-col items-center py-2.5 rounded-xl transition
+                @disabled($isDisabled)
+                class="relative flex flex-col items-center py-2.5 rounded-xl transition-all
                     {{ $isSelected
-                        ? 'bg-blue-600'
-                        : ($isPast ? 'opacity-30 cursor-not-allowed bg-gray-50' : 'bg-gray-100 hover:bg-gray-200') }}">
-                <span class="text-xs font-semibold uppercase tracking-wide
-                    {{ $isSelected ? 'text-blue-100' : 'text-gray-400' }}">
+                        ? 'bg-indigo-600 shadow-lg shadow-indigo-200'
+                        : ($isDisabled
+                            ? 'opacity-30 cursor-not-allowed bg-slate-50'
+                            : 'bg-slate-50 hover:bg-indigo-50') }}">
+                <span class="text-[9px] font-bold uppercase tracking-wide
+                    {{ $isSelected ? 'text-indigo-200' : 'text-slate-400' }}">
                     {{ $day->isoFormat('ddd') }}
                 </span>
-                <span class="text-base font-bold mt-0.5 leading-none
-                    {{ $isSelected ? 'text-white' : 'text-gray-700' }}">
+                <span class="text-sm font-bold mt-0.5 leading-none
+                    {{ $isSelected ? 'text-white' : 'text-slate-700' }}">
                     {{ $day->format('j') }}
                 </span>
+                @if(!$isSelected && !$isPast && $hasSchedule)
+                <span class="absolute bottom-1 w-1 h-1 rounded-full bg-indigo-400"></span>
+                @endif
             </button>
             @endforeach
         </div>
     </div>
 
-    {{-- ── Time slots — Google Calendar timeline ──────────────── --}}
+    {{-- Time slots --}}
     @php
-        $dayKey    = $windowDays->first()->format('Y-m-d');
-        $daySlots  = collect($windowSlots[$dayKey] ?? []);
+        $dayKey   = $windowDays->first()->format('Y-m-d');
+        $daySlots = collect($windowSlots[$dayKey] ?? []);
         $available = $daySlots->where('available', true);
-
-        // Group available slots by hour for the timeline rows
-        $byHour = $available->groupBy(fn($s) => (int) explode(':', $s['time'])[0]);
-        // Determine hour range to render
-        $hours  = $byHour->keys()->sort()->values();
+        $amSlots  = $available->filter(fn($s) => (int) explode(':', $s['time'])[0] < 12)->sortBy('time')->values();
+        $pmSlots  = $available->filter(fn($s) => (int) explode(':', $s['time'])[0] >= 12)->sortBy('time')->values();
     @endphp
 
-    @if($daySlots->isEmpty() || $available->isEmpty())
-        <div class="bg-white border border-gray-200 rounded-xl py-10 text-center">
-            <svg class="w-8 h-8 mx-auto mb-2 opacity-30 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+    @if($available->isEmpty())
+        <div class="bg-white border-2 border-slate-100 rounded-2xl py-10 text-center">
+            <svg class="w-8 h-8 mx-auto mb-3 text-slate-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"
                     d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
             </svg>
-            <p class="text-sm font-medium text-gray-400">Sin disponibilidad</p>
-            <p class="text-xs text-gray-300 mt-1">Seleccioná otro día</p>
+            <p class="text-sm font-semibold text-slate-400">Sin disponibilidad este día</p>
+            <p class="text-xs text-slate-300 mt-1">Probá con otro día</p>
         </div>
     @else
-        <div class="bg-white border border-gray-200 rounded-xl overflow-hidden divide-y divide-gray-100">
-            @foreach($hours as $hour)
-            @php
-                $label    = $hour < 12 ? $hour.' AM' : ($hour === 12 ? '12 PM' : ($hour - 12).' PM');
-                $rowSlots = $byHour->get($hour, collect())->sortBy('time')->values();
-            @endphp
-            <div class="flex items-start gap-3 px-4 py-3 hover:bg-gray-50/50 transition-colors">
-                {{-- Hour label --}}
-                <span class="text-xs font-medium text-gray-400 w-10 shrink-0 pt-2 text-right tabular-nums">
-                    {{ $label }}
-                </span>
-
-                {{-- Slot pills for this hour --}}
-                <div class="flex flex-wrap gap-2 flex-1">
-                    @foreach($rowSlots as $slot)
-                        @php
-                            [$sh, $sm] = explode(':', $slot['time']);
-                            $sh = (int) $sh;
-                            $suffix = $sh < 12 ? 'AM' : 'PM';
-                            $h12 = $sh % 12 ?: 12;
-                            $slotLabel = $h12.':'.str_pad($sm, 2, '0', STR_PAD_LEFT).' '.$suffix;
-                        @endphp
-                        <button wire:click="selectSlot('{{ $dayKey }}', '{{ $slot['time'] }}')"
-                            class="px-4 py-2 rounded-xl text-sm font-semibold
-                                   bg-blue-50 text-blue-700 border border-blue-100
-                                   hover:bg-blue-600 hover:text-white hover:border-blue-600
-                                   active:scale-95 transition-all">
-                            {{ $slotLabel }}
-                        </button>
+        <div class="space-y-4">
+            @if($amSlots->isNotEmpty())
+            <div>
+                <p class="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-2.5">Mañana</p>
+                <div class="grid grid-cols-3 sm:grid-cols-4 gap-2">
+                    @foreach($amSlots as $slot)
+                    @php
+                        [$sh, $sm] = explode(':', $slot['time']);
+                        $sh = (int) $sh; $h12 = $sh % 12 ?: 12;
+                        $slotLabel = $h12.':'.str_pad($sm, 2, '0', STR_PAD_LEFT).' AM';
+                    @endphp
+                    <button wire:click="selectSlot('{{ $dayKey }}', '{{ $slot['time'] }}')"
+                        class="py-2.5 px-2 rounded-xl text-sm font-semibold text-center border-2 transition-all active:scale-95
+                               bg-white border-indigo-100 text-indigo-600
+                               hover:bg-indigo-600 hover:text-white hover:border-indigo-600 hover:shadow-md">
+                        {{ $slotLabel }}
+                    </button>
                     @endforeach
                 </div>
             </div>
-            @endforeach
+            @endif
+
+            @if($pmSlots->isNotEmpty())
+            <div>
+                <p class="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-2.5">Tarde</p>
+                <div class="grid grid-cols-3 sm:grid-cols-4 gap-2">
+                    @foreach($pmSlots as $slot)
+                    @php
+                        [$sh, $sm] = explode(':', $slot['time']);
+                        $sh = (int) $sh; $h12 = $sh % 12 ?: 12;
+                        $slotLabel = $h12.':'.str_pad($sm, 2, '0', STR_PAD_LEFT).' PM';
+                    @endphp
+                    <button wire:click="selectSlot('{{ $dayKey }}', '{{ $slot['time'] }}')"
+                        class="py-2.5 px-2 rounded-xl text-sm font-semibold text-center border-2 transition-all active:scale-95
+                               bg-white border-indigo-100 text-indigo-600
+                               hover:bg-indigo-600 hover:text-white hover:border-indigo-600 hover:shadow-md">
+                        {{ $slotLabel }}
+                    </button>
+                    @endforeach
+                </div>
+            </div>
+            @endif
         </div>
     @endif
 
-    <p class="text-xs text-gray-400 text-center mt-3">Zona horaria local</p>
+    <p class="text-xs text-slate-400 text-center mt-5">Zona horaria local · Hora de Colombia</p>
 </div>
 @endif
 
-{{-- ── STEP 4: Customer data ──────────────────────────────── --}}
+{{-- ════════════════════════════════════════════════════════════════
+     STEP 4 — Customer data
+════════════════════════════════════════════════════════════════════ --}}
 @if(!$booked && $step === 4)
-<div class="p-6">
+<div class="bg-white p-5 sm:p-6">
 
-    {{-- Booking summary card --}}
-    <div class="bg-gray-50 rounded-xl border border-gray-100 p-4 mb-6">
+    {{-- Booking summary pill --}}
+    <div class="rounded-2xl p-4 mb-6" style="background:#f0f4ff; border: 1px solid #c7d2fe;">
         <div class="flex items-start gap-3">
-            <div class="w-10 h-10 rounded-xl bg-blue-100 flex items-center justify-center shrink-0">
-                <svg class="w-5 h-5 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <div class="w-9 h-9 rounded-xl bg-indigo-600 flex items-center justify-center shrink-0 mt-0.5">
+                <svg class="w-4 h-4 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                         d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/>
                 </svg>
             </div>
             <div class="flex-1 min-w-0">
-                <p class="font-semibold text-gray-900 text-sm">{{ $selectedService->name }}</p>
-                <p class="text-sm text-gray-500 mt-0.5 capitalize">
-                    {{ \Carbon\Carbon::parse($selectedDate)->isoFormat('dddd D [de] MMMM') }} · {{ $selectedTime }}
+                <p class="font-bold text-slate-900 text-sm">{{ $selectedService->name }}</p>
+                <p class="text-sm text-slate-600 mt-0.5 capitalize">
+                    {{ \Carbon\Carbon::parse($selectedDate)->isoFormat('dddd D [de] MMMM') }}
                 </p>
-                <div class="flex items-center gap-3 mt-1">
-                    <span class="text-xs text-gray-400">{{ $selectedService->duration_minutes }} min</span>
+                <div class="flex items-center gap-2 mt-1 flex-wrap">
+                    <span class="text-sm font-bold text-indigo-600">{{ $selectedTime }}</span>
+                    <span class="text-slate-300 text-xs">·</span>
+                    <span class="text-xs text-slate-500">{{ $selectedService->duration_minutes }} min</span>
                     @if($selectedService->price)
-                        <span class="text-xs text-gray-400">·</span>
-                        <span class="text-xs font-medium text-gray-600">${{ number_format($selectedService->price, 0, ',', '.') }}</span>
+                        <span class="text-slate-300 text-xs">·</span>
+                        <span class="text-xs font-bold text-indigo-600">${{ number_format($selectedService->price, 0, ',', '.') }}</span>
                     @endif
                     @if($selectedStaffId)
-                        @php $selectedStaff = $staffMembers->firstWhere('id', $selectedStaffId); @endphp
-                        @if($selectedStaff)
-                            <span class="text-xs text-gray-400">·</span>
-                            <span class="flex items-center gap-1 text-xs font-medium text-gray-600">
-                                <span class="w-2 h-2 rounded-full" style="background-color: {{ $selectedStaff->color }}"></span>
-                                {{ $selectedStaff->name }}
+                        @php $ctxStaff = $staffMembers->firstWhere('id', $selectedStaffId); @endphp
+                        @if($ctxStaff)
+                            <span class="text-slate-300 text-xs">·</span>
+                            <span class="flex items-center gap-1 text-xs text-slate-600">
+                                <span class="w-2 h-2 rounded-full" style="background-color: {{ $ctxStaff->color ?? '#4f46e5' }}"></span>
+                                {{ $ctxStaff->name }}
                             </span>
                         @endif
                     @endif
                 </div>
             </div>
-            <button wire:click="backToStep(3)"
-                class="text-xs text-gray-400 hover:text-blue-600 transition-colors shrink-0">
+            <button wire:click="backToStep(3)" class="text-xs font-semibold text-indigo-500 hover:text-indigo-700 shrink-0">
                 Cambiar
             </button>
         </div>
     </div>
 
-    <h2 class="text-lg font-semibold text-gray-900 mb-4">Tus datos</h2>
-
     <div class="space-y-4">
         <div>
-            <label class="block text-xs font-medium text-gray-600 mb-1.5">Nombre completo</label>
+            <label class="block text-xs font-bold text-slate-700 mb-1.5">Nombre completo</label>
             <input wire:model="customerName" type="text" placeholder="María García"
-                class="w-full border border-gray-300 rounded-lg px-3 py-2.5 text-sm
-                       focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition">
-            @error('customerName') <p class="text-red-500 text-xs mt-1">{{ $message }}</p> @enderror
+                class="w-full border-2 border-slate-200 rounded-xl px-4 py-3 text-sm text-slate-900 placeholder-slate-400
+                       focus:border-indigo-400 focus:outline-none transition-colors">
+            @error('customerName') <p class="text-red-500 text-xs mt-1.5">{{ $message }}</p> @enderror
         </div>
+
         <div>
-            <label class="block text-xs font-medium text-gray-600 mb-1.5">Teléfono</label>
+            <label class="block text-xs font-bold text-slate-700 mb-1.5">Teléfono</label>
             <div class="flex gap-2">
                 <select wire:model="customerPhoneCode"
-                    class="border border-gray-300 rounded-lg px-2 py-2.5 text-sm bg-white
-                           focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition w-28 shrink-0">
-                    <option value="+54">+54</option>
-                    <option value="+591">+591</option>
-                    <option value="+55">+55</option>
-                    <option value="+56">+56</option>
-                    <option value="+57" selected>+57</option>
-                    <option value="+506">+506</option>
-                    <option value="+593">+593</option>
-                    <option value="+503">+503</option>
-                    <option value="+502">+502</option>
-                    <option value="+504">+504</option>
-                    <option value="+52">+52</option>
-                    <option value="+505">+505</option>
-                    <option value="+507">+507</option>
-                    <option value="+595">+595</option>
-                    <option value="+51">+51</option>
-                    <option value="+1787">+1787</option>
-                    <option value="+1809">+1809</option>
-                    <option value="+598">+598</option>
-                    <option value="+58">+58</option>
-                    <option value="+34">+34</option>
-                    <option value="+1">+1</option>
+                    class="border-2 border-slate-200 rounded-xl px-3 py-3 text-sm bg-white text-slate-900
+                           focus:border-indigo-400 focus:outline-none transition-colors w-28 shrink-0">
+                    <option value="+54">🇦🇷 +54</option>
+                    <option value="+591">🇧🇴 +591</option>
+                    <option value="+55">🇧🇷 +55</option>
+                    <option value="+56">🇨🇱 +56</option>
+                    <option value="+57">🇨🇴 +57</option>
+                    <option value="+506">🇨🇷 +506</option>
+                    <option value="+593">🇪🇨 +593</option>
+                    <option value="+503">🇸🇻 +503</option>
+                    <option value="+502">🇬🇹 +502</option>
+                    <option value="+504">🇭🇳 +504</option>
+                    <option value="+52">🇲🇽 +52</option>
+                    <option value="+505">🇳🇮 +505</option>
+                    <option value="+507">🇵🇦 +507</option>
+                    <option value="+595">🇵🇾 +595</option>
+                    <option value="+51">🇵🇪 +51</option>
+                    <option value="+598">🇺🇾 +598</option>
+                    <option value="+58">🇻🇪 +58</option>
+                    <option value="+34">🇪🇸 +34</option>
+                    <option value="+1">🇺🇸 +1</option>
                 </select>
                 <input wire:model="customerPhone" type="tel" placeholder="300 000 0000"
-                    class="flex-1 border border-gray-300 rounded-lg px-3 py-2.5 text-sm
-                           focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition">
+                    class="flex-1 border-2 border-slate-200 rounded-xl px-4 py-3 text-sm text-slate-900 placeholder-slate-400
+                           focus:border-indigo-400 focus:outline-none transition-colors">
             </div>
-            @error('customerPhone') <p class="text-red-500 text-xs mt-1">{{ $message }}</p> @enderror
+            @error('customerPhone') <p class="text-red-500 text-xs mt-1.5">{{ $message }}</p> @enderror
         </div>
+
         <div>
-            <label class="block text-xs font-medium text-gray-600 mb-1.5">Email</label>
+            <label class="block text-xs font-bold text-slate-700 mb-1.5">Email</label>
             <input wire:model="customerEmail" type="email" placeholder="maria@email.com"
-                class="w-full border border-gray-300 rounded-lg px-3 py-2.5 text-sm
-                       focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition">
-            @error('customerEmail') <p class="text-red-500 text-xs mt-1">{{ $message }}</p> @enderror
+                class="w-full border-2 border-slate-200 rounded-xl px-4 py-3 text-sm text-slate-900 placeholder-slate-400
+                       focus:border-indigo-400 focus:outline-none transition-colors">
+            @error('customerEmail') <p class="text-red-500 text-xs mt-1.5">{{ $message }}</p> @enderror
         </div>
     </div>
 
-    <div class="mt-6 flex items-center gap-3">
+    <div class="mt-6 space-y-2.5">
         <button wire:click="confirm" wire:loading.attr="disabled"
-            class="flex-1 bg-blue-600 hover:bg-blue-700 disabled:opacity-60 text-white font-medium
-                   py-2.5 rounded-lg transition-colors text-sm">
-            <span wire:loading.remove wire:target="confirm">Confirmar reserva</span>
+            class="w-full bg-indigo-600 hover:bg-indigo-700 disabled:opacity-60 text-white font-bold
+                   py-3.5 rounded-xl transition-all text-sm"
+            style="box-shadow: 0 4px 20px rgba(99,102,241,0.4)">
+            <span wire:loading.remove wire:target="confirm">Confirmar reserva →</span>
             <span wire:loading wire:target="confirm" class="flex items-center justify-center gap-2">
                 <svg class="animate-spin w-4 h-4" fill="none" viewBox="0 0 24 24">
                     <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/>
@@ -500,78 +529,88 @@
                 Reservando...
             </span>
         </button>
-        <button wire:click="backToStep(3)"
-            class="px-4 py-2.5 rounded-lg border border-gray-200 text-sm text-gray-600 hover:bg-gray-50 transition-colors">
-            Atrás
-        </button>
     </div>
+
 </div>
 @endif
 
-{{-- ── SUCCESS ─────────────────────────────────────────────── --}}
+{{-- ════════════════════════════════════════════════════════════════
+     SUCCESS
+════════════════════════════════════════════════════════════════════ --}}
 @if($booked)
-<div class="p-10 text-center">
-    <div class="w-16 h-16 bg-green-50 rounded-full flex items-center justify-center mx-auto mb-5 border-2 border-green-100">
-        <svg class="w-8 h-8 text-green-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/>
-        </svg>
+<div>
+    {{-- Green header --}}
+    <div style="background: linear-gradient(135deg, #064e3b 0%, #065f46 100%); padding: 40px 24px 32px; text-align: center;">
+        <div class="w-16 h-16 rounded-full mx-auto mb-5 flex items-center justify-center"
+             style="background: rgba(52,211,153,0.25)">
+            <svg class="w-8 h-8" style="color:#34d399" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/>
+            </svg>
+        </div>
+        <h2 class="text-xl font-extrabold text-white mb-1">¡Reserva recibida!</h2>
+        <p class="text-sm" style="color:#6ee7b7">Te enviamos la confirmación por email</p>
     </div>
 
-    <h2 class="text-2xl font-semibold text-gray-900 mb-2">¡Reserva confirmada!</h2>
-    <p class="text-gray-500 text-sm mb-6">Te esperamos en la fecha y hora elegida.</p>
-
-    <div class="bg-gray-50 rounded-xl border border-gray-100 p-5 text-left max-w-xs mx-auto mb-6">
-        <div class="space-y-3">
+    {{-- Summary --}}
+    <div class="bg-white p-5 sm:p-6">
+        <div class="rounded-2xl bg-slate-50 border border-slate-100 p-4 mb-5 space-y-3">
             <div class="flex items-center gap-3">
-                <svg class="w-4 h-4 text-gray-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                        d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"/>
-                </svg>
-                <span class="text-sm font-medium text-gray-900">{{ $selectedService->name }}</span>
+                <div class="w-7 h-7 rounded-lg bg-indigo-50 flex items-center justify-center shrink-0">
+                    <svg class="w-3.5 h-3.5 text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/>
+                    </svg>
+                </div>
+                <span class="text-sm font-bold text-slate-900">{{ $selectedService->name }}</span>
             </div>
             <div class="flex items-center gap-3">
-                <svg class="w-4 h-4 text-gray-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                        d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/>
-                </svg>
-                <span class="text-sm text-gray-700 capitalize">
+                <div class="w-7 h-7 rounded-lg bg-indigo-50 flex items-center justify-center shrink-0">
+                    <svg class="w-3.5 h-3.5 text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/>
+                    </svg>
+                </div>
+                <span class="text-sm text-slate-700 capitalize">
                     {{ \Carbon\Carbon::parse($selectedDate)->isoFormat('dddd D [de] MMMM') }}
                 </span>
             </div>
             <div class="flex items-center gap-3">
-                <svg class="w-4 h-4 text-gray-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                        d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
-                </svg>
-                <span class="text-sm text-gray-700">{{ $selectedTime }} · {{ $selectedService->duration_minutes }} min</span>
+                <div class="w-7 h-7 rounded-lg bg-indigo-50 flex items-center justify-center shrink-0">
+                    <svg class="w-3.5 h-3.5 text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                    </svg>
+                </div>
+                <span class="text-sm text-slate-700">{{ $selectedTime }} · {{ $selectedService->duration_minutes }} min</span>
             </div>
             @if($selectedStaffId)
                 @php $bookedStaff = $staffMembers->firstWhere('id', $selectedStaffId); @endphp
                 @if($bookedStaff)
                 <div class="flex items-center gap-3">
-                    <svg class="w-4 h-4 text-gray-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                            d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/>
-                    </svg>
-                    <span class="text-sm text-gray-700 flex items-center gap-1.5">
-                        <span class="w-2 h-2 rounded-full" style="background-color: {{ $bookedStaff->color }}"></span>
+                    <div class="w-7 h-7 rounded-lg bg-indigo-50 flex items-center justify-center shrink-0">
+                        <svg class="w-3.5 h-3.5 text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/>
+                        </svg>
+                    </div>
+                    <span class="text-sm text-slate-700 flex items-center gap-1.5">
+                        <span class="w-2 h-2 rounded-full" style="background-color: {{ $bookedStaff->color ?? '#4f46e5' }}"></span>
                         {{ $bookedStaff->name }}
                     </span>
                 </div>
                 @endif
             @endif
         </div>
-    </div>
 
-    <button wire:click="startOver"
-        class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl border border-gray-200 text-sm text-gray-600
-               hover:bg-gray-50 hover:border-gray-300 transition-colors">
-        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                d="M12 4v16m8-8H4"/>
-        </svg>
-        Nueva reserva
-    </button>
+        <button wire:click="startOver"
+            class="w-full flex items-center justify-center gap-2 py-3 rounded-xl border-2 border-slate-200 text-sm font-semibold text-slate-700
+                   hover:bg-indigo-600 hover:text-white hover:border-indigo-600 transition-all">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/>
+            </svg>
+            Nueva reserva
+        </button>
+    </div>
 </div>
 @endif
 

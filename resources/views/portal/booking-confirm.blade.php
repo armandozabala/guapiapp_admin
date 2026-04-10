@@ -270,7 +270,7 @@
 
     </div>
 
-    <p class="footer">Powered by AgendaApp</p>
+    <p class="footer">Powered by Guapi</p>
 
 </div>
 </body>
