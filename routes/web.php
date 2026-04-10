@@ -33,8 +33,19 @@ Route::middleware('throttle:60,1')->group(function () {
         $client = \App\Models\Client::where('portal_token', $token)
             ->where('active', true)
             ->firstOrFail();
-        return view('portal.booking', ['client' => $client]);
+        return view('portal.booking', ['client' => $client, 'staffMember' => null]);
     })->name('portal.booking');
+
+    Route::get('/reservar/{token}/staff/{staffToken}', function (string $token, string $staffToken) {
+        $client = \App\Models\Client::where('portal_token', $token)
+            ->where('active', true)
+            ->firstOrFail();
+        $staffMember = \App\Models\StaffMember::where('portal_token', $staffToken)
+            ->where('client_id', $client->id)
+            ->where('active', true)
+            ->firstOrFail();
+        return view('portal.booking', ['client' => $client, 'staffMember' => $staffMember]);
+    })->name('portal.booking.staff');
 
     Route::get('/map-image', [App\Http\Controllers\MapController::class, 'image'])
         ->middleware('throttle:30,1')

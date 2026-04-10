@@ -137,7 +137,7 @@
         {{-- ── Right panel: Wizard ─────────────────────────────── --}}
         <div class="flex-1 flex items-start justify-center p-3 lg:p-10 bg-gray-50">
             <div class="w-full max-w-xl bg-white rounded-2xl shadow-md border border-gray-200 overflow-hidden">
-                <livewire:portal.booking-wizard :client="$client" />
+                <livewire:portal.booking-wizard :client="$client" :staff-member="$staffMember ?? null" />
             </div>
         </div>
 

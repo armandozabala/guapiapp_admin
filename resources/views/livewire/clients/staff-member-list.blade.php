@@ -70,12 +70,29 @@
                     </div>
                 </div>
 
-                <div class="flex items-center gap-2">
+                <div class="flex items-center gap-2 flex-wrap justify-end">
                     <span class="inline-flex items-center gap-1 text-xs font-medium px-2 py-0.5 rounded-full
                         {{ $staff->active ? 'bg-green-100 text-green-700' : 'bg-gray-100 text-gray-500' }}">
                         <span class="w-1.5 h-1.5 rounded-full {{ $staff->active ? 'bg-green-500' : 'bg-gray-400' }}"></span>
                         {{ $staff->active ? 'Activo' : 'Inactivo' }}
                     </span>
+                    @if($staff->active && $staff->portal_token)
+                    <div x-data class="relative flex items-center gap-1">
+                        <a href="{{ route('portal.booking.staff', [$this->client->portal_token, $staff->portal_token]) }}"
+                           target="_blank"
+                           class="text-xs px-2.5 py-1.5 border border-indigo-200 bg-indigo-50 text-indigo-700 rounded-lg hover:bg-indigo-100 transition font-medium flex items-center gap-1">
+                            <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1"/>
+                            </svg>
+                            Link
+                        </a>
+                        <button type="button"
+                            @click="navigator.clipboard.writeText('{{ route('portal.booking.staff', [$this->client->portal_token, $staff->portal_token]) }}').then(() => { $el.textContent = '¡Copiado!'; setTimeout(() => $el.textContent = 'Copiar', 2000) })"
+                            class="text-xs px-2.5 py-1.5 border border-gray-200 rounded-lg hover:bg-gray-50 text-gray-600 transition font-medium">
+                            Copiar
+                        </button>
+                    </div>
+                    @endif
                     <button wire:click="openEdit({{ $staff->id }})"
                         class="text-xs px-3 py-1.5 border border-gray-200 rounded-lg hover:bg-gray-50 text-gray-700 transition font-medium">
                         Editar

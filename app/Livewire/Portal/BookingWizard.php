@@ -18,6 +18,8 @@ use Livewire\Component;
 class BookingWizard extends Component
 {
     public Client $client;
+    public ?StaffMember $staffMember = null;
+    public bool $staffLocked = false;
 
     // Step management
     public int $step = 1;
@@ -44,11 +46,17 @@ class BookingWizard extends Component
     // Success
     public bool $booked = false;
 
-    public function mount(Client $client): void
+    public function mount(Client $client, ?StaffMember $staffMember = null): void
     {
         $this->client    = $client;
         $this->weekStart = now()->startOfWeek()->format('Y-m-d');
         $this->windowDay = now()->format('Y-m-d');
+
+        if ($staffMember) {
+            $this->staffMember     = $staffMember;
+            $this->selectedStaffId = $staffMember->id;
+            $this->staffLocked     = true;
+        }
     }
 
     // ── Step navigation ──────────────────────────────────────
@@ -56,17 +64,21 @@ class BookingWizard extends Component
     public function selectService(int $serviceId): void
     {
         $this->selectedServiceId = $serviceId;
-        $this->selectedStaffId   = null;
         $this->selectedDate      = null;
         $this->selectedTime      = null;
         $this->windowDay         = now()->format('Y-m-d');
         $this->weekStart         = now()->startOfWeek()->format('Y-m-d');
         $this->hasStaff          = $this->client->activeStaffMembers()->exists();
 
-        if ($this->hasStaff) {
-            $this->step = 2; // staff selection
+        if ($this->staffLocked) {
+            // Staff ya fijado desde la URL — saltar selección
+            $this->step = 3;
+        } elseif ($this->hasStaff) {
+            $this->selectedStaffId = null;
+            $this->step = 2;
         } else {
-            $this->step = 3; // skip to date/time
+            $this->selectedStaffId = null;
+            $this->step = 3;
         }
     }
 
