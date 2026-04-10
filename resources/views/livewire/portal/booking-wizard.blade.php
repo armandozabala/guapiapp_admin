@@ -27,7 +27,7 @@
 @if(!$booked && $step === 0)
 <div>
     {{-- Header --}}
-    <div class="px-6 pt-16 pb-5">
+    <div class="px-6 pt-8 pb-5">
         <span class="inline-flex items-center gap-1.5 text-[9px] font-extrabold text-indigo-500 uppercase tracking-widest mb-4
                       bg-indigo-50 px-2.5 py-1 rounded-full border border-indigo-100">
             <span style="width:5px;height:5px;border-radius:50%;background:#818cf8;display:inline-block;flex-shrink:0"></span>
@@ -454,16 +454,18 @@
         </div>
     </div>
 
+    {{-- Header + localStorage pre-fill --}}
+    <div x-data="{}"
+         x-init="
+             const saved = JSON.parse(localStorage.getItem('guapi_contact') || '{}');
+             if (saved.name  && !$wire.customerName)  $wire.set('customerName', saved.name);
+             if (saved.phone && !$wire.customerPhone) { $wire.set('customerPhone', saved.phone); $wire.set('customerPhoneCode', saved.phoneCode || '+57'); }
+             if (saved.email && !$wire.customerEmail) $wire.set('customerEmail', saved.email);
+         ">
+
     <h2 class="text-lg font-extrabold text-slate-900 mb-5">Tus datos</h2>
 
     <div class="space-y-4">
-        <div>
-            <label class="block text-xs font-bold text-slate-700 mb-1.5 uppercase tracking-wide">Nombre completo</label>
-            <input wire:model="customerName" type="text" placeholder="María García"
-                class="w-full border-2 border-slate-200 rounded-xl px-4 py-3 text-sm text-slate-900 placeholder-slate-400
-                       focus:border-indigo-400 focus:outline-none transition-colors bg-slate-50 focus:bg-white">
-            @error('customerName') <p class="text-red-500 text-xs mt-1.5">{{ $message }}</p> @enderror
-        </div>
         <div>
             <label class="block text-xs font-bold text-slate-700 mb-1.5 uppercase tracking-wide">Teléfono</label>
             <div class="flex gap-2">
@@ -490,11 +492,19 @@
                     <option value="+34">🇪🇸 +34</option>
                     <option value="+1">🇺🇸 +1</option>
                 </select>
-                <input wire:model="customerPhone" type="tel" placeholder="300 000 0000"
+                <input wire:model="customerPhone"
+                       type="tel" placeholder="300 000 0000"
                     class="flex-1 border-2 border-slate-200 rounded-xl px-4 py-3 text-sm text-slate-900 placeholder-slate-400
                            focus:border-indigo-400 focus:outline-none transition-colors bg-slate-50 focus:bg-white">
             </div>
             @error('customerPhone') <p class="text-red-500 text-xs mt-1.5">{{ $message }}</p> @enderror
+        </div>
+        <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1.5 uppercase tracking-wide">Nombre completo</label>
+            <input wire:model="customerName" type="text" placeholder="María García"
+                class="w-full border-2 border-slate-200 rounded-xl px-4 py-3 text-sm text-slate-900 placeholder-slate-400
+                       focus:border-indigo-400 focus:outline-none transition-colors bg-slate-50 focus:bg-white">
+            @error('customerName') <p class="text-red-500 text-xs mt-1.5">{{ $message }}</p> @enderror
         </div>
         <div>
             <label class="block text-xs font-bold text-slate-700 mb-1.5 uppercase tracking-wide">Email</label>
@@ -504,6 +514,7 @@
             @error('customerEmail') <p class="text-red-500 text-xs mt-1.5">{{ $message }}</p> @enderror
         </div>
     </div>
+    </div>{{-- end x-data --}}
 
     <div class="mt-6">
         <button wire:click="confirm" wire:loading.attr="disabled"
@@ -528,7 +539,9 @@
      SUCCESS
 ══════════════════════════════════════════ --}}
 @if($booked)
-<div class="px-8 pt-8 pb-14">
+<div class="px-8 pt-8 pb-14"
+     x-data="{}"
+     x-init="localStorage.setItem('guapi_contact', JSON.stringify({ name: @js($customerName), phone: @js($customerPhone), phoneCode: @js($customerPhoneCode), email: @js($customerEmail) }))">
 
     {{-- Success icon + headline --}}
     <div class="text-center mb-7">

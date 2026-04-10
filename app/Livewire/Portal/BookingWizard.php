@@ -50,7 +50,6 @@ class BookingWizard extends Component
     public string $customerPhoneCode = '+57';
     public string $customerPhone     = '';
     public string $customerEmail     = '';
-
     public bool $booked = false;
 
     public function mount(Client $client, ?Branch $branch = null, ?StaffMember $staffMember = null): void
