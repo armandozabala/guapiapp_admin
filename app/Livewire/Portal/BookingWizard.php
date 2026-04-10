@@ -61,16 +61,21 @@ class BookingWizard extends Component
 
         // Branch setup
         if ($branch) {
-            $this->branch          = $branch;
+            $this->branch           = $branch;
             $this->selectedBranchId = $branch->id;
-            $this->branchLocked    = true;
+            $this->branchLocked     = true;
+        } elseif ($staffMember && $staffMember->branch_id) {
+            // Staff member belongs to a specific branch → auto-select it, skip branch step
+            $this->branch           = $staffMember->branch;
+            $this->selectedBranchId = $staffMember->branch_id;
+            $this->branchLocked     = true;
         } else {
             $activeBranches = $client->activeBranches()->get();
             if ($activeBranches->count() === 1) {
                 // Auto-select single branch — transparent for the user
-                $this->branch          = $activeBranches->first();
+                $this->branch           = $activeBranches->first();
                 $this->selectedBranchId = $this->branch->id;
-                $this->branchLocked    = true;
+                $this->branchLocked     = true;
             } else {
                 // Multiple branches → show branch selection first
                 $this->step = 0;

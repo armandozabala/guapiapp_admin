@@ -36,7 +36,7 @@
     <div style="position:absolute;inset:0;background:linear-gradient(170deg,rgba(30,27,75,0.72) 0%,rgba(67,56,202,0.82) 60%,rgba(49,46,129,0.88) 100%)"></div>
 
     {{-- Content --}}
-    <div class="relative max-w-xl mx-auto px-5 pt-10 pb-8 flex flex-col items-center text-center">
+    <div class="relative max-w-xl mx-auto px-5 pt-14 pb-8 flex flex-col items-center text-center">
 
         {{-- Medium icon --}}
         <div class="mb-4" style="margin-top:4px">
