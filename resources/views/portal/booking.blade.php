@@ -89,8 +89,9 @@
                             </div>
                         @endif
 
-                        @if($client->address)
-                            <a href="https://maps.google.com/?q={{ urlencode($client->address) }}"
+                        @php $addressDisplay = !empty($branch) ? $branch->address : $client->address; @endphp
+                        @if($addressDisplay)
+                            <a href="https://maps.google.com/?q={{ urlencode($addressDisplay) }}"
                                target="_blank" rel="noopener"
                                class="flex items-start gap-3 p-4 rounded-2xl bg-white/10 hover:bg-white/20 border border-white/15 transition-all group">
                                 <div class="w-8 h-8 rounded-xl bg-white/20 flex items-center justify-center shrink-0 mt-0.5 group-hover:bg-white/30 transition-colors">
@@ -101,8 +102,10 @@
                                     </svg>
                                 </div>
                                 <div class="min-w-0">
-                                    <p class="text-xs font-semibold text-blue-200 uppercase tracking-wider mb-0.5">Ubicación</p>
-                                    <p class="text-sm text-white leading-snug">{{ $client->address }}</p>
+                                    <p class="text-xs font-semibold text-blue-200 uppercase tracking-wider mb-0.5">
+                                        @if(!empty($branch)) {{ $branch->name }} @else Ubicación @endif
+                                    </p>
+                                    <p class="text-sm text-white leading-snug">{{ $addressDisplay }}</p>
                                     <p class="text-xs text-blue-300 mt-1 group-hover:text-white transition-colors">Ver en Google Maps →</p>
                                 </div>
                             </a>
@@ -130,8 +133,9 @@
                         {{-- Info --}}
                         <div class="min-w-0 flex-1 pt-0.5">
                             <h1 class="text-base font-bold text-white leading-tight">{{ $client->name }}</h1>
-                            @if($client->address)
-                                <p class="text-xs text-blue-200 mt-1 truncate">{{ $client->address }}</p>
+                            @php $mobileAddress = !empty($branch) ? $branch->address : $client->address; @endphp
+                            @if($mobileAddress)
+                                <p class="text-xs text-blue-200 mt-1 truncate">{{ $mobileAddress }}</p>
                             @endif
                             <span class="inline-flex items-center gap-1 mt-1.5 px-2 py-0.5 rounded-full text-[10px] font-medium bg-white/20 text-white border border-white/25">
                                 <svg class="w-2.5 h-2.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -175,7 +179,7 @@
         {{-- ── Right panel: Wizard ─────────────────────────────── --}}
         <div class="flex-1 flex items-start justify-center p-3 lg:p-10 bg-gray-50">
             <div class="w-full max-w-xl bg-white rounded-2xl shadow-md border border-gray-200 overflow-hidden">
-                <livewire:portal.booking-wizard :client="$client" :staff-member="$staffMember ?? null" />
+                <livewire:portal.booking-wizard :client="$client" :branch="$branch ?? null" :staff-member="$staffMember ?? null" />
             </div>
         </div>
 

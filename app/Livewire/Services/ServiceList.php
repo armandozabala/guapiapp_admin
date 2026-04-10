@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Services;
 
+use App\Models\Branch;
 use App\Models\Client;
 use App\Models\Service;
 use Livewire\Component;
@@ -9,6 +10,7 @@ use Livewire\Component;
 class ServiceList extends Component
 {
     public Client $client;
+    public ?int $filterBranchId = null;
     public bool $showForm = false;
     public bool $showConfirm = false;
     public ?int $confirmId = null;
@@ -25,6 +27,16 @@ class ServiceList extends Component
         'price'            => 'nullable|numeric|min:0',
     ];
 
+    public function mount(Client $client): void
+    {
+        $this->client = $client;
+        // Default to main branch
+        $main = $client->mainBranch;
+        if ($main) {
+            $this->filterBranchId = $main->id;
+        }
+    }
+
     public function openCreate(): void
     {
         $this->reset(['name', 'duration_minutes', 'price', 'editingId']);
@@ -33,7 +45,7 @@ class ServiceList extends Component
 
     public function openEdit(int $id): void
     {
-        $service = $this->client->services()->findOrFail($id);
+        $service = Service::where('client_id', $this->client->id)->findOrFail($id);
         $this->editingId = $id;
         $this->name = $service->name;
         $this->duration_minutes = (string) $service->duration_minutes;
@@ -51,9 +63,12 @@ class ServiceList extends Component
         }
 
         if ($this->editingId) {
-            $this->client->services()->findOrFail($this->editingId)->update($validated);
+            Service::where('client_id', $this->client->id)->findOrFail($this->editingId)->update($validated);
         } else {
-            $this->client->services()->create($validated);
+            Service::create(array_merge($validated, [
+                'client_id' => $this->client->id,
+                'branch_id' => $this->filterBranchId,
+            ]));
         }
 
         $wasEditing = (bool) $this->editingId;
@@ -66,13 +81,13 @@ class ServiceList extends Component
     public function toggleActive(int $id): void
     {
         $this->authorize('manage-clients');
-        $service = $this->client->services()->findOrFail($id);
+        $service = Service::where('client_id', $this->client->id)->findOrFail($id);
         $service->update(['active' => ! $service->active]);
     }
 
     public function askDelete(int $id): void
     {
-        $this->client->services()->findOrFail($id); // verifica pertenencia antes de confirmar
+        Service::where('client_id', $this->client->id)->findOrFail($id);
         $this->confirmId = $id;
         $this->showConfirm = true;
     }
@@ -81,7 +96,7 @@ class ServiceList extends Component
     {
         $this->authorize('manage-clients');
         if ($this->confirmId) {
-            $this->client->services()->findOrFail($this->confirmId)->delete();
+            Service::where('client_id', $this->client->id)->findOrFail($this->confirmId)->delete();
             $this->showConfirm = false;
             $this->confirmId = null;
         }
@@ -89,8 +104,14 @@ class ServiceList extends Component
 
     public function render()
     {
+        $query = Service::where('client_id', $this->client->id);
+        if ($this->filterBranchId) {
+            $query->where('branch_id', $this->filterBranchId);
+        }
+
         return view('livewire.services.service-list', [
-            'services' => $this->client->services()->orderBy('name')->get(),
+            'services' => $query->orderBy('name')->get(),
+            'branches' => $this->client->activeBranches()->get(),
         ]);
     }
 }

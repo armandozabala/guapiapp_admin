@@ -13,7 +13,7 @@ class Appointment extends Model
     use HasFactory;
 
     protected $fillable = [
-        'client_id', 'contact_id', 'service_id', 'staff_member_id',
+        'client_id', 'branch_id', 'contact_id', 'service_id', 'staff_member_id',
         'title', 'scheduled_at', 'ends_at',
         'status', 'notes', 'google_event_id',
         'reminder_sent_at', 'reminder_2h_sent_at',
@@ -40,6 +40,11 @@ class Appointment extends Model
     public function client(): BelongsTo
     {
         return $this->belongsTo(Client::class);
+    }
+
+    public function branch(): BelongsTo
+    {
+        return $this->belongsTo(Branch::class);
     }
 
     public function contact(): BelongsTo

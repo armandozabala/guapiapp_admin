@@ -17,6 +17,18 @@
             {{ $savedMessage }}
         </div>
     @endif
+    @if($branches->count() > 1)
+    <div class="mb-4">
+        <select wire:model.live="filterBranchId"
+            class="border border-gray-200 rounded-xl px-3 py-2 text-sm bg-white focus:ring-2 focus:ring-green-500 focus:border-transparent outline-none">
+            <option value="">Todas las sucursales</option>
+            @foreach($branches as $b)
+                <option value="{{ $b->id }}">{{ $b->name }}</option>
+            @endforeach
+        </select>
+    </div>
+    @endif
+
     <div class="flex justify-between items-center mb-5">
         <h3 class="font-semibold text-gray-900">Servicios</h3>
         <button wire:click="openCreate"

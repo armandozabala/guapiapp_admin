@@ -2,27 +2,35 @@
 
 namespace App\Livewire\Clients;
 
+use App\Models\Branch;
 use App\Models\Client;
 use App\Models\ClientSchedule;
 use Livewire\Component;
 
 class ScheduleEditor extends Component
 {
-    public Client $client;
-    public string $bookingEmail = '';
-    public ?int   $bookingAdvanceMinutes = null;
-    public array  $days = [];
-    public bool   $saved = false;
+    public Client  $client;
+    public ?Branch $branch = null;
+    public string  $bookingEmail = '';
+    public ?int    $bookingAdvanceMinutes = null;
+    public array   $days = [];
+    public bool    $saved = false;
 
     const DAY_NAMES = ['Domingo','Lunes','Martes','Miércoles','Jueves','Viernes','Sábado'];
 
-    public function mount(Client $client): void
+    public function mount(Client $client, ?Branch $branch = null): void
     {
-        $this->client               = $client;
-        $this->bookingEmail         = $client->booking_email ?? '';
+        $this->client  = $client;
+        $this->branch  = $branch ?? $client->mainBranch;
+
+        $this->bookingEmail          = $client->booking_email ?? '';
         $this->bookingAdvanceMinutes = $client->booking_advance_minutes;
 
-        $schedules = $client->schedules->keyBy('day_of_week');
+        $schedules = ($this->branch
+            ? ClientSchedule::where('branch_id', $this->branch->id)
+            : $client->schedules()
+        )->get()->keyBy('day_of_week');
+
         for ($i = 0; $i <= 6; $i++) {
             $s = $schedules->get($i);
             $this->days[$i] = [
@@ -43,13 +51,17 @@ class ScheduleEditor extends Component
         ]);
 
         $this->client->update([
-            'booking_email'            => $this->bookingEmail ?: null,
-            'booking_advance_minutes'  => $this->bookingAdvanceMinutes,
+            'booking_email'           => $this->bookingEmail ?: null,
+            'booking_advance_minutes' => $this->bookingAdvanceMinutes,
         ]);
 
         for ($i = 0; $i <= 6; $i++) {
             ClientSchedule::updateOrCreate(
-                ['client_id' => $this->client->id, 'day_of_week' => $i],
+                array_filter([
+                    'client_id'  => $this->client->id,
+                    'branch_id'  => $this->branch?->id,
+                    'day_of_week' => $i,
+                ]),
                 [
                     'active'    => $this->days[$i]['active'],
                     'opens_at'  => $this->days[$i]['opens_at'],
@@ -63,9 +75,13 @@ class ScheduleEditor extends Component
 
     public function render()
     {
+        $portalLink = $this->branch
+            ? route('portal.booking.branch', $this->branch->portal_token)
+            : route('portal.booking', $this->client->portal_token);
+
         return view('livewire.clients.schedule-editor', [
             'dayNames'   => self::DAY_NAMES,
-            'portalLink' => route('portal.booking', $this->client->portal_token),
+            'portalLink' => $portalLink,
         ]);
     }
 }

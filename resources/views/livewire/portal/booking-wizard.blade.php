@@ -1,7 +1,40 @@
 <div>
 
+{{-- ── STEP 0: Choose branch ────────────────────────────────── --}}
+@if(!$booked && $step === 0)
+<div class="p-6">
+    <h2 class="text-lg font-semibold text-gray-900 mb-1">¿En qué sucursal querés reservar?</h2>
+    <p class="text-sm text-gray-500 mb-5">Elegí la sede más conveniente para vos</p>
+
+    <div class="divide-y divide-gray-100 border border-gray-200 rounded-xl overflow-hidden">
+        @foreach($branches as $branchOption)
+        <button wire:click="selectBranch({{ $branchOption->id }})"
+            class="w-full text-left px-5 py-4 bg-white hover:bg-blue-50 transition-colors group flex items-center justify-between">
+            <div class="flex items-center gap-3">
+                <div class="w-9 h-9 rounded-xl bg-blue-100 flex items-center justify-center shrink-0">
+                    <svg class="w-4.5 h-4.5 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"/>
+                    </svg>
+                </div>
+                <div>
+                    <p class="font-medium text-gray-900 group-hover:text-blue-700 transition-colors">{{ $branchOption->name }}</p>
+                    @if($branchOption->address)
+                        <p class="text-xs text-gray-400 mt-0.5">{{ $branchOption->address }}</p>
+                    @endif
+                </div>
+            </div>
+            <svg class="w-4 h-4 text-gray-300 group-hover:text-blue-500 transition-colors shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/>
+            </svg>
+        </button>
+        @endforeach
+    </div>
+</div>
+@endif
+
 {{-- ── Progress steps ─────────────────────────────────────── --}}
-@if(!$booked)
+@if(!$booked && $step > 0)
 <div class="px-5 pt-4 pb-3 border-b border-gray-100">
     @php
         // staffLocked: step 2 is skipped, always 3 display steps

@@ -33,7 +33,7 @@ Route::middleware('throttle:60,1')->group(function () {
         $client = \App\Models\Client::where('portal_token', $token)
             ->where('active', true)
             ->firstOrFail();
-        return view('portal.booking', ['client' => $client, 'staffMember' => null]);
+        return view('portal.booking', ['client' => $client, 'branch' => null, 'staffMember' => null]);
     })->name('portal.booking');
 
     Route::get('/reservar/{token}/staff/{staffToken}', function (string $token, string $staffToken) {
@@ -44,8 +44,30 @@ Route::middleware('throttle:60,1')->group(function () {
             ->where('client_id', $client->id)
             ->where('active', true)
             ->firstOrFail();
-        return view('portal.booking', ['client' => $client, 'staffMember' => $staffMember]);
+        return view('portal.booking', ['client' => $client, 'branch' => null, 'staffMember' => $staffMember]);
     })->name('portal.booking.staff');
+
+    Route::get('/reservar/sucursal/{branchToken}', function (string $branchToken) {
+        $branch = \App\Models\Branch::where('portal_token', $branchToken)
+            ->where('active', true)
+            ->with('client')
+            ->firstOrFail();
+        if (!$branch->client->active) abort(404);
+        return view('portal.booking', ['client' => $branch->client, 'branch' => $branch, 'staffMember' => null]);
+    })->name('portal.booking.branch');
+
+    Route::get('/reservar/sucursal/{branchToken}/staff/{staffToken}', function (string $branchToken, string $staffToken) {
+        $branch = \App\Models\Branch::where('portal_token', $branchToken)
+            ->where('active', true)
+            ->with('client')
+            ->firstOrFail();
+        if (!$branch->client->active) abort(404);
+        $staffMember = \App\Models\StaffMember::where('portal_token', $staffToken)
+            ->where('branch_id', $branch->id)
+            ->where('active', true)
+            ->firstOrFail();
+        return view('portal.booking', ['client' => $branch->client, 'branch' => $branch, 'staffMember' => $staffMember]);
+    })->name('portal.booking.branch.staff');
 
     Route::get('/map-image', [App\Http\Controllers\MapController::class, 'image'])
         ->middleware('throttle:30,1')

@@ -9,7 +9,7 @@ use Illuminate\Support\Str;
 
 class StaffMember extends Model
 {
-    protected $fillable = ['client_id', 'name', 'color', 'phone', 'avatar_path', 'active', 'portal_token'];
+    protected $fillable = ['client_id', 'branch_id', 'name', 'color', 'phone', 'avatar_path', 'active', 'portal_token'];
 
     protected static function booted(): void
     {
@@ -25,6 +25,11 @@ class StaffMember extends Model
     public function client(): BelongsTo
     {
         return $this->belongsTo(Client::class);
+    }
+
+    public function branch(): BelongsTo
+    {
+        return $this->belongsTo(Branch::class);
     }
 
     public function appointments(): HasMany

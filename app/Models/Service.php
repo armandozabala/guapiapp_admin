@@ -9,7 +9,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 class Service extends Model
 {
     use HasFactory;
-    protected $fillable = ['client_id', 'name', 'duration_minutes', 'price', 'active'];
+    protected $fillable = ['client_id', 'branch_id', 'name', 'duration_minutes', 'price', 'active'];
 
     protected $casts = [
         'active'           => 'boolean',
@@ -20,6 +20,11 @@ class Service extends Model
     public function client(): BelongsTo
     {
         return $this->belongsTo(Client::class);
+    }
+
+    public function branch(): BelongsTo
+    {
+        return $this->belongsTo(Branch::class);
     }
 
     public function getDurationLabelAttribute(): string

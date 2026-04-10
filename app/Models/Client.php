@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Support\Str;
 
 class Client extends Model
@@ -91,5 +92,20 @@ class Client extends Model
     public function activeStaffMembers(): HasMany
     {
         return $this->hasMany(StaffMember::class)->where('active', true)->orderBy('name');
+    }
+
+    public function branches(): HasMany
+    {
+        return $this->hasMany(Branch::class)->orderBy('is_main', 'desc')->orderBy('name');
+    }
+
+    public function activeBranches(): HasMany
+    {
+        return $this->hasMany(Branch::class)->where('active', true)->orderBy('is_main', 'desc')->orderBy('name');
+    }
+
+    public function mainBranch(): HasOne
+    {
+        return $this->hasOne(Branch::class)->where('is_main', true);
     }
 }

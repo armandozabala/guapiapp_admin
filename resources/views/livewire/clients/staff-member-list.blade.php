@@ -19,6 +19,19 @@
         </div>
     @endif
 
+    {{-- Branch filter --}}
+    @if($branches->count() > 1)
+    <div class="mb-4">
+        <select wire:model.live="filterBranchId"
+            class="border border-gray-200 rounded-xl px-3 py-2 text-sm bg-white focus:ring-2 focus:ring-indigo-500 focus:border-transparent outline-none">
+            <option value="">Todas las sucursales</option>
+            @foreach($branches as $b)
+                <option value="{{ $b->id }}">{{ $b->name }}</option>
+            @endforeach
+        </select>
+    </div>
+    @endif
+
     {{-- Header --}}
     <div class="flex items-center justify-between mb-5">
         <div class="flex items-center gap-2">

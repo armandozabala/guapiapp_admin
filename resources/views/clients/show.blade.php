@@ -10,7 +10,10 @@
         </div>
 
         <div class="max-w-4xl mx-auto">
-            <livewire:services.service-list :client="$client" />
+            <livewire:clients.branch-list :client="$client" />
+            <div class="mt-8">
+                <livewire:services.service-list :client="$client" />
+            </div>
             <div class="mt-8">
                 <livewire:clients.staff-member-list :client="$client" />
             </div>

@@ -13,6 +13,7 @@ class StaffMemberList extends Component
     use WithFileUploads;
 
     public Client $client;
+    public ?int $filterBranchId = null;
     public bool $showForm = false;
     public bool $showConfirm = false;
     public ?int $confirmId = null;
@@ -33,6 +34,15 @@ class StaffMemberList extends Component
         'phoneNumber' => 'nullable|string|max:25',
         'photo'       => 'nullable|image|mimes:jpg,jpeg,png,gif,webp|max:2048',
     ];
+
+    public function mount(Client $client): void
+    {
+        $this->client = $client;
+        $main = $client->mainBranch;
+        if ($main) {
+            $this->filterBranchId = $main->id;
+        }
+    }
 
     public function openCreate(): void
     {
@@ -104,7 +114,9 @@ class StaffMemberList extends Component
             $this->client->staffMembers()->findOrFail($this->editingId)->update($data);
             $msg = 'Empleado actualizado';
         } else {
-            $this->client->staffMembers()->create($data);
+            $this->client->staffMembers()->create(array_merge($data, [
+                'branch_id' => $this->filterBranchId,
+            ]));
             $msg = 'Empleado creado';
         }
 
@@ -139,8 +151,14 @@ class StaffMemberList extends Component
 
     public function render()
     {
+        $query = $this->client->staffMembers();
+        if ($this->filterBranchId) {
+            $query->where('branch_id', $this->filterBranchId);
+        }
+
         return view('livewire.clients.staff-member-list', [
-            'staffMembers' => $this->client->staffMembers()->get(),
+            'staffMembers' => $query->get(),
+            'branches'     => $this->client->activeBranches()->get(),
         ]);
     }
 }

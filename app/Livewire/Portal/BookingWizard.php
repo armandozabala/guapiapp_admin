@@ -6,6 +6,7 @@ use App\Mail\BookingConfirmedMail;
 use App\Mail\BookingPendingMail;
 use App\Models\AgendaBlock;
 use App\Models\Appointment;
+use App\Models\Branch;
 use App\Models\Client;
 use App\Models\ClientSchedule;
 use App\Models\Contact;
@@ -18,10 +19,17 @@ use Livewire\Component;
 class BookingWizard extends Component
 {
     public Client $client;
+
+    // Branch
+    public ?Branch $branch       = null;
+    public bool    $branchLocked = false;
+    public ?int    $selectedBranchId = null;
+
+    // Staff
     public ?StaffMember $staffMember = null;
     public bool $staffLocked = false;
 
-    // Step management
+    // Step: 0 = branch selection, 1 = service, 2 = staff, 3 = date/time, 4 = contact
     public int $step = 1;
 
     // Step 1 — Service selection
@@ -33,7 +41,7 @@ class BookingWizard extends Component
 
     // Step 3 — Date/time selection
     public string $weekStart;
-    public string $windowDay;   // first day of the 2-day visible window
+    public string $windowDay;
     public ?string $selectedDate = null;
     public ?string $selectedTime = null;
 
@@ -43,15 +51,33 @@ class BookingWizard extends Component
     public string $customerPhone     = '';
     public string $customerEmail     = '';
 
-    // Success
     public bool $booked = false;
 
-    public function mount(Client $client, ?StaffMember $staffMember = null): void
+    public function mount(Client $client, ?Branch $branch = null, ?StaffMember $staffMember = null): void
     {
         $this->client    = $client;
         $this->weekStart = now()->startOfWeek()->format('Y-m-d');
         $this->windowDay = now()->format('Y-m-d');
 
+        // Branch setup
+        if ($branch) {
+            $this->branch          = $branch;
+            $this->selectedBranchId = $branch->id;
+            $this->branchLocked    = true;
+        } else {
+            $activeBranches = $client->activeBranches()->get();
+            if ($activeBranches->count() === 1) {
+                // Auto-select single branch — transparent for the user
+                $this->branch          = $activeBranches->first();
+                $this->selectedBranchId = $this->branch->id;
+                $this->branchLocked    = true;
+            } else {
+                // Multiple branches → show branch selection first
+                $this->step = 0;
+            }
+        }
+
+        // Staff setup
         if ($staffMember) {
             $this->staffMember     = $staffMember;
             $this->selectedStaffId = $staffMember->id;
@@ -61,6 +87,13 @@ class BookingWizard extends Component
 
     // ── Step navigation ──────────────────────────────────────
 
+    public function selectBranch(int $branchId): void
+    {
+        $this->branch           = Branch::findOrFail($branchId);
+        $this->selectedBranchId = $branchId;
+        $this->step             = 1;
+    }
+
     public function selectService(int $serviceId): void
     {
         $this->selectedServiceId = $serviceId;
@@ -68,10 +101,12 @@ class BookingWizard extends Component
         $this->selectedTime      = null;
         $this->windowDay         = now()->format('Y-m-d');
         $this->weekStart         = now()->startOfWeek()->format('Y-m-d');
-        $this->hasStaff          = $this->client->activeStaffMembers()->exists();
+
+        $this->hasStaff = $this->branch
+            ? $this->branch->activeStaffMembers()->exists()
+            : $this->client->activeStaffMembers()->exists();
 
         if ($this->staffLocked) {
-            // Staff ya fijado desde la URL — saltar selección
             $this->step = 3;
         } elseif ($this->hasStaff) {
             $this->selectedStaffId = null;
@@ -142,7 +177,7 @@ class BookingWizard extends Component
 
     public function startOver(): void
     {
-        $this->step              = 1;
+        $this->step              = $this->branchLocked ? 1 : 0;
         $this->selectedServiceId = null;
         $this->selectedStaffId   = null;
         $this->hasStaff          = false;
@@ -155,11 +190,15 @@ class BookingWizard extends Component
         $this->booked            = false;
         $this->windowDay         = now()->format('Y-m-d');
         $this->weekStart         = now()->startOfWeek()->format('Y-m-d');
+
+        if (!$this->branchLocked) {
+            $this->branch           = null;
+            $this->selectedBranchId = null;
+        }
     }
 
     // ── Slot calculation ─────────────────────────────────────
 
-    /** Slots for the currently selected window day only */
     public function availableSlotsForWindow(): array
     {
         if (!$this->selectedServiceId) return [];
@@ -170,7 +209,11 @@ class BookingWizard extends Component
         $dayKey    = $day->format('Y-m-d');
         $dayOfWeek = (int) $day->format('w');
 
-        $schedule = ClientSchedule::where('client_id', $this->client->id)
+        $scheduleQuery = $this->selectedBranchId
+            ? ClientSchedule::where('branch_id', $this->selectedBranchId)
+            : ClientSchedule::where('client_id', $this->client->id);
+
+        $schedule = $scheduleQuery
             ->where('day_of_week', $dayOfWeek)
             ->where('active', true)
             ->first();
@@ -180,13 +223,15 @@ class BookingWizard extends Component
             : []];
     }
 
-    /** Which days of the current week have an active schedule (for the chip strip) */
     public function weekDayActivity(): array
     {
-        $schedules = ClientSchedule::where('client_id', $this->client->id)
-            ->where('active', true)
+        $scheduleQuery = $this->selectedBranchId
+            ? ClientSchedule::where('branch_id', $this->selectedBranchId)
+            : ClientSchedule::where('client_id', $this->client->id);
+
+        $schedules = $scheduleQuery->where('active', true)
             ->pluck('day_of_week')
-            ->flip(); // keyed by day_of_week for O(1) lookup
+            ->flip();
 
         $result = [];
         for ($d = 0; $d < 7; $d++) {
@@ -208,6 +253,9 @@ class BookingWizard extends Component
             ->whereDate('scheduled_at', $day)
             ->whereIn('status', ['confirmed', 'pending']);
 
+        if ($this->selectedBranchId) {
+            $apptQuery->where('branch_id', $this->selectedBranchId);
+        }
         if ($this->selectedStaffId) {
             $apptQuery->where('staff_member_id', $this->selectedStaffId);
         }
@@ -224,6 +272,11 @@ class BookingWizard extends Component
             })
             ->active();
 
+        if ($this->selectedBranchId) {
+            $blockQuery->where(function ($q) {
+                $q->whereNull('branch_id')->orWhere('branch_id', $this->selectedBranchId);
+            });
+        }
         if ($this->selectedStaffId) {
             $blockQuery->where(function ($q) {
                 $q->whereNull('staff_member_id')
@@ -232,19 +285,16 @@ class BookingWizard extends Component
         }
 
         $blocks = $blockQuery->get(['starts_at', 'ends_at', 'all_day']);
-
-        $slots = [];
+        $slots  = [];
 
         while ($current->copy()->addMinutes($durationMinutes)->lte($closes)) {
             $slotStart = $current->copy();
             $slotEnd   = $current->copy()->addMinutes($durationMinutes);
-
-            $occupied = false;
+            $occupied  = false;
 
             foreach ($appointments as $appt) {
                 if ($slotStart->lt($appt->ends_at) && $slotEnd->gt($appt->scheduled_at)) {
-                    $occupied = true;
-                    break;
+                    $occupied = true; break;
                 }
             }
 
@@ -252,8 +302,7 @@ class BookingWizard extends Component
                 foreach ($blocks as $block) {
                     if ($block->all_day) { $occupied = true; break; }
                     if ($slotStart->lt($block->ends_at) && $slotEnd->gt($block->starts_at)) {
-                        $occupied = true;
-                        break;
+                        $occupied = true; break;
                     }
                 }
             }
@@ -295,6 +344,7 @@ class BookingWizard extends Component
 
         $appointment = Appointment::create([
             'client_id'       => $this->client->id,
+            'branch_id'       => $this->selectedBranchId,
             'contact_id'      => $contact->id,
             'service_id'      => $service->id,
             'staff_member_id' => $this->selectedStaffId,
@@ -306,24 +356,11 @@ class BookingWizard extends Component
 
         $loaded = $appointment->load(['service', 'contact', 'client']);
 
-        // Notificar al negocio
         if ($this->client->booking_email) {
-            try {
-                Mail::to($this->client->booking_email)
-                    ->send(new BookingConfirmedMail($loaded));
-            } catch (\Throwable) {
-                // Mail no crítico — la reserva ya fue creada
-            }
+            try { Mail::to($this->client->booking_email)->send(new BookingConfirmedMail($loaded)); } catch (\Throwable) {}
         }
-
-        // Notificar al cliente
         if ($this->customerEmail) {
-            try {
-                Mail::to($this->customerEmail)
-                    ->send(new BookingPendingMail($loaded));
-            } catch (\Throwable) {
-                // Mail no crítico — la reserva ya fue creada
-            }
+            try { Mail::to($this->customerEmail)->send(new BookingPendingMail($loaded)); } catch (\Throwable) {}
         }
 
         $this->booked = true;
@@ -331,17 +368,22 @@ class BookingWizard extends Component
 
     public function render()
     {
-        $services        = $this->client->activeServices;
-        $selectedService = $this->selectedServiceId
-            ? Service::find($this->selectedServiceId)
-            : null;
-        $windowSlots   = $this->step === 3 ? $this->availableSlotsForWindow() : [];
-        $weekActivity  = $this->step === 3 ? $this->weekDayActivity() : [];
-        $weekDays      = collect(range(0, 6))->map(
-            fn($d) => Carbon::parse($this->weekStart)->addDays($d)
-        );
-        $windowDays    = collect([Carbon::parse($this->windowDay)]);
-        $staffMembers  = $this->client->activeStaffMembers()->get();
+        // Services from selected branch (or client fallback)
+        $services = $this->selectedBranchId
+            ? Branch::find($this->selectedBranchId)?->activeServices()->get() ?? collect()
+            : $this->client->activeServices;
+
+        $selectedService = $this->selectedServiceId ? Service::find($this->selectedServiceId) : null;
+        $windowSlots     = $this->step === 3 ? $this->availableSlotsForWindow() : [];
+        $weekActivity    = $this->step === 3 ? $this->weekDayActivity() : [];
+        $weekDays        = collect(range(0, 6))->map(fn($d) => Carbon::parse($this->weekStart)->addDays($d));
+        $windowDays      = collect([Carbon::parse($this->windowDay)]);
+
+        $staffMembers = $this->selectedBranchId
+            ? Branch::find($this->selectedBranchId)?->activeStaffMembers()->get() ?? collect()
+            : $this->client->activeStaffMembers()->get();
+
+        $branches = $this->client->activeBranches()->get();
 
         return view('livewire.portal.booking-wizard', [
             'services'        => $services,
@@ -351,6 +393,7 @@ class BookingWizard extends Component
             'weekDays'        => $weekDays,
             'windowDays'      => $windowDays,
             'staffMembers'    => $staffMembers,
+            'branches'        => $branches,
         ]);
     }
 }
