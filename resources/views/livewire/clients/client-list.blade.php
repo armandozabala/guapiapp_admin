@@ -19,19 +19,25 @@
 
     {{-- Lista --}}
     @forelse($clients as $client)
-        <div class="bg-white border border-gray-200 rounded-xl p-4 mb-3 hover:shadow-sm transition">
+        @php $accent = $client->color ?? '#e2e8f0'; @endphp
+        <div class="bg-white border border-gray-200 rounded-xl mb-3 hover:shadow-md transition"
+             style="border-left: 4px solid {{ $accent }};">
+
+            <div class="p-4">
 
             {{-- Fila superior: avatar + info --}}
             <div class="flex items-start gap-3">
 
-                {{-- Logo / Avatar --}}
-                <div class="w-11 h-11 rounded-xl overflow-hidden shrink-0 bg-indigo-50 flex items-center justify-center border border-gray-100">
+                {{-- Logo / Avatar con color del negocio como fondo si no hay logo --}}
+                <div class="w-11 h-11 rounded-xl overflow-hidden shrink-0 flex items-center justify-center border border-white/50"
+                     style="{{ $client->logo_path ? '' : 'background-color: '.$accent.'22;' }}">
                     @if($client->logo_path)
                         <img src="{{ $client->logo_url }}"
                              alt="{{ $client->name }}"
                              class="w-full h-full object-cover">
                     @else
-                        <svg class="w-5 h-5 text-indigo-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"
+                             style="color: {{ $accent }}">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                 d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-2 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"/>
                         </svg>
@@ -127,6 +133,7 @@
                 @endcan
             </div>
 
+            </div>{{-- /relative p-4 --}}
         </div>
     @empty
         <div class="text-center py-16 text-gray-400">

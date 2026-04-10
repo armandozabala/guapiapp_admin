@@ -39,18 +39,25 @@
         <div class="flex-1 overflow-y-auto">
             @php
             $clientPalettes = [
-                ['dot' => '#3b82f6', 'bg' => '#eff6ff', 'border' => '#bfdbfe', 'text' => '#1d4ed8'],
-                ['dot' => '#8b5cf6', 'bg' => '#f5f3ff', 'border' => '#ddd6fe', 'text' => '#6d28d9'],
-                ['dot' => '#0d9488', 'bg' => '#f0fdfa', 'border' => '#99f6e4', 'text' => '#0f766e'],
-                ['dot' => '#f97316', 'bg' => '#fff7ed', 'border' => '#fed7aa', 'text' => '#c2410c'],
-                ['dot' => '#e11d48', 'bg' => '#fff1f2', 'border' => '#fecdd3', 'text' => '#be123c'],
-                ['dot' => '#6366f1', 'bg' => '#eef2ff', 'border' => '#c7d2fe', 'text' => '#4338ca'],
+                '#6366f1' => ['bg' => '#eef2ff', 'border' => '#c7d2fe', 'text' => '#4338ca'],
+                '#3b82f6' => ['bg' => '#eff6ff', 'border' => '#bfdbfe', 'text' => '#1d4ed8'],
+                '#0d9488' => ['bg' => '#f0fdfa', 'border' => '#99f6e4', 'text' => '#0f766e'],
+                '#10b981' => ['bg' => '#f0fdf4', 'border' => '#bbf7d0', 'text' => '#065f46'],
+                '#f97316' => ['bg' => '#fff7ed', 'border' => '#fed7aa', 'text' => '#c2410c'],
+                '#e11d48' => ['bg' => '#fff1f2', 'border' => '#fecdd3', 'text' => '#be123c'],
+                '#8b5cf6' => ['bg' => '#f5f3ff', 'border' => '#ddd6fe', 'text' => '#6d28d9'],
+                '#ec4899' => ['bg' => '#fdf2f8', 'border' => '#fbcfe8', 'text' => '#9d174d'],
+                '#64748b' => ['bg' => '#f8fafc', 'border' => '#cbd5e1', 'text' => '#334155'],
+                '#0ea5e9' => ['bg' => '#f0f9ff', 'border' => '#bae6fd', 'text' => '#0369a1'],
             ];
+            $fallbackPalettes = array_values($clientPalettes);
             $cIdx = 0;
         @endphp
         @forelse($clients as $client)
                 @php
-                    $cp = $clientPalettes[$cIdx % count($clientPalettes)];
+                    $dot    = $client->color ?? array_keys($clientPalettes)[$cIdx % count($clientPalettes)];
+                    $extras = $clientPalettes[$dot] ?? $fallbackPalettes[$cIdx % count($fallbackPalettes)];
+                    $cp     = array_merge(['dot' => $dot], $extras);
                     $cIdx++;
                     $totalUnread = $client->conversations->sum('unread_count');
                     $convCount   = $client->conversations->count();

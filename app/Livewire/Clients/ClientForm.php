@@ -16,6 +16,7 @@ class ClientForm extends Component
     public string $description = '';
     public string $address = '';
     public string $google_calendar_id = '';
+    public string $color = '#6366f1';
     public $logo = null;
     public ?string $existingLogo = null;
 
@@ -28,6 +29,7 @@ class ClientForm extends Component
             'address'          => 'nullable|string|max:255',
             'google_calendar_id' => 'nullable|string|max:255',
             'logo'             => 'nullable|image|mimes:jpg,jpeg,png,gif,webp|max:2048',
+            'color'            => 'required|string|regex:/^#[0-9a-fA-F]{6}$/',
         ];
     }
 
@@ -42,6 +44,7 @@ class ClientForm extends Component
             $this->address            = $client->address ?? '';
             $this->google_calendar_id = $client->google_calendar_id ?? '';
             $this->existingLogo       = $client->logo_path;
+            $this->color              = $client->color ?? '#6366f1';
         }
     }
 
@@ -61,6 +64,7 @@ class ClientForm extends Component
             'description'        => $validated['description'] ?? null,
             'address'            => $validated['address'] ?? null,
             'google_calendar_id' => $validated['google_calendar_id'] ?? null,
+            'color'              => $validated['color'],
             'logo_path'          => $logoPath,
         ];
 

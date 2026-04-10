@@ -85,6 +85,40 @@
             </div>
         </div>
 
+        {{-- ── Color del negocio ───────────────────────────────── --}}
+        <div class="pt-2 border-t border-gray-100">
+            <label class="block text-sm font-medium text-gray-700 mb-2">Color identificador</label>
+            <p class="text-xs text-gray-400 mb-3">Se muestra en la bandeja de mensajes para diferenciar negocios.</p>
+            <div class="flex flex-wrap items-center gap-2">
+                @foreach([
+                    '#6366f1', '#3b82f6', '#0d9488', '#10b981',
+                    '#f97316', '#e11d48', '#8b5cf6', '#ec4899',
+                    '#64748b', '#0ea5e9',
+                ] as $swatch)
+                <button type="button"
+                    wire:click="$set('color', '{{ $swatch }}')"
+                    class="w-8 h-8 rounded-full border-2 transition-all"
+                    style="background-color: {{ $swatch }}; border-color: {{ $color === $swatch ? '#1e293b' : 'transparent' }}; box-shadow: {{ $color === $swatch ? '0 0 0 2px white, 0 0 0 4px '.$swatch : 'none' }};"
+                    title="{{ $swatch }}">
+                </button>
+                @endforeach
+
+                {{-- Color personalizado --}}
+                <label class="relative w-8 h-8 rounded-full overflow-hidden border-2 border-dashed border-gray-300 hover:border-gray-400 cursor-pointer transition-all"
+                       title="Color personalizado"
+                       style="{{ !in_array($color, ['#6366f1','#3b82f6','#0d9488','#10b981','#f97316','#e11d48','#8b5cf6','#ec4899','#64748b','#0ea5e9']) ? 'background-color:'.$color.'; border-color:#1e293b; box-shadow: 0 0 0 2px white, 0 0 0 4px '.$color : '' }}">
+                    <input type="color"
+                           wire:model.live="color"
+                           class="absolute inset-0 w-full h-full opacity-0 cursor-pointer">
+                    @if(in_array($color, ['#6366f1','#3b82f6','#0d9488','#10b981','#f97316','#e11d48','#8b5cf6','#ec4899','#64748b','#0ea5e9']))
+                    <svg class="w-4 h-4 text-gray-400 absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 21a4 4 0 01-4-4V5a2 2 0 012-2h4a2 2 0 012 2v12a4 4 0 01-4 4zm0 0h12a2 2 0 002-2v-4a2 2 0 00-2-2h-2.343M11 7.343l1.657-1.657a2 2 0 012.828 0l2.829 2.829a2 2 0 010 2.828l-8.486 8.485M7 17h.01"/>
+                    </svg>
+                    @endif
+                </label>
+            </div>
+        </div>
+
         {{-- ── Otros ────────────────────────────────────────────── --}}
         <div class="space-y-3 pt-2 border-t border-gray-100">
             <div>
