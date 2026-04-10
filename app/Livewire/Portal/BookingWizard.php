@@ -107,9 +107,18 @@ class BookingWizard extends Component
         $this->windowDay         = now()->format('Y-m-d');
         $this->weekStart         = now()->startOfWeek()->format('Y-m-d');
 
-        // Staff that can perform this service
-        $availableStaff = $this->staffForService($serviceId);
-        $this->hasStaff = $availableStaff->isNotEmpty();
+        try {
+            $availableStaff = $this->staffForService($serviceId);
+            $this->hasStaff = $availableStaff->isNotEmpty();
+        } catch (\Throwable $e) {
+            logger()->error('BookingWizard::selectService error', [
+                'serviceId' => $serviceId,
+                'error'     => $e->getMessage(),
+                'trace'     => $e->getTraceAsString(),
+            ]);
+            // Fallback: assume all staff can do this service
+            $this->hasStaff = false;
+        }
 
         if ($this->staffLocked) {
             $this->step = 3;
