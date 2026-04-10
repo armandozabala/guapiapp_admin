@@ -240,7 +240,7 @@ class BookingWizard extends Component
         if (!$this->selectedServiceId) return [];
 
         $service   = Service::find($this->selectedServiceId);
-        $duration  = $service->duration_minutes;
+        $duration  = (int) $service->duration_minutes;
         $day       = Carbon::parse($this->windowDay);
         $dayKey    = $day->format('Y-m-d');
         $dayOfWeek = (int) $day->format('w');
@@ -384,7 +384,7 @@ class BookingWizard extends Component
 
         $service     = Service::findOrFail($this->selectedServiceId);
         $scheduledAt = Carbon::parse("{$this->selectedDate} {$this->selectedTime}");
-        $endsAt      = $scheduledAt->copy()->addMinutes($service->duration_minutes);
+        $endsAt      = $scheduledAt->copy()->addMinutes((int) $service->duration_minutes);
         $fullPhone   = $this->customerPhoneCode . $this->customerPhone;
 
         $appointment = null;

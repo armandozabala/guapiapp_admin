@@ -94,12 +94,12 @@ cat > "$TMP_DIR/whatsapp-admin/.env" << 'EOF'
 APP_NAME="Guapi"
 APP_ENV=production
 APP_KEY=
-APP_DEBUG=false
+APP_DEBUG=true
 APP_URL=https://agenda.armandozabala.dev
 APP_TIMEZONE=America/Bogota
 
 LOG_CHANNEL=stack
-LOG_LEVEL=error
+LOG_LEVEL=debug
 
 DB_CONNECTION=mysql
 DB_HOST=localhost
