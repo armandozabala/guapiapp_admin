@@ -5,6 +5,7 @@ namespace App\Livewire\Inbox;
 use App\Actions\SendWhatsAppMessage;
 use App\Events\MessageReceived;
 use App\Models\Conversation;
+use App\Models\MessageTemplate;
 use Livewire\Attributes\On;
 use Livewire\Component;
 
@@ -13,6 +14,7 @@ class ConversationSlide extends Component
     public int $conversationId;
     public string $messageText = '';
     public int $messageLimit = 50;
+    public bool $showTemplates = false;
 
     public function mount(int $conversationId): void
     {
@@ -38,6 +40,14 @@ class ConversationSlide extends Component
         } catch (\Throwable $e) {
             $this->addError('messageText', 'Error al enviar el mensaje. Intenta de nuevo.');
         }
+    }
+
+    public function useTemplate(int $templateId): void
+    {
+        $conversation = Conversation::findOrFail($this->conversationId);
+        $tpl = MessageTemplate::where('client_id', $conversation->client_id)->findOrFail($templateId);
+        $this->messageText  = $tpl->body;
+        $this->showTemplates = false;
     }
 
     public function resolveConversation(): void
@@ -73,10 +83,15 @@ class ConversationSlide extends Component
             ->reverse()
             ->values();
 
+        $templates = MessageTemplate::where('client_id', $conversation->client_id)
+            ->orderBy('sort_order')->orderBy('id')->get();
+
         return view('livewire.inbox.conversation-slide', [
             'conversation' => $conversation,
             'messages'     => $messages,
             'hasMore'      => $totalMessages > $this->messageLimit,
+            'templates'    => $templates,
+            'categories'   => MessageTemplate::categories(),
         ]);
     }
 }

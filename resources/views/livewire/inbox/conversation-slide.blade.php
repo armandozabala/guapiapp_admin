@@ -135,12 +135,52 @@
         />
     </div>
 
+    {{-- ── Panel de plantillas ────────────────────────────── --}}
+    @if($showTemplates)
+    <div class="bg-white border-t border-gray-100 shrink-0" style="max-height: 260px; overflow-y: auto;">
+        @if($templates->isEmpty())
+            <p class="text-xs text-gray-400 text-center py-5">
+                No hay plantillas. Podés crearlas en la configuración del negocio.
+            </p>
+        @else
+            @php $grouped = $templates->groupBy('category'); @endphp
+            @foreach($categories as $catKey => $catLabel)
+                @if(isset($grouped[$catKey]))
+                <div class="px-3 pt-3">
+                    <p class="text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-1.5">{{ $catLabel }}</p>
+                    <div class="flex flex-wrap gap-1.5 pb-2">
+                        @foreach($grouped[$catKey] as $tpl)
+                        <button wire:click="useTemplate({{ $tpl->id }})"
+                            class="text-xs bg-gray-100 hover:bg-indigo-50 hover:text-indigo-700 text-gray-700 font-medium px-3 py-1.5 rounded-full border border-gray-200 hover:border-indigo-200 transition">
+                            {{ $tpl->title }}
+                        </button>
+                        @endforeach
+                    </div>
+                </div>
+                @endif
+            @endforeach
+        @endif
+    </div>
+    @endif
+
     {{-- ── Input mensaje ───────────────────────────────────── --}}
     <div class="bg-white px-4 py-3 shrink-0" style="border-top: 1px solid #e9edef;">
         @error('messageText')
             <p class="text-xs text-red-500 mb-2 px-1">{{ $message }}</p>
         @enderror
         <form wire:submit="sendMessage" class="flex items-center gap-2">
+            {{-- Botón plantillas --}}
+            <button type="button" wire:click="$toggle('showTemplates')"
+                title="Respuestas rápidas"
+                class="w-9 h-9 rounded-full flex items-center justify-center transition shrink-0
+                    {{ $showTemplates
+                        ? 'bg-indigo-100 text-indigo-600'
+                        : 'text-gray-400 hover:bg-gray-100 hover:text-gray-600' }}">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                        d="M13 10V3L4 14h7v7l9-11h-7z"/>
+                </svg>
+            </button>
             <input
                 wire:model="messageText"
                 type="text"

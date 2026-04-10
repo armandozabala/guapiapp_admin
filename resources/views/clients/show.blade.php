@@ -18,6 +18,7 @@
                 <livewire:clients.staff-member-list :client="$client" />
             </div>
             <livewire:clients.schedule-editor :client="$client" />
+            <livewire:clients.message-template-list :client="$client" />
         </div>
     </div>
 </x-app-layout>
