@@ -169,7 +169,7 @@
                             @endif
                             <span class="leading-tight truncate font-medium" style="font-size:10px; color:{{ $color }}; opacity:0.7">{{ $appt->staffMember->name }}</span>
                         </div>
-                    @else
+                    @elseif(isset($staffMembers) && $staffMembers->isNotEmpty())
                         <div class="flex items-center gap-1 mt-0.5">
                             <svg class="w-2.5 h-2.5 shrink-0 text-amber-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 9v2m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/>
