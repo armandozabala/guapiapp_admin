@@ -16,21 +16,19 @@
         @livewireStyles
     </head>
     <body class="font-sans antialiased bg-gray-100">
-        <div class="flex h-screen overflow-hidden">
+        <div class="flex flex-col h-screen overflow-hidden">
 
             <livewire:layout.navigation />
 
-            <div class="flex-1 flex flex-col overflow-hidden">
-                @if (isset($header))
-                    <header class="bg-white border-b border-gray-200 px-6 py-4 shrink-0">
-                        {{ $header }}
-                    </header>
-                @endif
+            @if (isset($header))
+                <header class="bg-white border-b border-gray-200 px-6 py-4 shrink-0">
+                    {{ $header }}
+                </header>
+            @endif
 
-                <main class="flex-1 overflow-auto pb-16 md:pb-0">
-                    {{ $slot }}
-                </main>
-            </div>
+            <main class="flex-1 overflow-auto pb-16 md:pb-0">
+                {{ $slot }}
+            </main>
 
         </div>
 

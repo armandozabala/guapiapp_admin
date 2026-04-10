@@ -4,10 +4,14 @@ namespace App\Livewire\Clients;
 
 use App\Models\Client;
 use App\Models\StaffMember;
+use Illuminate\Support\Facades\Storage;
 use Livewire\Component;
+use Livewire\WithFileUploads;
 
 class StaffMemberList extends Component
 {
+    use WithFileUploads;
+
     public Client $client;
     public bool $showForm = false;
     public bool $showConfirm = false;
@@ -17,6 +21,8 @@ class StaffMemberList extends Component
     public string $color = '#6366f1';
     public string $phoneCode = '+57';
     public string $phoneNumber = '';
+    public $photo = null;
+    public ?string $existingPhoto = null;
     public bool $saved = false;
     public string $savedMessage = '';
 
@@ -25,11 +31,12 @@ class StaffMemberList extends Component
         'color'       => 'required|string|size:7',
         'phoneCode'   => 'nullable|string|max:6',
         'phoneNumber' => 'nullable|string|max:25',
+        'photo'       => 'nullable|image|mimes:jpg,jpeg,png,gif,webp|max:2048',
     ];
 
     public function openCreate(): void
     {
-        $this->reset(['name', 'color', 'phoneCode', 'phoneNumber', 'editingId']);
+        $this->reset(['name', 'color', 'phoneCode', 'phoneNumber', 'editingId', 'photo', 'existingPhoto']);
         $this->color     = '#6366f1';
         $this->phoneCode = '+57';
         $this->showForm  = true;
@@ -55,7 +62,18 @@ class StaffMemberList extends Component
             }
         }
 
+        $this->existingPhoto = $staff->avatar_path;
+        $this->photo         = null;
         $this->showForm = true;
+    }
+
+    public function removePhoto(): void
+    {
+        if ($this->existingPhoto) {
+            Storage::disk('uploads')->delete($this->existingPhoto);
+            $this->existingPhoto = null;
+        }
+        $this->photo = null;
     }
 
     public function save(): void
@@ -67,10 +85,19 @@ class StaffMemberList extends Component
             ? trim($this->phoneCode . $this->phoneNumber)
             : null;
 
+        $avatarPath = $this->existingPhoto;
+        if ($this->photo) {
+            if ($this->existingPhoto) {
+                Storage::disk('uploads')->delete($this->existingPhoto);
+            }
+            $avatarPath = $this->photo->store('staff', 'uploads');
+        }
+
         $data = [
-            'name'  => $this->name,
-            'color' => $this->color,
-            'phone' => $fullPhone,
+            'name'        => $this->name,
+            'color'       => $this->color,
+            'phone'       => $fullPhone,
+            'avatar_path' => $avatarPath,
         ];
 
         if ($this->editingId) {
@@ -81,7 +108,7 @@ class StaffMemberList extends Component
             $msg = 'Empleado creado';
         }
 
-        $this->reset(['name', 'color', 'phoneCode', 'phoneNumber', 'editingId', 'showForm']);
+        $this->reset(['name', 'color', 'phoneCode', 'phoneNumber', 'editingId', 'showForm', 'photo', 'existingPhoto']);
         $this->savedMessage = $msg;
         $this->saved = true;
     }

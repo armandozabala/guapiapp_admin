@@ -21,11 +21,13 @@ use Livewire\Component;
 class CalendarView extends Component
 {
     public string $view = '3days';
+    public int $slotInterval = 60;
     public string $currentDate;
     #[Url(as: 'negocio', except: null)]
     public ?int $filterClientId = null;
     #[Url(as: 'empleado', except: null)]
     public ?int $filterStaffId = null;
+    public string $panelMonth = '';
     public bool $showSelectBusinessModal = false;
     public bool $showConfirm = false;
     public ?int $confirmId = null;
@@ -83,10 +85,35 @@ class CalendarView extends Component
     public function mount(): void
     {
         $this->currentDate = now()->format('Y-m-d');
+        $this->panelMonth  = now()->format('Y-m');
+    }
+
+    public function panelPrevMonth(): void
+    {
+        $this->panelMonth = Carbon::parse($this->panelMonth . '-01')->subMonth()->format('Y-m');
+    }
+
+    public function panelNextMonth(): void
+    {
+        $this->panelMonth = Carbon::parse($this->panelMonth . '-01')->addMonth()->format('Y-m');
+    }
+
+    public function goToDate(string $date): void
+    {
+        $this->currentDate = $date;
+        $this->panelMonth  = Carbon::parse($date)->format('Y-m');
     }
 
     public function previous(): void
     {
+        $hasStaff = $this->filterClientId
+            && StaffMember::where('client_id', $this->filterClientId)->where('active', true)->exists();
+
+        if ($hasStaff) {
+            $this->currentDate = Carbon::parse($this->currentDate)->subDay()->format('Y-m-d');
+            return;
+        }
+
         $this->currentDate = Carbon::parse($this->currentDate)
             ->sub(match($this->view) {
                 'day'    => '1 day',
@@ -101,6 +128,14 @@ class CalendarView extends Component
 
     public function next(): void
     {
+        $hasStaff = $this->filterClientId
+            && StaffMember::where('client_id', $this->filterClientId)->where('active', true)->exists();
+
+        if ($hasStaff) {
+            $this->currentDate = Carbon::parse($this->currentDate)->addDay()->format('Y-m-d');
+            return;
+        }
+
         $this->currentDate = Carbon::parse($this->currentDate)
             ->add(match($this->view) {
                 'day'    => '1 day',
@@ -116,6 +151,7 @@ class CalendarView extends Component
     public function goToday(): void
     {
         $this->currentDate = now()->format('Y-m-d');
+        $this->panelMonth  = now()->format('Y-m');
     }
 
     public function confirm(int $id): void
@@ -157,6 +193,7 @@ class CalendarView extends Component
     public function updatedFilterClientId(): void
     {
         $this->filterStaffId = null;
+        $this->currentDate   = now()->format('Y-m-d');
     }
 
     public function updatedCreateClientId(): void
@@ -673,6 +710,19 @@ class CalendarView extends Component
             ? StaffMember::where('client_id', $this->filterClientId)->where('active', true)->orderBy('name')->get()
             : collect();
 
+        // Mini calendar: appointment dates for the panel month
+        $panelApptDays = [];
+        if ($this->filterClientId && $this->panelMonth) {
+            $pmDate  = Carbon::parse($this->panelMonth . '-01');
+            $pmAppts = Appointment::where('client_id', $this->filterClientId)
+                ->where('status', '!=', 'cancelled')
+                ->whereBetween('scheduled_at', [$pmDate->copy()->startOfMonth(), $pmDate->copy()->endOfMonth()->endOfDay()])
+                ->pluck('scheduled_at');
+            foreach ($pmAppts as $ad) {
+                $panelApptDays[$ad->format('Y-m-d')] = true;
+            }
+        }
+
         $createStaffMembers = $this->createClientId
             ? StaffMember::where('client_id', $this->createClientId)->where('active', true)->orderBy('name')->get()
             : collect();
@@ -694,6 +744,7 @@ class CalendarView extends Component
             'staffMembers'       => $staffMembers,
             'createStaffMembers' => $createStaffMembers,
             'editStaffMembers'   => $editStaffMembers,
+            'panelApptDays'      => $panelApptDays,
         ]);
     }
 }
