@@ -83,6 +83,28 @@
                     </svg>
                     Portal
                 </a>
+
+                {{-- Share booking link --}}
+                <div x-data="{ copied_{{ $client->id }}: false }">
+                    <button
+                        @click="navigator.clipboard.writeText('{{ route('portal.booking', $client->portal_token) }}').then(() => { copied_{{ $client->id }} = true; setTimeout(() => copied_{{ $client->id }} = false, 2000) })"
+                        class="inline-flex items-center gap-1 text-xs px-3 py-1.5 border rounded-lg transition font-medium"
+                        :class="copied_{{ $client->id }} ? 'border-emerald-300 bg-emerald-50 text-emerald-700' : 'border-emerald-200 text-emerald-600 hover:bg-emerald-50'">
+                        <template x-if="!copied_{{ $client->id }}">
+                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                    d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z"/>
+                            </svg>
+                        </template>
+                        <template x-if="copied_{{ $client->id }}">
+                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/>
+                            </svg>
+                        </template>
+                        <span x-text="copied_{{ $client->id }} ? 'Copiado' : 'Link reserva'"></span>
+                    </button>
+                </div>
+
                 @can('manage-clients')
                 <button wire:click="openEdit({{ $client->id }})"
                     class="inline-flex items-center gap-1 text-xs px-3 py-1.5 border border-gray-200 rounded-lg hover:bg-gray-50 text-gray-700 transition font-medium">

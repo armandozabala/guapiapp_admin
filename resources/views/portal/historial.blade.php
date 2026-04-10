@@ -164,7 +164,7 @@
     <div>
         {{-- Month header --}}
         <div class="flex items-center gap-2 mb-2">
-            <span class="text-[10px] font-bold text-slate-400 uppercase tracking-widest capitalize">{{ $monthLabel }}</span>
+            <span class="text-[10px] font-bold text-slate-400 uppercase tracking-widest">{{ $monthLabel }}</span>
             <div class="flex-1 h-px bg-slate-100"></div>
             <div class="flex items-center gap-2 shrink-0 text-xs">
                 <span class="text-slate-400">${{ number_format($monthCost, 0, ',', '.') }}</span>

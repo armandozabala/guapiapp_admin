@@ -115,7 +115,7 @@
 {{-- ══════════════════════════════════════════════════════
      BOOKING SECTION
 ══════════════════════════════════════════════════════ --}}
-<div class="max-w-xl mx-auto px-4 -mt-5 pb-12">
+<div class="mx-auto px-3 -mt-5 pb-12" style="max-width: 600px">
 
     {{-- Wizard card --}}
     <div class="bg-white rounded-3xl overflow-hidden"
