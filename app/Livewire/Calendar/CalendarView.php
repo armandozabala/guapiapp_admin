@@ -270,7 +270,7 @@ class CalendarView extends Component
             $service = Service::find($this->createServiceId);
             if ($service) {
                 $start = Carbon::parse("{$this->createDate} {$this->createTime}");
-                $this->createEndsAt = $start->addMinutes($service->duration_minutes)->format('H:i');
+                $this->createEndsAt = $start->addMinutes((int) $service->duration_minutes)->format('H:i');
             }
         }
     }
@@ -301,7 +301,7 @@ class CalendarView extends Component
 
         $service     = Service::findOrFail($this->createServiceId);
         $scheduledAt = Carbon::parse("{$this->createDate} {$this->createTime}");
-        $endsAt      = $scheduledAt->copy()->addMinutes($service->duration_minutes);
+        $endsAt      = $scheduledAt->copy()->addMinutes((int) $service->duration_minutes);
 
         $conflict = AgendaBlock::active()
             ->where('client_id', $this->createClientId)
@@ -423,7 +423,7 @@ class CalendarView extends Component
 
         $updateData = [
             'scheduled_at'    => $start,
-            'ends_at'         => $start->copy()->addMinutes($service->duration_minutes),
+            'ends_at'         => $start->copy()->addMinutes((int) $service->duration_minutes),
             'service_id'      => $this->editServiceId,
             'staff_member_id' => $this->editStaffId,
             'notes'           => $this->editNotes ?: null,

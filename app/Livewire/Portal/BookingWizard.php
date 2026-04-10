@@ -354,9 +354,9 @@ class BookingWizard extends Component
                 }
             }
 
-            $advanceMinutes = $this->branch?->booking_advance_minutes
+            $advanceMinutes = (int) ($this->branch?->booking_advance_minutes
                 ?? $this->client->booking_advance_minutes
-                ?? 0;
+                ?? 0);
 
             $slots[] = [
                 'time'      => $slotStart->format('H:i'),

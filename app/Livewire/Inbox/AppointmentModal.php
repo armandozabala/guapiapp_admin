@@ -40,7 +40,7 @@ class AppointmentModal extends Component
     {
         if ($this->serviceId) {
             $service = Service::find($this->serviceId);
-            $this->durationMinutes = $service?->duration_minutes;
+            $this->durationMinutes = $service ? (int) $service->duration_minutes : null;
             $this->recalculateEnd();
         }
     }
@@ -65,7 +65,7 @@ class AppointmentModal extends Component
 
         $service = Service::findOrFail($this->serviceId);
         $scheduledAt = Carbon::parse("{$this->date} {$this->time}");
-        $endsAt = $scheduledAt->copy()->addMinutes($service->duration_minutes);
+        $endsAt = $scheduledAt->copy()->addMinutes((int) $service->duration_minutes);
 
         $conflict = AgendaBlock::active()->overlapping($scheduledAt, $endsAt)->first();
         if ($conflict) {
