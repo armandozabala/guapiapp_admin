@@ -33,6 +33,7 @@ class CalendarView extends Component
     public ?int $confirmId = null;
     public bool $showShare = false;
     public ?int $shareClientId = null;
+    public ?int $shareStaffId = null;
 
     // Block modal
     public bool $showBlock = false;
@@ -483,8 +484,22 @@ class CalendarView extends Component
             return;
         }
 
+        $this->shareStaffId  = null;
         $this->shareClientId = $this->filterClientId;
         $this->showShare     = true;
+    }
+
+    public function openShareForStaff(int $staffId): void
+    {
+        $this->shareStaffId  = $staffId;
+        $this->shareClientId = $this->filterClientId;
+        $this->showShare     = true;
+    }
+
+    public function closeShare(): void
+    {
+        $this->showShare    = false;
+        $this->shareStaffId = null;
     }
 
     public function openBlock(): void

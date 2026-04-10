@@ -424,14 +424,6 @@
                     <span class="hidden sm:inline">Bloquear</span>
                 </button>
                 @endif
-                <button wire:click="openShare"
-                    class="flex items-center gap-1.5 border border-gray-200 text-gray-600 px-2.5 py-2 rounded-lg text-sm font-medium hover:bg-gray-50 transition">
-                    <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                            d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z"/>
-                    </svg>
-                    <span class="hidden sm:inline">Compartir</span>
-                </button>
             </div>
         </div>
 
@@ -556,10 +548,16 @@
             </div>
         </div>
         {{-- Columnas por empleado --}}
+        @php $activeClient = $clients->firstWhere('id', $filterClientId); @endphp
         <div class="flex border-t border-gray-100 bg-gray-50/40">
             <div class="w-16 shrink-0 border-r border-gray-100"></div>
             @foreach($staffMembers as $staff)
-            @php $sc = count($byStaff[$staff->id] ?? []); @endphp
+            @php
+                $sc = count($byStaff[$staff->id] ?? []);
+                $staffBookingUrl = ($activeClient?->portal_token && $staff->portal_token)
+                    ? route('portal.booking.staff', [$activeClient->portal_token, $staff->portal_token])
+                    : null;
+            @endphp
             <div class="flex-1 border-r border-gray-100 last:border-r-0 py-3 flex flex-col items-center gap-1.5 min-w-0">
                 @if($staff->avatar_path)
                     <img src="{{ asset('uploads/' . $staff->avatar_path) }}"
@@ -575,6 +573,17 @@
                 <span class="text-[10px] font-medium {{ $sc > 0 ? 'text-indigo-500' : 'text-gray-300' }} leading-none">
                     {{ $sc > 0 ? $sc . ' ' . ($sc === 1 ? 'cita' : 'citas') : 'libre' }}
                 </span>
+                @if($staffBookingUrl)
+                <button wire:click="openShareForStaff({{ $staff->id }})"
+                    class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-medium bg-gray-100 text-gray-500 hover:bg-indigo-50 hover:text-indigo-600 transition mt-0.5"
+                    title="Compartir link de reserva">
+                    <svg class="w-3 h-3 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z"/>
+                    </svg>
+                    Compartir
+                </button>
+                @endif
             </div>
             @endforeach
             @if($hasUnassigned)
@@ -1840,8 +1849,8 @@
              x-transition:enter="transition ease-out duration-200"
              x-transition:enter-start="opacity-0"
              x-transition:enter-end="opacity-100"
-             wire:click.self="$set('showShare', false)"
-             @keydown.escape.window="$wire.set('showShare', false)">
+             wire:click.self="closeShare"
+             @keydown.escape.window="$wire.closeShare()">
 
             <div class="bg-white rounded-xl shadow-xl w-full max-w-lg z-50"
                  x-transition:enter="transition ease-out duration-200"
@@ -1868,7 +1877,7 @@
                             </p>
                         </div>
                     </div>
-                    <button wire:click="$set('showShare', false)"
+                    <button wire:click="closeShare"
                         class="p-1.5 text-gray-400 hover:text-gray-600 hover:bg-gray-100 rounded-lg transition">
                         <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
@@ -1901,8 +1910,10 @@
                     @if($sharedClient)
                         @php
                             $allStaffMembers  = $sharedClient->staffMembers()->where('active', true)->orderBy('name')->get();
-                            $selectedStaff    = $filterStaffId ? $allStaffMembers->firstWhere('id', $filterStaffId) : null;
-                            $showAllStaff     = !$filterStaffId; // "Todos" activo → mostrar negocio + todos los empleados
+                            // shareStaffId tiene prioridad (abierto desde columna de empleado), luego filterStaffId
+                            $activeShareStaff = $shareStaffId ?? $filterStaffId;
+                            $selectedStaff    = $activeShareStaff ? $allStaffMembers->firstWhere('id', $activeShareStaff) : null;
+                            $showAllStaff     = !$selectedStaff;
                         @endphp
 
                         @if($selectedStaff)
