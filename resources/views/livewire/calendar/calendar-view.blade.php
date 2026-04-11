@@ -34,7 +34,7 @@
     $clientColor = [];
     $i = 0;
     foreach ($clients as $c) {
-        $clientColor[$c->id] = $palettes[$i % count($palettes)];
+        $clientColor[$c->id] = $c->color ?: $palettes[$i % count($palettes)];
         $i++;
     }
 
