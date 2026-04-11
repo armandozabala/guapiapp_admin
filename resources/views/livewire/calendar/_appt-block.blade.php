@@ -48,7 +48,7 @@
     $px = $height < 30 ? 'px-1.5' : 'px-2';
     $py = $height < 30 ? 'pt-0.5 pb-0.5' : 'pt-1 pb-1';
 @endphp
-<div class="absolute rounded-xl shadow-sm border-l-[3px] z-10 group/appt cursor-pointer
+<div class="absolute rounded shadow-sm border-l-[3px] z-10 group/appt cursor-pointer
             hover:shadow-md hover:brightness-95 transition-all flex
             {{ $appt->isPending() ? 'opacity-80' : '' }}
             {{ $appt->isCancelled() ? 'opacity-40' : '' }}"
@@ -61,7 +61,7 @@
             {{ $appt->isPending() ? 'border-left-style: dashed;' : '' }}"
      wire:click="openEdit({{ $appt->id }})">
 
-    <div class="flex-1 min-w-0 {{ $px }} {{ $py }} flex flex-col justify-between rounded-l-xl overflow-hidden">
+    <div class="flex-1 min-w-0 {{ $px }} {{ $py }} flex flex-col justify-between rounded-l overflow-hidden">
 
         {{-- TIER 1: < 26px --}}
         @if($height < 26)
@@ -212,7 +212,7 @@
          @mouseenter="show = true"
          @mouseleave="show = false"
          @mousemove="tx = $event.clientX; ty = $event.clientY"
-         class="shrink-0 w-7 rounded-r-xl self-stretch flex flex-col items-center justify-center"
+         class="shrink-0 w-7 rounded-r self-stretch flex flex-col items-center justify-center"
          style="background-color: {{ $payBg }};"
          wire:click.stop>
         <span class="text-white font-bold select-none pointer-events-none"

@@ -3,7 +3,7 @@
     $hourStart    = 8;   // 8am
     $hourEnd      = 20;  // 8pm
     $hours        = range($hourStart, $hourEnd - 1);
-    $pxPerHour    = 160;
+    $pxPerHour    = $zoomLevel;
     $totalHeight  = count($hours) * $pxPerHour;
 
     // Helper: get schedule for a given day (uses $scheduleByDow passed from PHP)
@@ -450,6 +450,44 @@
                                 {{ $min }} min
                             </button>
                         @endforeach
+                    </div>
+                </div>
+
+                {{-- Configuración de vista --}}
+                <div x-data="{ openSettings: false }" class="relative">
+                    <button @click="openSettings = !openSettings"
+                        @class([
+                            'p-2 border rounded-lg transition flex items-center justify-center',
+                            $zoomLevel !== 60
+                                ? 'border-indigo-300 bg-indigo-50 text-indigo-600'
+                                : 'border-gray-200 bg-white text-gray-500 hover:text-gray-700 hover:bg-gray-50'
+                        ])
+                        title="Configuración de vista">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/>
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
+                        </svg>
+                    </button>
+
+                    <div x-show="openSettings" @click.outside="openSettings = false"
+                         x-transition:enter="transition ease-out duration-100"
+                         x-transition:enter-start="opacity-0 scale-95"
+                         x-transition:enter-end="opacity-100 scale-100"
+                         x-transition:leave="transition ease-in duration-75"
+                         x-transition:leave-start="opacity-100 scale-100"
+                         x-transition:leave-end="opacity-0 scale-95"
+                         class="absolute right-0 mt-2 bg-white border border-gray-200 rounded-xl shadow-lg z-50 overflow-hidden min-w-[160px]">
+                        <p class="px-4 pt-3 pb-2 text-[10px] font-bold text-gray-400 uppercase tracking-widest border-b border-gray-100">Altura de celdas</p>
+                        <div class="flex items-center gap-2 px-4 py-3">
+                            <button wire:click="zoomOut"
+                                @class(['w-9 h-9 flex items-center justify-center rounded-lg text-lg font-bold transition border', $zoomLevel <= 60 ? 'text-gray-300 border-gray-100 cursor-not-allowed' : 'text-gray-600 border-gray-200 hover:bg-gray-50'])
+                                {{ $zoomLevel <= 60 ? 'disabled' : '' }}>−</button>
+                            <span class="flex-1 text-sm font-semibold text-gray-700 tabular-nums text-center">{{ $zoomLevel }}px</span>
+                            <button wire:click="zoomIn"
+                                @class(['w-9 h-9 flex items-center justify-center rounded-lg text-lg font-bold transition border', $zoomLevel >= 320 ? 'text-gray-300 border-gray-100 cursor-not-allowed' : 'text-gray-600 border-gray-200 hover:bg-gray-50'])
+                                {{ $zoomLevel >= 320 ? 'disabled' : '' }}>+</button>
+                        </div>
                     </div>
                 </div>
 

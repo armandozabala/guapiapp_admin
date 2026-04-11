@@ -23,6 +23,7 @@ class CalendarView extends Component
 {
     public string $view = '3days';
     public int $slotInterval = 30;
+    public int $zoomLevel = 60;
     public string $currentDate;
     #[Url(as: 'negocio', except: null)]
     public ?int $filterClientId = null;
@@ -161,6 +162,16 @@ class CalendarView extends Component
     {
         $this->currentDate = now()->format('Y-m-d');
         $this->panelMonth  = now()->format('Y-m');
+    }
+
+    public function zoomIn(): void
+    {
+        $this->zoomLevel = min(320, $this->zoomLevel + 40);
+    }
+
+    public function zoomOut(): void
+    {
+        $this->zoomLevel = max(60, $this->zoomLevel - 40);
     }
 
     public function confirm(int $id): void
