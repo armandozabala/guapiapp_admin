@@ -882,7 +882,7 @@
                                     <span class="truncate flex-1 text-xs px-1 py-0.5 cursor-pointer font-medium leading-tight"
                                           style="color: {{ $color }}"
                                           wire:click="openEdit({{ $appt->id }})">
-                                        <span class="font-bold">{{ $appt->scheduled_at->format('H:i') }}</span>
+                                        <span class="font-bold">{{ $appt->scheduled_at->format('g:i a') }}</span>
                                         <span class="hidden sm:inline"> {{ $appt->contact->name ?? $appt->contact->phone }}</span>
                                         @if($appt->staffMember)
                                             <span class="hidden sm:inline ml-1 items-center gap-0.5 inline-flex">
@@ -1300,7 +1300,7 @@
                                 <span class="text-xs font-semibold text-gray-700 pl-0.5 truncate">{{ $block->reason }}</span>
                                 @if(! $block->all_day)
                                     <span class="text-[10px] text-gray-600 font-medium pl-0.5">
-                                        {{ $block->starts_at->format('H:i') }} – {{ $block->ends_at->format('H:i') }}
+                                        {{ $block->starts_at->format('g:i a') }} – {{ $block->ends_at->format('g:i a') }}
                                     </span>
                                 @else
                                     <span class="text-[10px] text-gray-600 font-medium pl-0.5">Todo el día</span>

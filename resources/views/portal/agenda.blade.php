@@ -197,14 +197,14 @@
                 <div class="flex items-center gap-2">
                     <span class="text-2xl font-extrabold tabular-nums leading-none"
                           style="color: {{ $isConfirmed ? '#15803d' : ($isCancelled ? '#6b7280' : '#92400e') }}">
-                        {{ $appt->scheduled_at->format('H:i') }}
+                        {{ $appt->scheduled_at->format('g:i a') }}
                     </span>
                     <svg class="w-3.5 h-3.5 shrink-0" style="color: {{ $isConfirmed ? '#86efac' : ($isCancelled ? '#d1d5db' : '#fcd34d') }}" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/>
                     </svg>
                     <span class="text-sm font-semibold tabular-nums leading-none"
                           style="color: {{ $isConfirmed ? '#4ade80' : ($isCancelled ? '#9ca3af' : '#fbbf24') }}">
-                        {{ $appt->ends_at->format('H:i') }}
+                        {{ $appt->ends_at->format('g:i a') }}
                     </span>
                     <span class="text-xs px-2 py-0.5 rounded-full font-semibold"
                           style="background: {{ $isConfirmed ? '#dcfce7' : ($isCancelled ? '#f3f4f6' : '#fef3c7') }};
@@ -327,8 +327,8 @@
                 @foreach($appts as $appt)
                 <a href="?date={{ $dateKey }}"
                    class="flex items-center gap-3 py-1.5 hover:bg-slate-50 rounded-xl px-2 -mx-2 transition group">
-                    <span class="text-sm font-bold tabular-nums shrink-0 text-indigo-600 w-10">
-                        {{ $appt->scheduled_at->format('H:i') }}
+                    <span class="text-sm font-bold tabular-nums shrink-0 text-indigo-600 whitespace-nowrap">
+                        {{ $appt->scheduled_at->format('g:i a') }}
                     </span>
                     <div class="flex-1 min-w-0">
                         <p class="text-sm font-medium text-slate-800 truncate">{{ $appt->contact->name ?? 'Cliente' }}</p>

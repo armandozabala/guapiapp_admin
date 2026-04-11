@@ -67,7 +67,7 @@
         @if($height < 26)
             <div class="flex items-center gap-1 min-w-0">
                 <span class="font-bold leading-none truncate shrink-0" style="font-size:9px; color:{{ $color }}">
-                    {{ $appt->scheduled_at->format('H:i') }}
+                    {{ $appt->scheduled_at->format('g:i a') }}
                 </span>
                 <span class="leading-none truncate" style="font-size:9px; color:{{ $color }}; opacity:0.8">
                     {{ $appt->contact->name ?? $appt->contact->phone }}
@@ -83,7 +83,7 @@
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M6 18L18 6M6 6l12 12"/>
                     </svg>
                 </button>
-                <span class="font-bold leading-tight shrink-0" style="font-size:10px; color:{{ $color }}">{{ $appt->scheduled_at->format('H:i') }}</span>
+                <span class="font-bold leading-tight shrink-0" style="font-size:10px; color:{{ $color }}">{{ $appt->scheduled_at->format('g:i a') }}</span>
                 <span class="leading-tight truncate font-semibold" style="font-size:10px; color:{{ $color }}">{{ $appt->contact->name ?? $appt->contact->phone }}</span>
                 <span class="leading-tight truncate shrink-0" style="font-size:10px; color:{{ $color }}; opacity:0.65">· {{ $appt->service?->name ?? '—' }}</span>
             </div>
@@ -94,7 +94,7 @@
                 <div class="flex items-start justify-between gap-1">
                     <div class="min-w-0 flex-1">
                         <div class="font-bold leading-tight truncate text-xs" style="color:{{ $color }}">
-                            {{ $appt->scheduled_at->format('H:i') }} · {{ $appt->contact->name ?? $appt->contact->phone }}
+                            {{ $appt->scheduled_at->format('g:i a') }} · {{ $appt->contact->name ?? $appt->contact->phone }}
                         </div>
                         <div class="leading-tight truncate mt-0.5" style="font-size:10px; color:{{ $color }}; opacity:0.75">
                             {{ $appt->service?->name ?? '—' }}@if($appt->staffMember) · {{ $appt->staffMember->name }}@endif
@@ -118,7 +118,7 @@
             <div class="flex items-start justify-between gap-1">
                 <div class="min-w-0 flex-1">
                     <div class="font-bold leading-tight truncate text-xs" style="color:{{ $color }}">
-                        {{ $appt->scheduled_at->format('H:i') }} · {{ $appt->contact->name ?? $appt->contact->phone }}
+                        {{ $appt->scheduled_at->format('g:i a') }} · {{ $appt->contact->name ?? $appt->contact->phone }}
                     </div>
                     <div class="text-xs leading-tight truncate mt-0.5 font-medium" style="color:{{ $color }}; opacity:0.75">
                         {{ $appt->service?->name ?? '—' }}
@@ -154,7 +154,7 @@
             <div class="flex items-start justify-between gap-1">
                 <div class="min-w-0 flex-1">
                     <div class="font-bold leading-tight truncate text-xs" style="color:{{ $color }}">
-                        {{ $appt->scheduled_at->format('H:i') }} · {{ $appt->contact->name ?? $appt->contact->phone }}
+                        {{ $appt->scheduled_at->format('g:i a') }} · {{ $appt->contact->name ?? $appt->contact->phone }}
                     </div>
                     <div class="text-xs leading-tight truncate mt-0.5 font-medium" style="color:{{ $color }}; opacity:0.75">
                         {{ $appt->service?->name ?? '—' }}

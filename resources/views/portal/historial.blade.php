@@ -202,7 +202,7 @@
                 <div class="flex-1 min-w-0">
                     <div class="flex items-center gap-1.5 mb-0.5">
                         <span class="text-sm font-bold text-slate-800 tabular-nums">
-                            {{ $appt->scheduled_at->format('H:i') }}
+                            {{ $appt->scheduled_at->format('g:i a') }}
                         </span>
                         <span class="text-slate-300 text-xs">·</span>
                         <span class="text-sm text-slate-600 truncate">{{ $appt->contact->name ?? 'Cliente' }}</span>
