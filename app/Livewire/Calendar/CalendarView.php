@@ -617,8 +617,8 @@ class CalendarView extends Component
             return;
         }
 
-        $date = $appt->scheduled_at->isoFormat('dddd D [de] MMMM');
-        $time = $appt->scheduled_at->format('H:i');
+        $date = $appt->scheduled_at->locale('es')->isoFormat('dddd D [de] MMMM');
+        $time = $appt->scheduled_at->format('g:i A');
 
         $lines = [
             "Hola {$contact->name} 👋",

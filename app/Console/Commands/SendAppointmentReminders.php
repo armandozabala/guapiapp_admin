@@ -64,7 +64,7 @@ class SendAppointmentReminders extends Command
         $client  = $appt->client;
         $contact = $appt->contact;
         $service = $appt->service;
-        $time    = $appt->scheduled_at->format('H:i');
+        $time    = $appt->scheduled_at->format('g:i A');
 
         $body = $type === '2h'
             ? "⏰ Hola {$contact->name}, tu cita es en 2 horas: {$service->name} a las {$time}. — {$client->name}"
