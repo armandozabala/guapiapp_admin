@@ -2,6 +2,7 @@
 
 use App\Livewire\Calendar\CalendarView;
 use App\Livewire\Clients\ClientList;
+use App\Livewire\Customers\CustomerList;
 use App\Livewire\Inbox\InboxPanel;
 use App\Livewire\Reports\PaymentReport;
 use App\Livewire\Reports\ReportsDashboard;
@@ -137,6 +138,7 @@ Route::middleware(['auth', 'verified', 'tenant', 'admin-only'])->group(function 
         return view('clients.show', ['client' => $client]);
     })->name('clients.services');
     Route::get('/usuarios', UserList::class)->name('users.index');
+    Route::get('/clientes', CustomerList::class)->name('customers.index');
 });
 
 Route::middleware(['auth', 'verified', 'superadmin'])->prefix('superadmin')->name('superadmin.')->group(function () {
