@@ -21,6 +21,12 @@ class InboxBadge extends Component
         // Re-render automatically — Livewire handles it
     }
 
+    #[On('conversation-read')]
+    public function onConversationRead(): void
+    {
+        // Re-render to update badge count after marking as read
+    }
+
     public function render()
     {
         $user  = auth()->user();

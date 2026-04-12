@@ -105,6 +105,22 @@ class ReportsDashboard extends Component
 
         $maxServicio = $topServicios->max('total') ?: 1;
 
+        // Cobros: desglose por tipo (final vs abono)
+        $cobrosPorTipo = AppointmentPayment::query()
+            ->whereHas('appointment', function ($q) use ($clientIds, $from, $to) {
+                $q->when($clientIds !== null, fn($q) => $q->whereIn('client_id', $clientIds))
+                  ->whereBetween('scheduled_at', [$from, $to]);
+            })
+            ->selectRaw('type, count(DISTINCT appointment_id) as appts, sum(amount) as total')
+            ->groupBy('type')
+            ->get()
+            ->keyBy('type');
+
+        $cobrosPagados = (int)   ($cobrosPorTipo['final']->appts  ?? 0);
+        $cobrosAbono   = (int)   ($cobrosPorTipo['abono']->appts  ?? 0);
+        $totalPagados  = (float) ($cobrosPorTipo['final']->total  ?? 0);
+        $totalAbono    = (float) ($cobrosPorTipo['abono']->total   ?? 0);
+
         // Top empleados
         $topEmpleados = Appointment::query()
             ->when($clientIds !== null, fn($q) => $q->whereIn('client_id', $clientIds))
@@ -131,6 +147,10 @@ class ReportsDashboard extends Component
             'topServicios'      => $topServicios,
             'maxServicio'       => $maxServicio,
             'topEmpleados'      => $topEmpleados,
+            'cobrosPagados'     => $cobrosPagados,
+            'cobrosAbono'       => $cobrosAbono,
+            'totalPagados'      => $totalPagados,
+            'totalAbono'        => $totalAbono,
             'periodLabel'       => $this->periodLabel(),
         ])->layout('layouts.app');
     }

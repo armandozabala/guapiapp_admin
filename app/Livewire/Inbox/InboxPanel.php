@@ -18,6 +18,7 @@ class InboxPanel extends Component
         $this->authorize('access-client', $conversation->client);
         $conversation->markAsRead();
         $this->activeConversationId = $conversationId;
+        $this->dispatch('conversation-read');
     }
 
     public function closeConversation(): void

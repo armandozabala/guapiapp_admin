@@ -253,18 +253,70 @@
                     </svg>
                 </a>
             </div>
-            <div class="p-4">
-                <p class="text-xs text-gray-400 mb-3">Pagos registrados — {{ $periodLabel }}</p>
-                <div class="flex items-end gap-3">
-                    <div>
+            <div class="p-4 space-y-4">
+                {{-- Total + trend --}}
+                <div>
+                    <p class="text-xs text-gray-400 mb-1">Total cobrado — {{ $periodLabel }}</p>
+                    <div class="flex items-end gap-2">
                         <p class="text-2xl font-bold text-gray-900">${{ number_format($totalIngresos, 0, ',', '.') }}</p>
-                        <p class="text-xs text-gray-400 mt-0.5">Total cobrado</p>
+                        @if($ingresosDiff !== null)
+                            <span class="mb-0.5 text-xs font-semibold {{ $ingresosDiff >= 0 ? 'text-emerald-600' : 'text-red-500' }}">
+                                {{ $ingresosDiff >= 0 ? '↑' : '↓' }} {{ abs($ingresosDiff) }}%
+                            </span>
+                        @endif
                     </div>
                 </div>
-                <a href="{{ route('reports.cobros') }}" wire:navigate
-                   class="mt-3 block w-full text-center text-xs font-medium text-emerald-700 bg-emerald-50 hover:bg-emerald-100 rounded-xl py-2 transition-colors">
-                    Ver desglose por día / mes →
-                </a>
+
+                {{-- Barra de desglose Pagado / Abono --}}
+                @php
+                    $totalCobros = $totalPagados + $totalAbono;
+                    $pctPagado = $totalCobros > 0 ? round(($totalPagados / $totalCobros) * 100) : 0;
+                    $pctAbono  = 100 - $pctPagado;
+                @endphp
+                @if($totalCobros > 0)
+                <div>
+                    <div class="flex rounded-full overflow-hidden h-2 mb-2">
+                        <div class="bg-emerald-500 transition-all" style="width: {{ $pctPagado }}%"></div>
+                        <div class="bg-orange-400 transition-all" style="width: {{ $pctAbono }}%"></div>
+                    </div>
+                    <div class="flex items-center justify-between">
+                        <div class="flex items-center gap-1.5">
+                            <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+                            <span class="text-xs text-gray-500">Pagado</span>
+                            <span class="text-xs font-bold text-gray-800">${{ number_format($totalPagados, 0, ',', '.') }}</span>
+                            <span class="text-xs text-gray-400">({{ $cobrosPagados }})</span>
+                        </div>
+                        <div class="flex items-center gap-1.5">
+                            <span class="w-2 h-2 rounded-full bg-orange-400"></span>
+                            <span class="text-xs text-gray-500">Abono</span>
+                            <span class="text-xs font-bold text-gray-800">${{ number_format($totalAbono, 0, ',', '.') }}</span>
+                            <span class="text-xs text-gray-400">({{ $cobrosAbono }})</span>
+                        </div>
+                    </div>
+                </div>
+                @endif
+
+                {{-- Top negocios por cobros --}}
+                @if($topNegocios->where('ingresos', '>', 0)->isNotEmpty())
+                <div class="pt-1 border-t border-gray-50">
+                    <p class="text-xs text-gray-400 mb-2">Top negocios</p>
+                    @php $maxCobro = $topNegocios->max('ingresos') ?: 1; @endphp
+                    @foreach($topNegocios->where('ingresos', '>', 0)->take(3) as $item)
+                    <div class="mb-2">
+                        <div class="flex justify-between text-xs mb-1">
+                            <span class="text-gray-700 truncate max-w-[60%]">{{ $item['client']->name }}</span>
+                            <span class="font-bold text-gray-900">${{ number_format($item['ingresos'], 0, ',', '.') }}</span>
+                        </div>
+                        <div class="bg-gray-100 rounded-full h-1.5">
+                            <div class="bg-emerald-500 h-1.5 rounded-full transition-all"
+                                 style="width: {{ round(($item['ingresos'] / $maxCobro) * 100) }}%"></div>
+                        </div>
+                    </div>
+                    @endforeach
+                </div>
+                @else
+                <p class="text-xs text-gray-400 text-center py-2">Sin cobros en este período</p>
+                @endif
             </div>
         </div>
 
