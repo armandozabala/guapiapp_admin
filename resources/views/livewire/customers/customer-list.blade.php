@@ -420,6 +420,224 @@
         </div>
     </div>
 
+    {{-- ── MODAL ENVÍO MASIVO ───────────────────────────────────────────────── --}}
+    @if($showBulkModal)
+        <div class="fixed inset-0 z-50 flex items-center justify-center p-4"
+             x-data
+             x-transition:enter="transition ease-out duration-200"
+             x-transition:enter-start="opacity-0"
+             x-transition:enter-end="opacity-100">
+
+            {{-- Backdrop --}}
+            <div class="absolute inset-0 bg-black/50" wire:click="closeBulkModal"></div>
+
+            {{-- Dialog --}}
+            <div class="relative w-full max-w-xl bg-white rounded-2xl shadow-2xl flex flex-col max-h-[90vh]"
+                 x-transition:enter="transition ease-out duration-200"
+                 x-transition:enter-start="opacity-0 scale-95"
+                 x-transition:enter-end="opacity-100 scale-100">
+
+                {{-- Header --}}
+                <div class="flex items-center justify-between px-5 py-4 border-b border-gray-100 shrink-0">
+                    <div>
+                        <h2 class="text-base font-bold text-gray-900">Envío masivo por WhatsApp</h2>
+                        <p class="text-xs text-gray-400 mt-0.5">
+                            {{ count($selectedContacts) }} {{ count($selectedContacts) === 1 ? 'destinatario' : 'destinatarios' }} seleccionados
+                        </p>
+                    </div>
+                    <button wire:click="closeBulkModal"
+                            class="w-8 h-8 flex items-center justify-center rounded-lg border border-gray-200 text-gray-400 hover:text-gray-600 hover:bg-gray-50 transition">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+                        </svg>
+                    </button>
+                </div>
+
+                {{-- Indicador de pasos (solo en paso 1 y 2) --}}
+                @if($bulkStep < 3)
+                    <div class="flex items-center px-5 py-3 bg-gray-50 border-b border-gray-100 shrink-0">
+                        <div class="flex items-center gap-2">
+                            <div class="w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold
+                                {{ $bulkStep === 1 ? 'bg-indigo-600 text-white' : 'bg-green-100 text-green-600' }}">
+                                {{ $bulkStep > 1 ? '✓' : '1' }}
+                            </div>
+                            <span class="text-xs font-medium {{ $bulkStep === 1 ? 'text-indigo-600' : 'text-green-600' }}">
+                                Redactar mensaje
+                            </span>
+                        </div>
+                        <div class="flex-1 h-px bg-gray-200 mx-3"></div>
+                        <div class="flex items-center gap-2">
+                            <div class="w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold
+                                {{ $bulkStep === 2 ? 'bg-indigo-600 text-white' : 'bg-gray-200 text-gray-400' }}">
+                                2
+                            </div>
+                            <span class="text-xs font-medium {{ $bulkStep === 2 ? 'text-indigo-600' : 'text-gray-400' }}">
+                                Confirmar envío
+                            </span>
+                        </div>
+                    </div>
+                @endif
+
+                {{-- Cuerpo scrolleable --}}
+                <div class="overflow-y-auto flex-1 px-5 py-4">
+
+                    {{-- ── PASO 1: Redactar ── --}}
+                    @if($bulkStep === 1)
+                        <p class="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-3">Elegí una plantilla</p>
+                        <div class="grid grid-cols-2 gap-2 mb-4">
+                            @foreach($bulkTemplates as $key => $tpl)
+                                <button wire:click="selectTemplate('{{ $key }}')"
+                                        class="text-left border-2 rounded-xl p-3 transition
+                                            {{ $selectedTemplate === $key
+                                                ? 'border-indigo-500 bg-indigo-50'
+                                                : 'border-gray-200 hover:border-indigo-200 hover:bg-gray-50' }}">
+                                    <div class="text-lg mb-1">{{ $tpl['emoji'] }}</div>
+                                    <div class="text-xs font-semibold text-gray-800">{{ $tpl['title'] }}</div>
+                                    <div class="text-xs text-gray-400 mt-0.5">{{ $tpl['desc'] }}</div>
+                                </button>
+                            @endforeach
+                        </div>
+
+                        <div class="flex items-center justify-between mb-1.5">
+                            <p class="text-xs font-semibold text-gray-500 uppercase tracking-wide">Mensaje</p>
+                            <span class="text-xs text-gray-400">{{ strlen($bulkMessage) }} / 4096</span>
+                        </div>
+                        <textarea wire:model="bulkMessage"
+                                  rows="4"
+                                  placeholder="Escribí o editá el mensaje aquí..."
+                                  class="w-full border border-gray-300 rounded-xl px-3 py-2.5 text-sm text-gray-800 resize-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent outline-none transition"></textarea>
+                        @error('bulkMessage')
+                            <p class="text-red-500 text-xs mt-1">{{ $message }}</p>
+                        @enderror
+                    @endif
+
+                    {{-- ── PASO 2: Confirmar ── --}}
+                    @if($bulkStep === 2)
+                        @php
+                            $selectedContactsData = \App\Models\Contact::whereIn('id', $selectedContacts)
+                                ->get(['id', 'name', 'phone']);
+                        @endphp
+
+                        <div class="bg-indigo-50 border border-indigo-200 rounded-xl p-3.5 mb-4">
+                            <p class="text-xs font-semibold text-indigo-600 uppercase tracking-wide mb-1.5">Mensaje a enviar</p>
+                            <p class="text-sm text-gray-800 leading-relaxed whitespace-pre-wrap">{{ $bulkMessage }}</p>
+                        </div>
+
+                        <p class="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-2">
+                            Destinatarios ({{ count($selectedContacts) }})
+                        </p>
+                        <div class="border border-gray-200 rounded-xl overflow-hidden mb-4 max-h-44 overflow-y-auto">
+                            @foreach($selectedContactsData as $sc)
+                                <div class="flex items-center gap-2.5 px-3 py-2 border-b border-gray-100 last:border-b-0">
+                                    @php
+                                        $colors = ['bg-indigo-500','bg-violet-500','bg-pink-500','bg-rose-500','bg-orange-500','bg-amber-500','bg-emerald-500','bg-teal-500','bg-cyan-500','bg-sky-500'];
+                                        $sc_color = $colors[$sc->id % count($colors)];
+                                    @endphp
+                                    <div class="w-6 h-6 {{ $sc_color }} rounded-full flex items-center justify-center text-white text-xs font-bold shrink-0">
+                                        {{ strtoupper(substr($sc->name ?? $sc->phone, 0, 1)) }}
+                                    </div>
+                                    <span class="text-sm text-gray-800 font-medium flex-1 truncate">{{ $sc->name ?? '(sin nombre)' }}</span>
+                                    <span class="text-xs text-gray-400">{{ $sc->phone }}</span>
+                                </div>
+                            @endforeach
+                        </div>
+
+                        <div class="flex items-start gap-2.5 bg-amber-50 border border-amber-200 rounded-xl p-3 text-xs text-amber-800">
+                            <svg class="w-4 h-4 text-amber-500 shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4c-.77-.833-2.694-.833-3.464 0L3.35 16.5c-.77.833.192 2.5 1.732 2.5z"/>
+                            </svg>
+                            Los mensajes se enviarán inmediatamente por WhatsApp. Esta acción no se puede deshacer.
+                        </div>
+                    @endif
+
+                    {{-- ── PASO 3: Resultado ── --}}
+                    @if($bulkStep === 3)
+                        <div class="flex flex-col items-center text-center py-6 gap-3">
+                            @if(count($sendErrors) === 0)
+                                <div class="w-14 h-14 bg-green-100 rounded-full flex items-center justify-center">
+                                    <svg class="w-7 h-7 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/>
+                                    </svg>
+                                </div>
+                                <p class="text-base font-bold text-gray-900">¡Mensajes enviados!</p>
+                                <p class="text-sm text-gray-500">
+                                    Se enviaron {{ $sendingTotal }} mensaje{{ $sendingTotal !== 1 ? 's' : '' }} correctamente.
+                                </p>
+                            @else
+                                <div class="w-14 h-14 bg-amber-100 rounded-full flex items-center justify-center">
+                                    <svg class="w-7 h-7 text-amber-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4c-.77-.833-2.694-.833-3.464 0L3.35 16.5c-.77.833.192 2.5 1.732 2.5z"/>
+                                    </svg>
+                                </div>
+                                <p class="text-base font-bold text-gray-900">Envío completado con errores</p>
+                                <p class="text-sm text-gray-500">
+                                    Se enviaron {{ $sendingTotal - count($sendErrors) }} de {{ $sendingTotal }} mensajes.
+                                </p>
+                                <div class="w-full text-left mt-2">
+                                    <p class="text-xs font-semibold text-red-600 mb-1.5">No se pudo enviar a:</p>
+                                    <ul class="text-xs text-gray-600 space-y-0.5">
+                                        @foreach($sendErrors as $errName)
+                                            <li class="flex items-center gap-1.5">
+                                                <span class="w-1.5 h-1.5 bg-red-400 rounded-full shrink-0"></span>
+                                                {{ $errName }}
+                                            </li>
+                                        @endforeach
+                                    </ul>
+                                </div>
+                            @endif
+                        </div>
+                    @endif
+
+                </div>
+
+                {{-- Footer --}}
+                <div class="flex items-center justify-between px-5 py-3.5 border-t border-gray-100 shrink-0">
+                    @if($bulkStep === 1)
+                        <button wire:click="closeBulkModal"
+                                class="text-sm text-gray-500 hover:text-gray-700 font-medium border border-gray-200 rounded-lg px-4 py-2 hover:bg-gray-50 transition">
+                            Cancelar
+                        </button>
+                        <button wire:click="nextStep"
+                                @disabled(strlen($bulkMessage) === 0)
+                                class="flex items-center gap-1.5 text-sm font-semibold bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl px-5 py-2 transition disabled:opacity-40 disabled:cursor-not-allowed">
+                            Siguiente
+                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9 5l7 7-7 7"/>
+                            </svg>
+                        </button>
+                    @elseif($bulkStep === 2)
+                        <button wire:click="prevStep"
+                                class="flex items-center gap-1.5 text-sm text-gray-500 hover:text-gray-700 font-medium border border-gray-200 rounded-lg px-4 py-2 hover:bg-gray-50 transition">
+                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M15 19l-7-7 7-7"/>
+                            </svg>
+                            Volver a editar
+                        </button>
+                        <button wire:click="sendBulk"
+                                wire:loading.attr="disabled"
+                                class="flex items-center gap-2 text-sm font-semibold bg-green-600 hover:bg-green-700 text-white rounded-xl px-5 py-2 transition disabled:opacity-60">
+                            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="currentColor" wire:loading.remove wire:target="sendBulk">
+                                <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347z"/>
+                                <path d="M12 0C5.373 0 0 5.373 0 12c0 2.136.558 4.14 1.535 5.878L0 24l6.304-1.511A11.955 11.955 0 0012 24c6.627 0 12-5.373 12-12S18.627 0 12 0zm0 22c-1.978 0-3.82-.527-5.406-1.443l-.386-.23-4.002.958.99-3.903-.253-.4A9.962 9.962 0 012 12C2 6.477 6.477 2 12 2s10 4.477 10 10-4.477 10-10 10z"/>
+                            </svg>
+                            <span wire:loading.remove wire:target="sendBulk">
+                                Confirmar y enviar {{ count($selectedContacts) }} {{ count($selectedContacts) === 1 ? 'mensaje' : 'mensajes' }}
+                            </span>
+                            <span wire:loading wire:target="sendBulk">Enviando...</span>
+                        </button>
+                    @else
+                        <div></div>
+                        <button wire:click="closeBulkModalAndClear"
+                                class="text-sm font-semibold bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl px-5 py-2 transition">
+                            Cerrar
+                        </button>
+                    @endif
+                </div>
+
+            </div>
+        </div>
+    @endif
+
     {{-- ── BARRA FLOTANTE DE SELECCIÓN ─────────────────────────────────── --}}
     @if(count($selectedContacts) > 0)
         <div class="fixed bottom-6 left-1/2 -translate-x-1/2 z-40"
