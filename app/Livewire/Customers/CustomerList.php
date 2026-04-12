@@ -42,6 +42,7 @@ class CustomerList extends Component
     public string $bulkMessage      = '';
     public int    $sendingTotal     = 0;
     public array  $sendErrors       = [];
+    public array  $currentPageIds   = [];   // IDs de la página visible — se actualiza en render()
 
     // ── Ordenamiento ──────────────────────────────────────────────────────────
     public string $sortBy  = 'last_appointment';
@@ -98,10 +99,7 @@ class CustomerList extends Component
     public function updatedSelectAll(bool $value): void
     {
         if ($value) {
-            $this->selectedContacts = $this->getCustomersQuery()
-                ->paginate($this->perPage)
-                ->pluck('id')
-                ->toArray();
+            $this->selectedContacts = $this->currentPageIds;
         } else {
             $this->selectedContacts = [];
         }
@@ -159,6 +157,11 @@ class CustomerList extends Component
 
     public function sendBulk(SendWhatsAppMessage $action): void
     {
+        if (empty($this->selectedContacts)) {
+            $this->addError('selectedContacts', 'Seleccioná al menos un contacto.');
+            return;
+        }
+
         $this->validate(['bulkMessage' => 'required|max:4096']);
 
         $contacts = Contact::with('client')
@@ -445,6 +448,8 @@ class CustomerList extends Component
                                               ->orderBy('scheduled_at', 'desc'),
             ])
             ->paginate($this->perPage);
+
+        $this->currentPageIds = $customers->pluck('id')->toArray();
 
         $stats    = $this->getStats();
         $clientIds = Client::pluck('id');
