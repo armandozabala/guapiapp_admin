@@ -510,7 +510,7 @@
             </div>
             @error('customerPhone') <p class="text-red-500 text-xs mt-1.5">{{ $message }}</p> @enderror
         </div>
-        <div class="mt-5">
+        <div class="mt-8">
             <button wire:click="lookupPhone" wire:loading.attr="disabled"
                 class="w-full bg-indigo-600 hover:bg-indigo-700 disabled:opacity-60 text-white font-extrabold
                        py-4 rounded-xl transition-all text-sm"
