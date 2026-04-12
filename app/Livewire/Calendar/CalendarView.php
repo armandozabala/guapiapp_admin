@@ -65,6 +65,8 @@ class CalendarView extends Component
     // Edit modal
     public bool $showEdit = false;
     public ?int $editId = null;
+    public ?string $waSuccess = null;
+    public ?string $waError = null;
     public string $editDate = '';
     public string $editTime = '';
     public string $editNotes = '';
@@ -407,6 +409,8 @@ class CalendarView extends Component
         $this->editStatus     = $appt->status;
         $this->editAttendance = $appt->attendance;
         $this->editingContact = false;
+        $this->waSuccess      = null;
+        $this->waError        = null;
         $this->showEdit       = true;
         unset($this->currentEditAppt);
         unset($this->availableEditStaff);
@@ -605,8 +609,11 @@ class CalendarView extends Component
         $contact = $appt->contact;
         $service = $appt->service;
 
+        $this->waSuccess = null;
+        $this->waError   = null;
+
         if (!$client->wa_access_token || !$client->phone_number_id) {
-            session()->flash('waError', 'El negocio no tiene WhatsApp configurado.');
+            $this->waError = 'El negocio no tiene WhatsApp configurado.';
             return;
         }
 
@@ -630,19 +637,25 @@ class CalendarView extends Component
 
         $body = implode("\n", $lines);
 
+        // WhatsApp Cloud API requires phone without leading '+'
+        $to = ltrim($contact->phone, '+');
+
         try {
             \Illuminate\Support\Facades\Http::withToken($client->wa_access_token)
-                ->post("https://graph.facebook.com/v19.0/{$client->phone_number_id}/messages", [
+                ->post("https://graph.facebook.com/v20.0/{$client->phone_number_id}/messages", [
                     'messaging_product' => 'whatsapp',
-                    'to'                => $contact->phone,
+                    'to'                => $to,
                     'type'              => 'text',
                     'text'              => ['body' => $body],
                 ])
                 ->throw();
 
-            session()->flash('waSuccess', "Recordatorio enviado a {$contact->name}.");
+            $this->waSuccess = "Recordatorio enviado a {$contact->name}.";
         } catch (\Throwable $e) {
-            session()->flash('waError', 'No se pudo enviar el mensaje: ' . $e->getMessage());
+            $responseBody = method_exists($e, 'response') ? $e->response?->body() : null;
+            $this->waError = $responseBody
+                ? 'Error API: ' . $responseBody
+                : 'No se pudo enviar: ' . $e->getMessage();
         }
     }
 

@@ -86,9 +86,12 @@
     $viewLabels  = ['day' => 'Día', '2days' => '2 días', '3days' => '3 días', '4days' => '4 días', 'week' => 'Semana', 'month' => 'Mes'];
 
     // Group appointments by staff_member_id (0 = sin asignar)
+    // Only include appointments for the current $date to avoid cross-day bleed in week/multi-day queries
     $byStaff = [];
     if ($isStaffView) {
+        $staffDateKey = $date->format('Y-m-d');
         foreach ($appointments as $appt) {
+            if ($appt->scheduled_at->format('Y-m-d') !== $staffDateKey) continue;
             $sid = $appt->staff_member_id ?? 0;
             $byStaff[$sid][] = $appt;
         }
@@ -1906,20 +1909,20 @@
                             </div>
                         @endif
                         {{-- Feedback --}}
-                        @if(session('waSuccess'))
+                        @if($waSuccess)
                             <div class="flex items-center gap-2 px-3 py-2.5 bg-green-50 border border-green-200 rounded-lg text-xs text-green-700">
                                 <svg class="w-4 h-4 shrink-0 text-green-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/>
                                 </svg>
-                                {{ session('waSuccess') }}
+                                {{ $waSuccess }}
                             </div>
                         @endif
-                        @if(session('waError'))
+                        @if($waError)
                             <div class="flex items-center gap-2 px-3 py-2.5 bg-red-50 border border-red-200 rounded-lg text-xs text-red-700">
                                 <svg class="w-4 h-4 shrink-0 text-red-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
                                 </svg>
-                                {{ session('waError') }}
+                                {{ $waError }}
                             </div>
                         @endif
                     @endif
