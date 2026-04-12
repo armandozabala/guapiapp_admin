@@ -107,12 +107,26 @@
             @foreach($messages as $message)
                 @php $out = $message->isOutbound(); @endphp
                 <div class="flex {{ $out ? 'justify-end' : 'justify-start' }} mb-1">
-                    <div class="max-w-[70%] px-3 py-2 rounded-2xl text-sm shadow-sm
+                    <div class="max-w-[70%] rounded-2xl text-sm shadow-sm overflow-hidden
                         {{ $out
                             ? 'bg-[#dcf8c6] text-gray-900 rounded-br-sm'
                             : 'bg-white text-gray-900 rounded-bl-sm' }}">
-                        <p class="break-words leading-relaxed">{{ $message->body }}</p>
-                        <div class="flex items-center justify-end gap-1 mt-0.5">
+                        @if($message->type === 'image' && $message->media_url)
+                            <a href="{{ $message->media_url }}" target="_blank" rel="noopener">
+                                <img src="{{ $message->media_url }}"
+                                     alt="Imagen"
+                                     class="block max-w-full w-64 object-cover cursor-pointer hover:opacity-90 transition" />
+                            </a>
+                            @if($message->body)
+                                <p class="break-words leading-relaxed px-3 pt-1">{{ $message->body }}</p>
+                            @endif
+                            <div class="flex items-center justify-end gap-1 px-3 pb-2 mt-0.5">
+                        @else
+                        <div class="px-3 py-2">
+                            <p class="break-words leading-relaxed">{{ $message->body }}</p>
+                        </div>
+                        <div class="flex items-center justify-end gap-1 px-3 pb-2 -mt-1.5">
+                        @endif
                             <span class="text-xs text-gray-400">{{ $message->created_at->format('H:i') }}</span>
                             @if($out)
                                 <svg class="w-3.5 h-3.5 text-blue-400" fill="currentColor" viewBox="0 0 24 24">

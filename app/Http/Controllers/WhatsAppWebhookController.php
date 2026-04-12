@@ -10,6 +10,8 @@ use App\Models\Conversation;
 use App\Models\Message;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Storage;
 
 class WhatsAppWebhookController extends Controller
 {
@@ -55,8 +57,20 @@ class WhatsAppWebhookController extends Controller
 
         $senderPhone = $messageData['from'];
         $waMessageId = $messageData['id'];
-        $body        = data_get($messageData, 'text.body', '');
         $type        = $messageData['type'] ?? 'text';
+        $body        = '';
+        $mediaUrl    = null;
+
+        if ($type === 'text') {
+            $body = data_get($messageData, 'text.body', '');
+        } elseif ($type === 'image') {
+            $body     = data_get($messageData, 'image.caption', '');
+            $mediaId  = data_get($messageData, 'image.id');
+            $mimeType = data_get($messageData, 'image.mime_type', 'image/jpeg');
+            if ($mediaId) {
+                $mediaUrl = $this->downloadMedia($mediaId, $mimeType, $client->wa_access_token);
+            }
+        }
 
         // Evitar duplicados
         if (Message::where('wa_message_id', $waMessageId)->exists()) {
@@ -80,8 +94,9 @@ class WhatsAppWebhookController extends Controller
             ['status' => 'open', 'last_message_at' => now()]
         );
 
+        $lastPreview = $type === 'image' ? ($body ?: '📷 Imagen') : $body;
         $conversation->increment('unread_count');
-        $conversation->update(['last_message_at' => now(), 'last_message_body' => $body]);
+        $conversation->update(['last_message_at' => now(), 'last_message_body' => $lastPreview]);
 
         $message = Message::create([
             'conversation_id' => $conversation->id,
@@ -89,6 +104,7 @@ class WhatsAppWebhookController extends Controller
             'body'            => $body,
             'wa_message_id'   => $waMessageId,
             'type'            => $type,
+            'media_url'       => $mediaUrl,
         ]);
 
         try {
@@ -102,5 +118,41 @@ class WhatsAppWebhookController extends Controller
         }
 
         return response('ok', 200);
+    }
+
+    private function downloadMedia(string $mediaId, string $mimeType, string $accessToken): ?string
+    {
+        try {
+            $meta = Http::withToken($accessToken)
+                ->get("https://graph.facebook.com/v20.0/{$mediaId}");
+
+            if (!$meta->successful()) {
+                logger()->warning("WA media meta fetch failed for {$mediaId}", ['status' => $meta->status()]);
+                return null;
+            }
+
+            $downloadUrl = $meta->json('url');
+
+            $image = Http::withToken($accessToken)->get($downloadUrl);
+
+            if (!$image->successful()) {
+                logger()->warning("WA media download failed for {$mediaId}");
+                return null;
+            }
+
+            $ext      = match($mimeType) {
+                'image/png'  => 'png',
+                'image/webp' => 'webp',
+                default      => 'jpg',
+            };
+            $path = "wa-media/{$mediaId}.{$ext}";
+
+            Storage::disk('public')->put($path, $image->body());
+
+            return Storage::disk('public')->url($path);
+        } catch (\Throwable $e) {
+            logger()->error("WA media download exception: " . $e->getMessage());
+            return null;
+        }
     }
 }
