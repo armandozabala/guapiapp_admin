@@ -50,6 +50,18 @@ class CustomerList extends Component
     public function updatedFilterDateTo(): void   { $this->resetPage(); }
     public function updatedFilterStatus(): void   { $this->resetPage(); }
 
+    public function resetFilters(): void
+    {
+        $this->search        = '';
+        $this->filterService  = '';
+        $this->filterStaff    = '';
+        $this->filterBranch   = '';
+        $this->filterDateFrom = '';
+        $this->filterDateTo   = '';
+        $this->filterStatus   = '';
+        $this->resetPage();
+    }
+
     // ── Query base (reutilizada en render() y exportCsv()) ────────────────────
     private function getCustomersQuery(): Builder
     {
@@ -275,9 +287,10 @@ class CustomerList extends Component
             ->where('active', true)->orderBy('name')->get(['id', 'name']);
         $branches = Branch::whereIn('client_id', $clientIds)
             ->where('active', true)->orderBy('name')->get(['id', 'name']);
+        $resolveStatus = fn(Contact $contact): string => $this->resolveStatus($contact);
 
         return view('livewire.customers.customer-list', compact(
-            'customers', 'stats', 'services', 'staffMembers', 'branches'
+            'customers', 'stats', 'services', 'staffMembers', 'branches', 'resolveStatus'
         ));
     }
 }
