@@ -25,6 +25,9 @@ class CustomerList extends Component
     public string $filterDateTo   = '';
     public string $filterStatus   = '';
 
+    // ── Paginación ────────────────────────────────────────────────────────────
+    public int $perPage = 10;
+
     // ── Ordenamiento ──────────────────────────────────────────────────────────
     public string $sortBy  = 'last_appointment';
     public string $sortDir = 'desc';
@@ -42,13 +45,14 @@ class CustomerList extends Component
     }
 
     // ── Reset paginación cuando cambia cualquier filtro ───────────────────────
-    public function updatedSearch(): void       { $this->resetPage(); }
-    public function updatedFilterService(): void { $this->resetPage(); }
-    public function updatedFilterStaff(): void   { $this->resetPage(); }
-    public function updatedFilterBranch(): void  { $this->resetPage(); }
-    public function updatedFilterDateFrom(): void { $this->resetPage(); }
-    public function updatedFilterDateTo(): void   { $this->resetPage(); }
-    public function updatedFilterStatus(): void   { $this->resetPage(); }
+    public function updatedSearch(): void        { $this->resetPage(); }
+    public function updatedFilterService(): void  { $this->resetPage(); }
+    public function updatedFilterStaff(): void    { $this->resetPage(); }
+    public function updatedFilterBranch(): void   { $this->resetPage(); }
+    public function updatedFilterDateFrom(): void  { $this->resetPage(); }
+    public function updatedFilterDateTo(): void    { $this->resetPage(); }
+    public function updatedFilterStatus(): void    { $this->resetPage(); }
+    public function updatedPerPage(): void         { $this->resetPage(); }
 
     public function resetFilters(): void
     {
@@ -277,7 +281,7 @@ class CustomerList extends Component
                 'appointments' => fn ($q) => $q->with(['service', 'staffMember', 'branch'])
                                               ->orderBy('scheduled_at', 'desc'),
             ])
-            ->paginate(15);
+            ->paginate($this->perPage);
 
         $stats    = $this->getStats();
         $clientIds = Client::pluck('id');

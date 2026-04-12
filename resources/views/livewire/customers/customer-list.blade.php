@@ -46,12 +46,12 @@
         </div>
     </div>
 
-    {{-- ── BARRA DE FILTROS ─────────────────────────────────────────────── --}}
-    <div class="bg-white border border-gray-200 rounded-xl p-4 space-y-3">
+    {{-- ── BARRA DE FILTROS (una sola fila) ───────────────────────────────── --}}
+    <div class="bg-white border border-gray-200 rounded-xl px-4 py-3">
+        <div class="flex items-center gap-2 flex-wrap">
 
-        {{-- Fila 1: búsqueda + contador + limpiar --}}
-        <div class="flex items-center gap-3 flex-wrap">
-            <div class="relative flex-1 min-w-[200px] max-w-xs">
+            {{-- Búsqueda --}}
+            <div class="relative">
                 <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
                     <svg class="w-3.5 h-3.5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
@@ -59,54 +59,42 @@
                 </div>
                 <input wire:model.live.debounce.300ms="search"
                        type="text"
-                       placeholder="Buscar nombre, teléfono o email..."
-                       class="w-full pl-9 pr-3 py-2 text-sm border border-gray-300 rounded-xl bg-white focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none transition">
+                       placeholder="Buscar..."
+                       class="pl-8 pr-3 py-1.5 text-sm border border-gray-300 rounded-lg bg-white focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none w-40 transition">
             </div>
 
-            <span class="text-xs text-gray-400 ml-auto">
-                {{ $customers->total() }} {{ $customers->total() === 1 ? 'cliente' : 'clientes' }}
-            </span>
+            <div class="w-px h-5 bg-gray-200 shrink-0"></div>
 
-            @if($search || $filterService || $filterStaff || $filterBranch || $filterDateFrom || $filterDateTo || $filterStatus)
-                <button wire:click="resetFilters"
-                        class="inline-flex items-center gap-1.5 text-xs text-indigo-600 hover:text-indigo-800 font-medium border border-indigo-200 hover:border-indigo-400 rounded-lg px-3 py-1.5 transition">
-                    <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
-                    </svg>
-                    Limpiar
-                </button>
-            @endif
-        </div>
-
-        {{-- Fila 2: selects + fechas --}}
-        <div class="flex flex-wrap items-center gap-2">
-
+            {{-- Servicio --}}
             <select wire:model.live="filterService"
-                    class="text-sm border border-gray-300 rounded-xl py-2 pl-3 pr-8 bg-white focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none {{ $filterService ? 'border-indigo-400 text-indigo-700 bg-indigo-50' : '' }}">
+                    class="text-sm border rounded-lg py-1.5 pl-2.5 pr-7 bg-white focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none {{ $filterService ? 'border-indigo-400 text-indigo-700 bg-indigo-50' : 'border-gray-300' }}">
                 <option value="">Servicio</option>
                 @foreach($services as $service)
                     <option value="{{ $service->id }}">{{ $service->name }}</option>
                 @endforeach
             </select>
 
+            {{-- Profesional --}}
             <select wire:model.live="filterStaff"
-                    class="text-sm border border-gray-300 rounded-xl py-2 pl-3 pr-8 bg-white focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none {{ $filterStaff ? 'border-indigo-400 text-indigo-700 bg-indigo-50' : '' }}">
+                    class="text-sm border rounded-lg py-1.5 pl-2.5 pr-7 bg-white focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none {{ $filterStaff ? 'border-indigo-400 text-indigo-700 bg-indigo-50' : 'border-gray-300' }}">
                 <option value="">Profesional</option>
                 @foreach($staffMembers as $staff)
                     <option value="{{ $staff->id }}">{{ $staff->name }}</option>
                 @endforeach
             </select>
 
+            {{-- Negocio --}}
             <select wire:model.live="filterBranch"
-                    class="text-sm border border-gray-300 rounded-xl py-2 pl-3 pr-8 bg-white focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none {{ $filterBranch ? 'border-indigo-400 text-indigo-700 bg-indigo-50' : '' }}">
-                <option value="">Negocio / Sucursal</option>
+                    class="text-sm border rounded-lg py-1.5 pl-2.5 pr-7 bg-white focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none {{ $filterBranch ? 'border-indigo-400 text-indigo-700 bg-indigo-50' : 'border-gray-300' }}">
+                <option value="">Negocio</option>
                 @foreach($branches as $branch)
                     <option value="{{ $branch->id }}">{{ $branch->name }}</option>
                 @endforeach
             </select>
 
+            {{-- Estado --}}
             <select wire:model.live="filterStatus"
-                    class="text-sm border border-gray-300 rounded-xl py-2 pl-3 pr-8 bg-white focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none {{ $filterStatus ? 'border-indigo-400 text-indigo-700 bg-indigo-50' : '' }}">
+                    class="text-sm border rounded-lg py-1.5 pl-2.5 pr-7 bg-white focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none {{ $filterStatus ? 'border-indigo-400 text-indigo-700 bg-indigo-50' : 'border-gray-300' }}">
                 <option value="">Estado</option>
                 <option value="nuevo">Nuevo</option>
                 <option value="regular">Regular</option>
@@ -114,15 +102,29 @@
                 <option value="inactivo">Inactivo</option>
             </select>
 
-            <div class="flex items-center gap-1.5">
-                <span class="text-xs text-gray-400 shrink-0">Desde</span>
-                <input wire:model.live="filterDateFrom" type="date"
-                       class="text-sm border border-gray-300 rounded-xl py-2 px-3 bg-white focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none {{ $filterDateFrom ? 'border-indigo-400 bg-indigo-50' : '' }}">
-                <span class="text-xs text-gray-400 shrink-0">hasta</span>
-                <input wire:model.live="filterDateTo" type="date"
-                       class="text-sm border border-gray-300 rounded-xl py-2 px-3 bg-white focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none {{ $filterDateTo ? 'border-indigo-400 bg-indigo-50' : '' }}">
-            </div>
+            <div class="w-px h-5 bg-gray-200 shrink-0"></div>
 
+            {{-- Fechas --}}
+            <input wire:model.live="filterDateFrom" type="date"
+                   class="text-sm border rounded-lg py-1.5 px-2.5 bg-white focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none {{ $filterDateFrom ? 'border-indigo-400 bg-indigo-50' : 'border-gray-300' }}">
+            <span class="text-xs text-gray-400 shrink-0">—</span>
+            <input wire:model.live="filterDateTo" type="date"
+                   class="text-sm border rounded-lg py-1.5 px-2.5 bg-white focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none {{ $filterDateTo ? 'border-indigo-400 bg-indigo-50' : 'border-gray-300' }}">
+
+            {{-- Limpiar + contador --}}
+            @if($search || $filterService || $filterStaff || $filterBranch || $filterDateFrom || $filterDateTo || $filterStatus)
+                <button wire:click="resetFilters"
+                        class="inline-flex items-center gap-1 text-xs text-indigo-600 hover:text-indigo-800 font-medium border border-indigo-200 hover:border-indigo-400 rounded-lg px-2.5 py-1.5 transition shrink-0">
+                    <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+                    </svg>
+                    Limpiar
+                </button>
+            @endif
+
+            <span class="ml-auto text-xs text-gray-400 shrink-0">
+                {{ $customers->total() }} {{ $customers->total() === 1 ? 'cliente' : 'clientes' }}
+            </span>
         </div>
     </div>
 
@@ -339,13 +341,29 @@
 
         {{-- Paginación --}}
         <div class="px-4 py-3 border-t border-gray-100 flex flex-wrap items-center justify-between gap-3">
-            <p class="text-xs text-gray-500">
-                @if($customers->total() > 0)
-                    Mostrando {{ $customers->firstItem() }}–{{ $customers->lastItem() }} de {{ number_format($customers->total()) }} clientes
-                @else
-                    Sin resultados
-                @endif
-            </p>
+
+            {{-- Izquierda: info + selector por página --}}
+            <div class="flex items-center gap-3">
+                <p class="text-xs text-gray-500">
+                    @if($customers->total() > 0)
+                        Mostrando {{ $customers->firstItem() }}–{{ $customers->lastItem() }} de {{ number_format($customers->total()) }} clientes
+                    @else
+                        Sin resultados
+                    @endif
+                </p>
+                <div class="flex items-center gap-1.5">
+                    <span class="text-xs text-gray-400">Ver</span>
+                    <select wire:model.live="perPage"
+                            class="text-xs border border-gray-200 rounded-lg py-1 pl-2 pr-6 bg-white focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none">
+                        <option value="5">5</option>
+                        <option value="10">10</option>
+                        <option value="15">15</option>
+                        <option value="20">20</option>
+                        <option value="50">50</option>
+                    </select>
+                    <span class="text-xs text-gray-400">por página</span>
+                </div>
+            </div>
 
             @if($customers->hasPages())
                 <div class="flex items-center gap-1">
