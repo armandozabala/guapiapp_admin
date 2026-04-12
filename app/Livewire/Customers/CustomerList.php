@@ -129,12 +129,13 @@ class CustomerList extends Component
         }
 
         // Ordenamiento
+        $dir = in_array(strtolower($this->sortDir), ['asc', 'desc']) ? $this->sortDir : 'desc';
         $query = match ($this->sortBy) {
-            'name'             => $query->orderBy('name', $this->sortDir),
-            'total_reservas'   => $query->orderBy('appointments_count', $this->sortDir),
-            'primera_visita'   => $query->orderBy('appointments_min_scheduled_at', $this->sortDir),
+            'name'             => $query->orderBy('name', $dir),
+            'total_reservas'   => $query->orderBy('appointments_count', $dir),
+            'primera_visita'   => $query->orderBy('appointments_min_scheduled_at', $dir),
             default            => $query->orderByRaw(
-                "CASE WHEN appointments_max_scheduled_at IS NULL THEN 1 ELSE 0 END, appointments_max_scheduled_at {$this->sortDir}"
+                "CASE WHEN appointments_max_scheduled_at IS NULL THEN 1 ELSE 0 END, appointments_max_scheduled_at {$dir}"
             ),
         };
 
@@ -243,7 +244,7 @@ class CustomerList extends Component
     }
 
     // ── Helper: calcular estado de un contacto ────────────────────────────────
-    public function resolveStatus(Contact $contact): string
+    private function resolveStatus(Contact $contact): string
     {
         $count   = $contact->appointments_count ?? 0;
         $lastRaw = $contact->appointments_max_scheduled_at;
@@ -269,7 +270,7 @@ class CustomerList extends Component
         $stats    = $this->getStats();
         $clientIds = Client::pluck('id');
         $services = Service::whereIn('client_id', $clientIds)
-            ->orderBy('name')->get(['id', 'name']);
+            ->where('active', true)->orderBy('name')->get(['id', 'name']);
         $staffMembers = StaffMember::whereIn('client_id', $clientIds)
             ->where('active', true)->orderBy('name')->get(['id', 'name']);
         $branches = Branch::whereIn('client_id', $clientIds)
