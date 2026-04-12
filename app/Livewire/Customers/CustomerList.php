@@ -2,15 +2,18 @@
 
 namespace App\Livewire\Customers;
 
+use App\Actions\SendWhatsAppMessage;
 use App\Models\Appointment;
 use App\Models\Branch;
 use App\Models\Client;
 use App\Models\Contact;
+use App\Models\Conversation;
 use App\Models\Service;
 use App\Models\StaffMember;
 use Illuminate\Database\Eloquent\Builder;
 use Livewire\Component;
 use Livewire\WithPagination;
+use Throwable;
 
 class CustomerList extends Component
 {
@@ -27,6 +30,18 @@ class CustomerList extends Component
 
     // ── Paginación ────────────────────────────────────────────────────────────
     public int $perPage = 10;
+
+    // ── Selección de contactos ────────────────────────────────────────────────
+    public array $selectedContacts = [];
+    public bool  $selectAll        = false;
+
+    // ── Modal envío masivo ────────────────────────────────────────────────────
+    public bool   $showBulkModal    = false;
+    public int    $bulkStep         = 1;
+    public string $selectedTemplate = '';
+    public string $bulkMessage      = '';
+    public int    $sendingTotal     = 0;
+    public array  $sendErrors       = [];
 
     // ── Ordenamiento ──────────────────────────────────────────────────────────
     public string $sortBy  = 'last_appointment';
@@ -64,6 +79,154 @@ class CustomerList extends Component
         $this->filterDateTo   = '';
         $this->filterStatus   = '';
         $this->resetPage();
+    }
+
+    // ── Métodos de selección ──────────────────────────────────────────────────
+
+    public function toggleContact(int $id): void
+    {
+        if (in_array($id, $this->selectedContacts)) {
+            $this->selectedContacts = array_values(array_filter(
+                $this->selectedContacts, fn ($v) => $v !== $id
+            ));
+            $this->selectAll = false;
+        } else {
+            $this->selectedContacts[] = $id;
+        }
+    }
+
+    public function updatedSelectAll(bool $value): void
+    {
+        if ($value) {
+            $this->selectedContacts = $this->getCustomersQuery()
+                ->paginate($this->perPage)
+                ->pluck('id')
+                ->toArray();
+        } else {
+            $this->selectedContacts = [];
+        }
+    }
+
+    public function clearSelection(): void
+    {
+        $this->selectedContacts = [];
+        $this->selectAll        = false;
+    }
+
+    // ── Métodos del modal bulk ────────────────────────────────────────────────
+
+    public function openBulkModal(): void
+    {
+        $this->bulkStep         = 1;
+        $this->selectedTemplate = '';
+        $this->bulkMessage      = '';
+        $this->sendingTotal     = 0;
+        $this->sendErrors       = [];
+        $this->showBulkModal    = true;
+    }
+
+    public function selectTemplate(string $key): void
+    {
+        $this->selectedTemplate = $key;
+        $this->bulkMessage      = $this->getBulkTemplates()[$key]['body'] ?? '';
+    }
+
+    public function nextStep(): void
+    {
+        $this->validate(['bulkMessage' => 'required|max:4096']);
+        $this->bulkStep = 2;
+    }
+
+    public function prevStep(): void
+    {
+        $this->bulkStep = 1;
+    }
+
+    public function closeBulkModal(): void
+    {
+        $this->showBulkModal    = false;
+        $this->bulkStep         = 1;
+        $this->bulkMessage      = '';
+        $this->selectedTemplate = '';
+        $this->sendErrors       = [];
+    }
+
+    public function closeBulkModalAndClear(): void
+    {
+        $this->closeBulkModal();
+        $this->clearSelection();
+    }
+
+    public function sendBulk(SendWhatsAppMessage $action): void
+    {
+        $this->validate(['bulkMessage' => 'required|max:4096']);
+
+        $contacts = Contact::with('client')
+            ->whereIn('id', $this->selectedContacts)
+            ->get();
+
+        $this->sendingTotal = $contacts->count();
+        $this->sendErrors   = [];
+
+        foreach ($contacts as $contact) {
+            try {
+                $conversation = Conversation::firstOrCreate(
+                    ['client_id' => $contact->client_id, 'contact_id' => $contact->id],
+                    ['status' => 'open', 'unread_count' => 0]
+                );
+                $conversation->load(['client', 'contact']);
+
+                $action->execute($conversation, $this->bulkMessage);
+            } catch (Throwable $e) {
+                $this->sendErrors[] = $contact->name ?? $contact->phone;
+            }
+        }
+
+        $this->bulkStep = 3;
+    }
+
+    // ── Plantillas predefinidas ───────────────────────────────────────────────
+
+    public function getBulkTemplates(): array
+    {
+        return [
+            'sin_verte' => [
+                'emoji'  => '👋',
+                'title'  => 'Tanto tiempo sin verte',
+                'desc'   => 'Reactivar clientes inactivos',
+                'body'   => '¡Hola! 👋 Hace tiempo que no te vemos por aquí y nos gustaría saber cómo estás. Te esperamos con los mejores servicios. ¡Reservá tu turno y te esperamos con gusto! 😊',
+            ],
+            'oferta' => [
+                'emoji'  => '🎉',
+                'title'  => 'Oferta especial',
+                'desc'   => 'Descuentos y promociones',
+                'body'   => '¡Hola! 🎉 Tenemos una oferta especial para ti. Esta semana contamos con descuentos exclusivos en nuestros servicios. ¡No te lo pierdas y reservá tu turno ahora! ✨',
+            ],
+            'novedad' => [
+                'emoji'  => '📢',
+                'title'  => 'Novedad / Nuevo servicio',
+                'desc'   => 'Anunciar algo nuevo',
+                'body'   => '¡Hola! 📢 Tenemos novedades para ti. Incorporamos nuevos servicios que creemos que te van a encantar. ¡Pasate a conocerlos y reservá tu cita! 🙌',
+            ],
+            'visitanos' => [
+                'emoji'  => '🏠',
+                'title'  => 'Visítanos',
+                'desc'   => 'Invitar a reservar',
+                'body'   => '¡Hola! 🏠 Te invitamos a visitarnos. Nuestro equipo está listo para atenderte con todo el cariño de siempre. ¡Reservá tu turno y te esperamos! 💫',
+            ],
+            'felicitacion' => [
+                'emoji'  => '🎂',
+                'title'  => 'Felicitación',
+                'desc'   => 'Cumpleaños u ocasión especial',
+                'body'   => '¡Hola! 🎂 Queremos felicitarte en este día especial. Gracias por confiar en nosotros. ¡Tenemos algo especial esperándote, pasate a visitarnos! 🥳',
+            ],
+            'personalizado' => [
+                'emoji'  => '✍️',
+                'title'  => 'Mensaje personalizado',
+                'desc'   => 'Escribir desde cero',
+                'body'   => '',
+            ],
+        ];
     }
 
     // ── Query base (reutilizada en render() y exportCsv()) ────────────────────
@@ -292,9 +455,10 @@ class CustomerList extends Component
         $branches = Branch::whereIn('client_id', $clientIds)
             ->where('active', true)->orderBy('name')->get(['id', 'name']);
         $resolveStatus = fn(Contact $contact): string => $this->resolveStatus($contact);
+        $bulkTemplates = $this->getBulkTemplates();
 
         return view('livewire.customers.customer-list', compact(
-            'customers', 'stats', 'services', 'staffMembers', 'branches', 'resolveStatus'
+            'customers', 'stats', 'services', 'staffMembers', 'branches', 'resolveStatus', 'bulkTemplates'
         ));
     }
 }
