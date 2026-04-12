@@ -2,19 +2,22 @@
     $colPct   = $colPct ?? 0;
     $widthPct = $widthPct ?? 100;
 
-    // Status colors: pending=amber, confirmed=green, attended=blue, no_show=purple, cancelled=gray
-    $color = match($appt->status) {
-        'pending'   => '#d97706',
-        'confirmed' => '#16a34a',
+    // Attendance takes priority over status for color
+    // attendance: attended=blue, no_show=purple
+    // status: confirmed=green, pending=amber, cancelled=gray
+    $colorKey = $appt->attendance ?? $appt->status;
+    $color = match($colorKey) {
         'attended'  => '#2563eb',
         'no_show'   => '#7c3aed',
+        'confirmed' => '#16a34a',
+        'pending'   => '#d97706',
         default     => '#9ca3af', // cancelled
     };
-    $bgColor = match($appt->status) {
-        'pending'   => '#fef3c7',
-        'confirmed' => '#dcfce7',
+    $bgColor = match($colorKey) {
         'attended'  => '#dbeafe',
         'no_show'   => '#ede9fe',
+        'confirmed' => '#dcfce7',
+        'pending'   => '#fef3c7',
         default     => '#f3f4f6', // cancelled
     };
 
@@ -118,13 +121,13 @@
                 </div>
             </div>
             @php
-                $statusLabel = match($appt->status) {
-                    'pending'   => 'Pendiente',
-                    'confirmed' => 'Confirmada',
-                    'attended'  => 'Asistió',
-                    'no_show'   => 'No asistió',
-                    default     => 'Cancelada',
-                };
+                $statusLabel = $appt->attendance
+                    ? ($appt->attendance === 'attended' ? 'Asistió' : 'No asistió')
+                    : match($appt->status) {
+                        'pending'   => 'Pendiente',
+                        'confirmed' => 'Confirmada',
+                        default     => 'Cancelada',
+                    };
             @endphp
             <div class="flex items-center gap-1">
                 <span class="w-1.5 h-1.5 rounded-full shrink-0" style="background-color:{{ $color }}"></span>
@@ -161,13 +164,13 @@
                 </button>
             </div>
             @php
-                $statusLabel = match($appt->status) {
-                    'pending'   => 'Pendiente',
-                    'confirmed' => 'Confirmada',
-                    'attended'  => 'Asistió',
-                    'no_show'   => 'No asistió',
-                    default     => 'Cancelada',
-                };
+                $statusLabel = $appt->attendance
+                    ? ($appt->attendance === 'attended' ? 'Asistió' : 'No asistió')
+                    : match($appt->status) {
+                        'pending'   => 'Pendiente',
+                        'confirmed' => 'Confirmada',
+                        default     => 'Cancelada',
+                    };
             @endphp
             <div class="flex items-center gap-1">
                 <span class="w-1.5 h-1.5 rounded-full shrink-0" style="background-color:{{ $color }}"></span>
@@ -216,13 +219,13 @@
                 </button>
             </div>
             @php
-                $statusLabel5 = match($appt->status) {
-                    'pending'   => 'Pendiente',
-                    'confirmed' => 'Confirmada',
-                    'attended'  => 'Asistió',
-                    'no_show'   => 'No asistió',
-                    default     => 'Cancelada',
-                };
+                $statusLabel5 = $appt->attendance
+                    ? ($appt->attendance === 'attended' ? 'Asistió' : 'No asistió')
+                    : match($appt->status) {
+                        'pending'   => 'Pendiente',
+                        'confirmed' => 'Confirmada',
+                        default     => 'Cancelada',
+                    };
             @endphp
             <div class="flex items-center justify-between gap-1">
                 <div class="flex items-center gap-1">

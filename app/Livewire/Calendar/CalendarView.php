@@ -73,6 +73,7 @@ class CalendarView extends Component
     public ?int $editClientId = null;
     public ?int $editBranchId = null;
     public string $editStatus = 'pending';
+    public ?string $editAttendance = null; // 'attended' | 'no_show' | null
 
     // Edit contact (inline within edit modal)
     public bool $editingContact = false;
@@ -402,8 +403,9 @@ class CalendarView extends Component
         $this->editServiceId = $appt->service_id;
         $this->editStaffId   = $appt->staff_member_id;
         $this->editClientId  = $appt->client_id;
-        $this->editBranchId  = $appt->branch_id ?? $this->filterBranchId;
-        $this->editStatus    = $appt->status;
+        $this->editBranchId   = $appt->branch_id ?? $this->filterBranchId;
+        $this->editStatus     = $appt->status;
+        $this->editAttendance = $appt->attendance;
         $this->editingContact = false;
         $this->showEdit       = true;
         unset($this->currentEditAppt);
@@ -530,7 +532,8 @@ class CalendarView extends Component
             'editDate'      => 'required|date',
             'editTime'      => 'required',
             'editServiceId' => 'required|exists:services,id',
-            'editStatus'    => 'required|in:pending,confirmed,attended,no_show',
+            'editStatus'     => 'required|in:pending,confirmed',
+            'editAttendance' => 'nullable|in:attended,no_show',
         ];
 
         // Si hay datos de pago cargados, validarlos también
@@ -562,6 +565,7 @@ class CalendarView extends Component
             'staff_member_id' => $this->editStaffId,
             'notes'           => $this->editNotes ?: null,
             'status'          => $this->editStatus,
+            'attendance'      => $this->editAttendance ?: null,
         ];
 
         if ($nowConfirming) {

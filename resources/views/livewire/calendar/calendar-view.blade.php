@@ -900,27 +900,28 @@
                             {{-- Appointments --}}
                             @foreach(array_slice($dayAppts, 0, 3) as $appt)
                                 @php
-                                    $mColor = match($appt->status) {
-                                        'pending'   => '#d97706',
-                                        'confirmed' => '#16a34a',
+                                    $mColorKey = $appt->attendance ?? $appt->status;
+                                    $mColor = match($mColorKey) {
                                         'attended'  => '#2563eb',
                                         'no_show'   => '#7c3aed',
+                                        'confirmed' => '#16a34a',
+                                        'pending'   => '#d97706',
                                         default     => '#9ca3af',
                                     };
-                                    $mBgColor = match($appt->status) {
-                                        'pending'   => '#fef3c7',
-                                        'confirmed' => '#dcfce7',
+                                    $mBgColor = match($mColorKey) {
                                         'attended'  => '#dbeafe',
                                         'no_show'   => '#ede9fe',
+                                        'confirmed' => '#dcfce7',
+                                        'pending'   => '#fef3c7',
                                         default     => '#f3f4f6',
                                     };
-                                    $mLabel = match($appt->status) {
-                                        'pending'   => 'Pendiente',
-                                        'confirmed' => 'Confirmada',
-                                        'attended'  => 'Asistió',
-                                        'no_show'   => 'No asistió',
-                                        default     => '',
-                                    };
+                                    $mLabel = $appt->attendance
+                                        ? ($appt->attendance === 'attended' ? 'Asistió' : 'No asistió')
+                                        : match($appt->status) {
+                                            'pending'   => 'Pendiente',
+                                            'confirmed' => 'Confirmada',
+                                            default     => '',
+                                        };
                                 @endphp
                                 <div class="relative flex items-center group/mappt rounded-md mb-1 overflow-hidden
                                             {{ $appt->isPending() ? 'border border-dashed border-amber-300' : '' }}
@@ -1812,9 +1813,8 @@
 
                     {{-- Status --}}
                     <div>
-                        <label class="block text-sm font-medium text-gray-700 mb-1.5">Estado</label>
-                        {{-- Fila 1: estados base --}}
-                        <div class="flex gap-2 mb-2">
+                        <label class="block text-sm font-medium text-gray-700 mb-1.5">Confirmación</label>
+                        <div class="flex gap-2">
                             <button type="button" wire:click="$set('editStatus', 'pending')"
                                 class="flex-1 flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg border text-xs font-semibold transition-all
                                        {{ $editStatus === 'pending'
@@ -1832,20 +1832,31 @@
                                 Confirmada
                             </button>
                         </div>
-                        {{-- Fila 2: asistencia (día de la cita) --}}
-                        <p class="text-[10px] text-gray-400 font-medium uppercase tracking-wide mb-1.5">Asistencia</p>
+                    </div>
+
+                    {{-- Asistencia (independiente del status de confirmación) --}}
+                    <div>
+                        <div class="flex items-center justify-between mb-1.5">
+                            <label class="block text-sm font-medium text-gray-700">Asistencia</label>
+                            @if($editAttendance)
+                                <button type="button" wire:click="$set('editAttendance', null)"
+                                    class="text-[10px] text-gray-400 hover:text-gray-600 underline">
+                                    Limpiar
+                                </button>
+                            @endif
+                        </div>
                         <div class="flex gap-2">
-                            <button type="button" wire:click="$set('editStatus', 'attended')"
+                            <button type="button" wire:click="$set('editAttendance', 'attended')"
                                 class="flex-1 flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg border text-xs font-semibold transition-all
-                                       {{ $editStatus === 'attended'
+                                       {{ $editAttendance === 'attended'
                                            ? 'bg-blue-50 border-blue-500 text-blue-700'
                                            : 'border-gray-200 text-gray-400 hover:border-gray-300 hover:text-gray-600' }}">
                                 <span class="w-2 h-2 rounded-full bg-blue-500 shrink-0"></span>
                                 Asistió
                             </button>
-                            <button type="button" wire:click="$set('editStatus', 'no_show')"
+                            <button type="button" wire:click="$set('editAttendance', 'no_show')"
                                 class="flex-1 flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg border text-xs font-semibold transition-all
-                                       {{ $editStatus === 'no_show'
+                                       {{ $editAttendance === 'no_show'
                                            ? 'bg-purple-50 border-purple-500 text-purple-700'
                                            : 'border-gray-200 text-gray-400 hover:border-gray-300 hover:text-gray-600' }}">
                                 <span class="w-2 h-2 rounded-full bg-purple-500 shrink-0"></span>
