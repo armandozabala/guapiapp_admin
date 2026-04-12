@@ -1749,13 +1749,13 @@
                     <div class="grid grid-cols-2 gap-4">
                         <div>
                             <label class="block text-sm font-medium text-gray-700 mb-1.5">Fecha</label>
-                            <input wire:model="editDate" type="date"
+                            <input wire:model.live="editDate" type="date"
                                 class="w-full border border-gray-300 rounded-lg px-3 py-2.5 text-sm focus:ring-2 focus:ring-blue-500 focus:border-transparent">
                             @error('editDate') <p class="text-red-500 text-xs mt-1">{{ $message }}</p> @enderror
                         </div>
                         <div>
                             <label class="block text-sm font-medium text-gray-700 mb-1.5">Hora</label>
-                            <input wire:model="editTime" type="time"
+                            <input wire:model.live="editTime" type="time"
                                 class="w-full border border-gray-300 rounded-lg px-3 py-2.5 text-sm focus:ring-2 focus:ring-blue-500 focus:border-transparent">
                             @error('editTime') <p class="text-red-500 text-xs mt-1">{{ $message }}</p> @enderror
                         </div>
@@ -1763,7 +1763,7 @@
 
                     <div>
                         <label class="block text-sm font-medium text-gray-700 mb-1.5">Servicio</label>
-                        <select wire:model="editServiceId"
+                        <select wire:model.live="editServiceId"
                             class="w-full border border-gray-300 rounded-lg px-3 py-2.5 text-sm focus:ring-2 focus:ring-blue-500 focus:border-transparent bg-white">
                             <option value="">Selecciona un servicio</option>
                             @foreach($editServices as $svc)
