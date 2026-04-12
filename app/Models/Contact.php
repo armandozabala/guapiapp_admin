@@ -24,4 +24,9 @@ class Contact extends Model
     {
         return $this->hasMany(Conversation::class);
     }
+
+    public function appointments(): HasMany
+    {
+        return $this->hasMany(Appointment::class);
+    }
 }
