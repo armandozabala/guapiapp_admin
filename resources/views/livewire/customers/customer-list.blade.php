@@ -134,6 +134,11 @@
             <table class="w-full min-w-[900px] text-sm">
                 <thead>
                     <tr class="bg-gray-50 border-b border-gray-100">
+                        <th class="px-4 py-3 w-10">
+                            <input type="checkbox"
+                                   wire:model.live="selectAll"
+                                   class="w-4 h-4 rounded border-gray-300 text-indigo-600 focus:ring-indigo-500 cursor-pointer">
+                        </th>
                         {{-- Nombre --}}
                         <th class="px-4 py-3 text-left">
                             <button wire:click="sortBy('name')"
@@ -240,7 +245,13 @@
                                 default     => 'bg-gray-100 text-gray-500',
                             };
                         @endphp
-                        <tr class="hover:bg-gray-50/70 transition-colors">
+                        <tr class="hover:bg-gray-50/70 transition-colors {{ in_array($contact->id, $selectedContacts) ? 'bg-indigo-50/60' : '' }}">
+                            <td class="px-4 py-3">
+                                <input type="checkbox"
+                                       wire:click="toggleContact({{ $contact->id }})"
+                                       @checked(in_array($contact->id, $selectedContacts))
+                                       class="w-4 h-4 rounded border-gray-300 text-indigo-600 focus:ring-indigo-500 cursor-pointer">
+                            </td>
                             {{-- Cliente --}}
                             <td class="px-4 py-3">
                                 <div class="flex items-center gap-2.5">
@@ -320,7 +331,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="10" class="px-4 py-16 text-center">
+                            <td colspan="11" class="px-4 py-16 text-center">
                                 <div class="flex flex-col items-center gap-2 text-gray-400">
                                     <svg class="w-10 h-10 opacity-30" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"/>
@@ -409,4 +420,37 @@
         </div>
     </div>
 
+    {{-- ── BARRA FLOTANTE DE SELECCIÓN ─────────────────────────────────── --}}
+    @if(count($selectedContacts) > 0)
+        <div class="fixed bottom-6 left-1/2 -translate-x-1/2 z-40"
+             x-data
+             x-transition:enter="transition ease-out duration-200"
+             x-transition:enter-start="opacity-0 translate-y-4"
+             x-transition:enter-end="opacity-100 translate-y-0"
+             x-transition:leave="transition ease-in duration-150"
+             x-transition:leave-start="opacity-100 translate-y-0"
+             x-transition:leave-end="opacity-0 translate-y-4">
+            <div class="flex items-center gap-3 bg-gray-900 text-white rounded-2xl px-5 py-3 shadow-2xl shadow-black/40 border border-gray-700">
+                <svg class="w-4 h-4 text-indigo-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/>
+                </svg>
+                <span class="text-sm font-semibold">
+                    <span class="text-indigo-400">{{ count($selectedContacts) }}</span>
+                    {{ count($selectedContacts) === 1 ? 'cliente seleccionado' : 'clientes seleccionados' }}
+                </span>
+                <button wire:click="clearSelection"
+                        class="text-xs text-gray-400 hover:text-white border border-gray-600 hover:border-gray-400 rounded-lg px-3 py-1.5 transition">
+                    Deseleccionar todo
+                </button>
+                <button wire:click="openBulkModal"
+                        class="flex items-center gap-1.5 text-sm font-semibold bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl px-4 py-1.5 transition">
+                    <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="currentColor">
+                        <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347z"/>
+                        <path d="M12 0C5.373 0 0 5.373 0 12c0 2.136.558 4.14 1.535 5.878L0 24l6.304-1.511A11.955 11.955 0 0012 24c6.627 0 12-5.373 12-12S18.627 0 12 0zm0 22c-1.978 0-3.82-.527-5.406-1.443l-.386-.23-4.002.958.99-3.903-.253-.4A9.962 9.962 0 012 12C2 6.477 6.477 2 12 2s10 4.477 10 10-4.477 10-10 10z"/>
+                    </svg>
+                    Enviar mensaje
+                </button>
+            </div>
+        </div>
+    @endif
 </div>
