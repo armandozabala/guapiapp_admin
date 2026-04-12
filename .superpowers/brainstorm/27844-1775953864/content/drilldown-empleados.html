@@ -1,0 +1,256 @@
+<h2>Drill-down: Reporte de Empleados</h2>
+<p class="subtitle">Ranking, rendimiento individual y tendencia de cada empleado</p>
+
+<div class="mockup">
+  <div class="mockup-header">👤 Reportes → Empleados</div>
+  <div class="mockup-body">
+
+    <!-- Filtros -->
+    <div style="display:flex;gap:8px;align-items:flex-end;margin-bottom:16px;flex-wrap:wrap;">
+      <div style="display:flex;flex-direction:column;gap:3px;">
+        <label style="font-size:10px;color:#64748b;">Negocio</label>
+        <select style="background:#1e293b;border:1px solid #334155;color:#94a3b8;padding:5px 10px;border-radius:6px;font-size:12px;">
+          <option>Todos los negocios</option>
+          <option>Salón Bello</option>
+          <option>Spa Relax</option>
+        </select>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:3px;">
+        <label style="font-size:10px;color:#64748b;">Sucursal</label>
+        <select style="background:#1e293b;border:1px solid #334155;color:#94a3b8;padding:5px 10px;border-radius:6px;font-size:12px;">
+          <option>Todas</option>
+          <option>Sede Principal</option>
+          <option>Chapinero</option>
+        </select>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:3px;">
+        <label style="font-size:10px;color:#64748b;">Período</label>
+        <select style="background:#1e293b;border:1px solid #334155;color:#94a3b8;padding:5px 10px;border-radius:6px;font-size:12px;">
+          <option>Este mes</option>
+          <option>Últimos 3 meses</option>
+          <option>Este año</option>
+        </select>
+      </div>
+      <button style="background:#22c55e22;color:#22c55e;border:1px solid #22c55e44;padding:5px 12px;border-radius:6px;font-size:12px;margin-left:auto;cursor:pointer;">⬇ Exportar</button>
+    </div>
+
+    <!-- Ranking por citas y por ingresos -->
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px;">
+
+      <!-- Ranking por citas -->
+      <div style="background:#1e293b;border-radius:8px;padding:14px;">
+        <div style="color:#94a3b8;font-size:11px;font-weight:600;text-transform:uppercase;margin-bottom:12px;">🏆 Ranking por citas</div>
+        <div style="display:flex;flex-direction:column;gap:9px;font-size:12px;">
+
+          <div>
+            <div style="display:flex;align-items:center;gap:8px;margin-bottom:4px;">
+              <div style="width:24px;height:24px;border-radius:50%;background:#f97316;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;color:white;flex-shrink:0;">M</div>
+              <span style="color:#f1f5f9;flex:1;">María G.</span>
+              <span style="color:#22c55e;font-weight:600;">32 citas ↑ 20%</span>
+            </div>
+            <div style="background:#0f172a;border-radius:99px;height:8px;">
+              <div style="background:#22c55e;width:100%;height:8px;border-radius:99px;"></div>
+            </div>
+            <div style="color:#64748b;font-size:10px;margin-top:2px;">$980K · Sede Principal</div>
+          </div>
+
+          <div>
+            <div style="display:flex;align-items:center;gap:8px;margin-bottom:4px;">
+              <div style="width:24px;height:24px;border-radius:50%;background:#6366f1;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;color:white;flex-shrink:0;">C</div>
+              <span style="color:#f1f5f9;flex:1;">Carlos V.</span>
+              <span style="color:#22c55e;font-weight:600;">27 citas ↑ 8%</span>
+            </div>
+            <div style="background:#0f172a;border-radius:99px;height:8px;">
+              <div style="background:#22c55e;width:84%;height:8px;border-radius:99px;"></div>
+            </div>
+            <div style="color:#64748b;font-size:10px;margin-top:2px;">$810K · Chapinero</div>
+          </div>
+
+          <div>
+            <div style="display:flex;align-items:center;gap:8px;margin-bottom:4px;">
+              <div style="width:24px;height:24px;border-radius:50%;background:#22c55e;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;color:white;flex-shrink:0;">A</div>
+              <span style="color:#f1f5f9;flex:1;">Andrea P.</span>
+              <span style="color:#3b82f6;font-weight:600;">21 citas → igual</span>
+            </div>
+            <div style="background:#0f172a;border-radius:99px;height:8px;">
+              <div style="background:#3b82f6;width:65%;height:8px;border-radius:99px;"></div>
+            </div>
+            <div style="color:#64748b;font-size:10px;margin-top:2px;">$630K · Sede Principal</div>
+          </div>
+
+          <div>
+            <div style="display:flex;align-items:center;gap:8px;margin-bottom:4px;">
+              <div style="width:24px;height:24px;border-radius:50%;background:#ec4899;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;color:white;flex-shrink:0;">L</div>
+              <span style="color:#f1f5f9;flex:1;">Luisa M.</span>
+              <span style="color:#ef4444;font-weight:600;">11 citas ↓ 15%</span>
+            </div>
+            <div style="background:#0f172a;border-radius:99px;height:8px;">
+              <div style="background:#ef4444;width:34%;height:8px;border-radius:99px;"></div>
+            </div>
+            <div style="color:#64748b;font-size:10px;margin-top:2px;">$330K · Salitre</div>
+          </div>
+
+        </div>
+      </div>
+
+      <!-- Ranking por ingresos -->
+      <div style="background:#1e293b;border-radius:8px;padding:14px;">
+        <div style="color:#94a3b8;font-size:11px;font-weight:600;text-transform:uppercase;margin-bottom:12px;">💰 Ranking por ingresos</div>
+        <div style="display:flex;flex-direction:column;gap:9px;font-size:12px;">
+
+          <div>
+            <div style="display:flex;align-items:center;gap:8px;margin-bottom:4px;">
+              <div style="width:24px;height:24px;border-radius:50%;background:#f97316;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;color:white;flex-shrink:0;">M</div>
+              <span style="color:#f1f5f9;flex:1;">María G.</span>
+              <span style="color:#34d399;font-weight:600;">$980K</span>
+            </div>
+            <div style="background:#0f172a;border-radius:99px;height:8px;">
+              <div style="background:#34d399;width:100%;height:8px;border-radius:99px;"></div>
+            </div>
+            <div style="color:#64748b;font-size:10px;margin-top:2px;">$30.6K por cita promedio</div>
+          </div>
+
+          <div>
+            <div style="display:flex;align-items:center;gap:8px;margin-bottom:4px;">
+              <div style="width:24px;height:24px;border-radius:50%;background:#6366f1;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;color:white;flex-shrink:0;">C</div>
+              <span style="color:#f1f5f9;flex:1;">Carlos V.</span>
+              <span style="color:#34d399;font-weight:600;">$810K</span>
+            </div>
+            <div style="background:#0f172a;border-radius:99px;height:8px;">
+              <div style="background:#34d399;width:82%;height:8px;border-radius:99px;"></div>
+            </div>
+            <div style="color:#64748b;font-size:10px;margin-top:2px;">$30K por cita promedio</div>
+          </div>
+
+          <div>
+            <div style="display:flex;align-items:center;gap:8px;margin-bottom:4px;">
+              <div style="width:24px;height:24px;border-radius:50%;background:#22c55e;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;color:white;flex-shrink:0;">A</div>
+              <span style="color:#f1f5f9;flex:1;">Andrea P.</span>
+              <span style="color:#34d399;font-weight:600;">$630K</span>
+            </div>
+            <div style="background:#0f172a;border-radius:99px;height:8px;">
+              <div style="background:#34d399;width:64%;height:8px;border-radius:99px;"></div>
+            </div>
+            <div style="color:#64748b;font-size:10px;margin-top:2px;">$30K por cita promedio</div>
+          </div>
+
+          <div>
+            <div style="display:flex;align-items:center;gap:8px;margin-bottom:4px;">
+              <div style="width:24px;height:24px;border-radius:50%;background:#ec4899;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;color:white;flex-shrink:0;">L</div>
+              <span style="color:#f1f5f9;flex:1;">Luisa M.</span>
+              <span style="color:#34d399;font-weight:600;">$330K</span>
+            </div>
+            <div style="background:#0f172a;border-radius:99px;height:8px;">
+              <div style="background:#34d399;width:33%;height:8px;border-radius:99px;"></div>
+            </div>
+            <div style="color:#64748b;font-size:10px;margin-top:2px;">$30K por cita promedio</div>
+          </div>
+
+        </div>
+      </div>
+    </div>
+
+    <!-- Métricas de calidad -->
+    <div style="background:#1e293b;border-radius:8px;overflow:hidden;margin-bottom:14px;">
+      <div style="background:#0f172a;padding:10px 12px;">
+        <span style="color:#94a3b8;font-size:11px;font-weight:600;text-transform:uppercase;">Métricas de calidad por empleado</span>
+      </div>
+      <table style="width:100%;border-collapse:collapse;font-size:12px;">
+        <thead>
+          <tr style="background:#0f172a;color:#64748b;text-transform:uppercase;font-size:10px;">
+            <th style="padding:8px 12px;text-align:left;">Empleado</th>
+            <th style="padding:8px 12px;text-align:right;">Confirmadas</th>
+            <th style="padding:8px 12px;text-align:right;">Canceladas</th>
+            <th style="padding:8px 12px;text-align:right;">Utilización</th>
+            <th style="padding:8px 12px;text-align:left;">Servicio top</th>
+            <th style="padding:8px 12px;text-align:center;">Tendencia</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr style="border-bottom:1px solid #334155;">
+            <td style="padding:8px 12px;">
+              <div style="display:flex;align-items:center;gap:8px;">
+                <div style="width:28px;height:28px;border-radius:50%;background:#f97316;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:white;">M</div>
+                <span style="color:#f1f5f9;font-weight:500;">María G.</span>
+              </div>
+            </td>
+            <td style="padding:8px 12px;text-align:right;color:#22c55e;font-weight:600;">95%</td>
+            <td style="padding:8px 12px;text-align:right;color:#22c55e;">3%</td>
+            <td style="padding:8px 12px;text-align:right;">
+              <span style="background:#22c55e22;color:#22c55e;padding:2px 8px;border-radius:99px;font-size:11px;">82%</span>
+            </td>
+            <td style="padding:8px 12px;color:#94a3b8;">✂️ Corte dama</td>
+            <td style="padding:8px 12px;text-align:center;color:#22c55e;font-weight:600;">↑ 20%</td>
+          </tr>
+          <tr style="border-bottom:1px solid #334155;">
+            <td style="padding:8px 12px;">
+              <div style="display:flex;align-items:center;gap:8px;">
+                <div style="width:28px;height:28px;border-radius:50%;background:#6366f1;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:white;">C</div>
+                <span style="color:#f1f5f9;font-weight:500;">Carlos V.</span>
+              </div>
+            </td>
+            <td style="padding:8px 12px;text-align:right;color:#22c55e;font-weight:600;">90%</td>
+            <td style="padding:8px 12px;text-align:right;color:#22c55e;">5%</td>
+            <td style="padding:8px 12px;text-align:right;">
+              <span style="background:#3b82f622;color:#60a5fa;padding:2px 8px;border-radius:99px;font-size:11px;">71%</span>
+            </td>
+            <td style="padding:8px 12px;color:#94a3b8;">🎨 Tinte</td>
+            <td style="padding:8px 12px;text-align:center;color:#22c55e;font-weight:600;">↑ 8%</td>
+          </tr>
+          <tr style="border-bottom:1px solid #334155;">
+            <td style="padding:8px 12px;">
+              <div style="display:flex;align-items:center;gap:8px;">
+                <div style="width:28px;height:28px;border-radius:50%;background:#22c55e;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:white;">A</div>
+                <span style="color:#f1f5f9;font-weight:500;">Andrea P.</span>
+              </div>
+            </td>
+            <td style="padding:8px 12px;text-align:right;color:#22c55e;font-weight:600;">88%</td>
+            <td style="padding:8px 12px;text-align:right;color:#f59e0b;">8%</td>
+            <td style="padding:8px 12px;text-align:right;">
+              <span style="background:#3b82f622;color:#60a5fa;padding:2px 8px;border-radius:99px;font-size:11px;">65%</span>
+            </td>
+            <td style="padding:8px 12px;color:#94a3b8;">💅 Manicure</td>
+            <td style="padding:8px 12px;text-align:center;color:#64748b;font-weight:600;">→ 0%</td>
+          </tr>
+          <tr>
+            <td style="padding:8px 12px;">
+              <div style="display:flex;align-items:center;gap:8px;">
+                <div style="width:28px;height:28px;border-radius:50%;background:#ec4899;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:white;">L</div>
+                <span style="color:#f1f5f9;font-weight:500;">Luisa M.</span>
+              </div>
+            </td>
+            <td style="padding:8px 12px;text-align:right;color:#f59e0b;font-weight:600;">78%</td>
+            <td style="padding:8px 12px;text-align:right;color:#ef4444;">14%</td>
+            <td style="padding:8px 12px;text-align:right;">
+              <span style="background:#ef444422;color:#f87171;padding:2px 8px;border-radius:99px;font-size:11px;">41%</span>
+            </td>
+            <td style="padding:8px 12px;color:#94a3b8;">💅 Manicure</td>
+            <td style="padding:8px 12px;text-align:center;color:#ef4444;font-weight:600;">↓ 15%</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Insights automáticos -->
+    <div style="color:#94a3b8;font-size:11px;font-weight:600;text-transform:uppercase;margin-bottom:8px;">💡 Insights automáticos</div>
+    <div style="display:flex;flex-direction:column;gap:8px;">
+      <div style="background:#1e3a1e;border:1px solid #22c55e44;border-radius:8px;padding:10px;display:flex;gap:10px;align-items:flex-start;">
+        <span style="font-size:16px;flex-shrink:0;">⭐</span>
+        <div>
+          <div style="color:#4ade80;font-size:12px;font-weight:600;margin-bottom:2px;">María G. es la empleada con mayor crecimiento</div>
+          <div style="color:#94a3b8;font-size:12px;">Subió 20% en citas este mes con 95% de confirmación. <strong style="color:#f1f5f9;">Considera asignarle más servicios o promoverla como referente del equipo.</strong></div>
+        </div>
+      </div>
+      <div style="background:#3a1e1e;border:1px solid #ef444444;border-radius:8px;padding:10px;display:flex;gap:10px;align-items:flex-start;">
+        <span style="font-size:16px;flex-shrink:0;">⚠️</span>
+        <div>
+          <div style="color:#f87171;font-size:12px;font-weight:600;margin-bottom:2px;">Luisa M. tiene señales de alerta</div>
+          <div style="color:#94a3b8;font-size:12px;">41% de utilización, 14% de cancelaciones y bajando 15%. <strong style="color:#f1f5f9;">Puede ser un tema de disponibilidad o de asignación de servicios — vale la pena revisar su agenda.</strong></div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<p style="text-align:center;color:#64748b;font-size:12px;margin-top:12px;">¿Así queda el reporte de Empleados? ¿Algo que cambiar o agregar?</p>

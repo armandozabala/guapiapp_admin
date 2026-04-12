@@ -1,0 +1,114 @@
+<h2>Dos perspectivas del mismo módulo</h2>
+<p class="subtitle">El dashboard cambia según quién está logueado — aquí te muestro la diferencia</p>
+
+<div class="split">
+
+  <!-- VISTA ADMIN PLATAFORMA -->
+  <div class="mockup">
+    <div class="mockup-header" style="background:#1e3a5f;color:#60a5fa;">👑 Vista: Admin de Plataforma (tú)</div>
+    <div class="mockup-body">
+      <div style="font-size:11px;color:#94a3b8;margin-bottom:10px;">Ve TODOS los negocios de sus tenants</div>
+
+      <div style="display:flex;gap:6px;margin-bottom:10px;">
+        <select style="background:#1e293b;border:1px solid #334155;color:#94a3b8;padding:4px 8px;border-radius:4px;font-size:11px;flex:1;">
+          <option>Todos los negocios</option>
+          <option>Salón Bello</option>
+          <option>Spa Relax</option>
+        </select>
+        <select style="background:#1e293b;border:1px solid #334155;color:#94a3b8;padding:4px 8px;border-radius:4px;font-size:11px;flex:1;">
+          <option>Este mes</option>
+        </select>
+      </div>
+
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:10px;">
+        <div style="background:#1e293b;border-radius:6px;padding:8px;border-left:3px solid #3b82f6;">
+          <div style="color:#64748b;font-size:10px;">CITAS (todos)</div>
+          <div style="color:#f1f5f9;font-size:18px;font-weight:700;">142</div>
+        </div>
+        <div style="background:#1e293b;border-radius:6px;padding:8px;border-left:3px solid #22c55e;">
+          <div style="color:#64748b;font-size:10px;">INGRESOS (todos)</div>
+          <div style="color:#f1f5f9;font-size:18px;font-weight:700;">$4.2M</div>
+        </div>
+      </div>
+
+      <div style="background:#1e293b;border-radius:6px;padding:8px;">
+        <div style="color:#94a3b8;font-size:11px;margin-bottom:6px;">Ranking de negocios</div>
+        <div style="font-size:11px;">
+          <div style="display:flex;justify-content:space-between;padding:3px 0;border-bottom:1px solid #334155;color:#f1f5f9;">
+            <span>🥇 Salón Bello</span><span style="color:#34d399;">$1.8M · 58 citas</span>
+          </div>
+          <div style="display:flex;justify-content:space-between;padding:3px 0;border-bottom:1px solid #334155;color:#f1f5f9;">
+            <span>🥈 Spa Relax</span><span style="color:#34d399;">$1.2M · 47 citas</span>
+          </div>
+          <div style="display:flex;justify-content:space-between;padding:3px 0;color:#f1f5f9;">
+            <span>🥉 Clínica Nova</span><span style="color:#34d399;">$890K · 37 citas</span>
+          </div>
+        </div>
+      </div>
+
+      <div style="margin-top:8px;background:#1e293b;border-radius:6px;padding:8px;">
+        <div style="color:#94a3b8;font-size:11px;margin-bottom:4px;">Filtrar por negocio para ver su detalle</div>
+        <div style="background:#1e3a5f;color:#60a5fa;font-size:11px;padding:4px 8px;border-radius:4px;display:inline-block;cursor:pointer;">Seleccionar negocio →</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- VISTA DUEÑO DE NEGOCIO -->
+  <div class="mockup">
+    <div class="mockup-header" style="background:#1a2e1a;color:#4ade80;">🏢 Vista: Dueño del Negocio</div>
+    <div class="mockup-body">
+      <div style="font-size:11px;color:#94a3b8;margin-bottom:10px;">Ve SOLO los datos de su propio negocio</div>
+
+      <div style="background:#1e293b;border-radius:6px;padding:8px;margin-bottom:10px;display:flex;align-items:center;gap:8px;">
+        <div style="width:32px;height:32px;background:#22c55e;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700;color:white;font-size:13px;">S</div>
+        <div>
+          <div style="color:#f1f5f9;font-size:13px;font-weight:600;">Salón Bello</div>
+          <div style="color:#64748b;font-size:10px;">2 sucursales · 4 empleados</div>
+        </div>
+        <select style="background:#1e293b;border:1px solid #334155;color:#94a3b8;padding:4px 8px;border-radius:4px;font-size:11px;margin-left:auto;">
+          <option>Este mes</option>
+        </select>
+      </div>
+
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:10px;">
+        <div style="background:#1e293b;border-radius:6px;padding:8px;border-left:3px solid #22c55e;">
+          <div style="color:#64748b;font-size:10px;">MIS CITAS</div>
+          <div style="color:#f1f5f9;font-size:18px;font-weight:700;">58</div>
+          <div style="color:#22c55e;font-size:10px;">↑ 15% este mes</div>
+        </div>
+        <div style="background:#1e293b;border-radius:6px;padding:8px;border-left:3px solid #22c55e;">
+          <div style="color:#64748b;font-size:10px;">MIS INGRESOS</div>
+          <div style="color:#f1f5f9;font-size:18px;font-weight:700;">$1.8M</div>
+          <div style="color:#22c55e;font-size:10px;">↑ 8% este mes</div>
+        </div>
+      </div>
+
+      <div style="background:#1e293b;border-radius:6px;padding:8px;margin-bottom:8px;">
+        <div style="color:#94a3b8;font-size:11px;margin-bottom:6px;">Mis empleados este mes</div>
+        <div style="font-size:11px;">
+          <div style="display:flex;justify-content:space-between;padding:3px 0;border-bottom:1px solid #334155;color:#f1f5f9;">
+            <span>🥇 María</span><span style="color:#fb923c;">32 citas · $980K</span>
+          </div>
+          <div style="display:flex;justify-content:space-between;padding:3px 0;color:#f1f5f9;">
+            <span>🥈 Carlos</span><span style="color:#fb923c;">26 citas · $820K</span>
+          </div>
+        </div>
+      </div>
+
+      <div style="background:#1e293b;border-radius:6px;padding:8px;">
+        <div style="color:#94a3b8;font-size:11px;margin-bottom:4px;">Servicio más solicitado</div>
+        <div style="color:#f1f5f9;font-size:13px;font-weight:600;">✂️ Corte de cabello <span style="color:#ec4899;font-weight:400;font-size:11px;">— 42% de citas</span></div>
+      </div>
+
+    </div>
+  </div>
+
+</div>
+
+<div style="background:#0f172a;border:1px solid #334155;border-radius:8px;padding:12px;margin-top:14px;text-align:center;">
+  <p style="color:#94a3b8;font-size:13px;margin:0;">
+    ✅ <strong style="color:#f1f5f9;">Un solo módulo, dos experiencias:</strong> el sistema detecta el rol automáticamente y muestra la vista correcta
+  </p>
+</div>
+
+<p style="text-align:center;color:#64748b;font-size:12px;margin-top:10px;">¿Tiene sentido esta separación? ¿Algo que ajustar?</p>

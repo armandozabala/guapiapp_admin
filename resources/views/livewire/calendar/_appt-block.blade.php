@@ -2,12 +2,21 @@
     $colPct   = $colPct ?? 0;
     $widthPct = $widthPct ?? 100;
 
-    $color = $appt->isCancelled()
-        ? '#9ca3af'
-        : ($appt->isPending() ? '#d97706' : '#16a34a');
-    $bgColor = $appt->isCancelled()
-        ? '#f3f4f6'
-        : ($appt->isPending() ? '#fef3c7' : '#dcfce7');
+    // Status colors: pending=amber, confirmed=green, attended=blue, no_show=purple, cancelled=gray
+    $color = match($appt->status) {
+        'pending'   => '#d97706',
+        'confirmed' => '#16a34a',
+        'attended'  => '#2563eb',
+        'no_show'   => '#7c3aed',
+        default     => '#9ca3af', // cancelled
+    };
+    $bgColor = match($appt->status) {
+        'pending'   => '#fef3c7',
+        'confirmed' => '#dcfce7',
+        'attended'  => '#dbeafe',
+        'no_show'   => '#ede9fe',
+        default     => '#f3f4f6', // cancelled
+    };
 
     $ps           = $appt->payment_status;
     $abonoPayment = $appt->payments->where('type', 'abono')->first();
@@ -108,9 +117,18 @@
                     </button>
                 </div>
             </div>
+            @php
+                $statusLabel = match($appt->status) {
+                    'pending'   => 'Pendiente',
+                    'confirmed' => 'Confirmada',
+                    'attended'  => 'Asistió',
+                    'no_show'   => 'No asistió',
+                    default     => 'Cancelada',
+                };
+            @endphp
             <div class="flex items-center gap-1">
-                <span class="w-1.5 h-1.5 rounded-full shrink-0 {{ $appt->isPending() ? 'bg-amber-400' : 'bg-green-500' }}"></span>
-                <span style="font-size:9px; color:{{ $color }}; opacity:0.6" class="leading-none">{{ $appt->isPending() ? 'Pendiente' : 'Confirmada' }}</span>
+                <span class="w-1.5 h-1.5 rounded-full shrink-0" style="background-color:{{ $color }}"></span>
+                <span style="font-size:9px; color:{{ $color }}; opacity:0.8" class="leading-none">{{ $statusLabel }}</span>
             </div>
 
         {{-- TIER 4: 65-90px --}}
@@ -142,10 +160,19 @@
                     </svg>
                 </button>
             </div>
+            @php
+                $statusLabel = match($appt->status) {
+                    'pending'   => 'Pendiente',
+                    'confirmed' => 'Confirmada',
+                    'attended'  => 'Asistió',
+                    'no_show'   => 'No asistió',
+                    default     => 'Cancelada',
+                };
+            @endphp
             <div class="flex items-center gap-1">
-                <span class="w-1.5 h-1.5 rounded-full shrink-0 {{ $appt->isPending() ? 'bg-amber-400' : 'bg-green-500' }}"></span>
-                <span class="text-[9px] font-medium leading-none {{ $appt->isPending() ? 'text-amber-600' : 'text-green-700' }}">
-                    {{ $appt->isPending() ? 'Pendiente' : 'Confirmada' }}
+                <span class="w-1.5 h-1.5 rounded-full shrink-0" style="background-color:{{ $color }}"></span>
+                <span class="text-[9px] font-medium leading-none" style="color:{{ $color }}">
+                    {{ $statusLabel }}
                 </span>
             </div>
 
@@ -188,11 +215,20 @@
                     </svg>
                 </button>
             </div>
+            @php
+                $statusLabel5 = match($appt->status) {
+                    'pending'   => 'Pendiente',
+                    'confirmed' => 'Confirmada',
+                    'attended'  => 'Asistió',
+                    'no_show'   => 'No asistió',
+                    default     => 'Cancelada',
+                };
+            @endphp
             <div class="flex items-center justify-between gap-1">
                 <div class="flex items-center gap-1">
-                    <span class="w-1.5 h-1.5 rounded-full shrink-0 {{ $appt->isPending() ? 'bg-amber-400' : 'bg-green-500' }}"></span>
-                    <span class="text-[9px] font-medium leading-none {{ $appt->isPending() ? 'text-amber-600' : 'text-green-700' }}">
-                        {{ $appt->isPending() ? 'Pendiente' : 'Confirmada' }}
+                    <span class="w-1.5 h-1.5 rounded-full shrink-0" style="background-color:{{ $color }}"></span>
+                    <span class="text-[9px] font-medium leading-none" style="color:{{ $color }}">
+                        {{ $statusLabel5 }}
                     </span>
                 </div>
                 <span class="inline-flex items-center px-1.5 py-0.5 rounded text-white font-semibold leading-none shrink-0"

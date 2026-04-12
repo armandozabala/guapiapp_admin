@@ -62,9 +62,11 @@ class Appointment extends Model
         return $this->belongsTo(StaffMember::class);
     }
 
-    public function isPending(): bool { return $this->status === 'pending'; }
-    public function isConfirmed(): bool { return $this->status === 'confirmed'; }
-    public function isCancelled(): bool { return $this->status === 'cancelled'; }
+    public function isPending(): bool    { return $this->status === 'pending'; }
+    public function isConfirmed(): bool  { return $this->status === 'confirmed'; }
+    public function isCancelled(): bool  { return $this->status === 'cancelled'; }
+    public function isAttended(): bool   { return $this->status === 'attended'; }
+    public function isNoShow(): bool     { return $this->status === 'no_show'; }
 
     public function payments(): HasMany
     {

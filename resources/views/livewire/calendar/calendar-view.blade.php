@@ -900,25 +900,36 @@
                             {{-- Appointments --}}
                             @foreach(array_slice($dayAppts, 0, 3) as $appt)
                                 @php
-                                    $color = $appt->isCancelled()
-                                        ? '#9ca3af'
-                                        : ($appt->isPending()
-                                            ? '#d97706'
-                                            : '#16a34a');
-                                    $bgColor = $appt->isCancelled()
-                                        ? '#f3f4f6'
-                                        : ($appt->isPending()
-                                            ? '#fef3c7'
-                                            : '#dcfce7');
+                                    $mColor = match($appt->status) {
+                                        'pending'   => '#d97706',
+                                        'confirmed' => '#16a34a',
+                                        'attended'  => '#2563eb',
+                                        'no_show'   => '#7c3aed',
+                                        default     => '#9ca3af',
+                                    };
+                                    $mBgColor = match($appt->status) {
+                                        'pending'   => '#fef3c7',
+                                        'confirmed' => '#dcfce7',
+                                        'attended'  => '#dbeafe',
+                                        'no_show'   => '#ede9fe',
+                                        default     => '#f3f4f6',
+                                    };
+                                    $mLabel = match($appt->status) {
+                                        'pending'   => 'Pendiente',
+                                        'confirmed' => 'Confirmada',
+                                        'attended'  => 'Asistió',
+                                        'no_show'   => 'No asistió',
+                                        default     => '',
+                                    };
                                 @endphp
                                 <div class="relative flex items-center group/mappt rounded-md mb-1 overflow-hidden
-                                            {{ $appt->isPending() ? 'border border-dashed border-amber-300' : ($appt->isConfirmed() ? 'border border-green-300' : '') }}
+                                            {{ $appt->isPending() ? 'border border-dashed border-amber-300' : '' }}
                                             {{ $appt->isCancelled() ? 'opacity-50' : '' }}"
-                                     style="background-color: {{ $bgColor }};">
+                                     style="background-color: {{ $mBgColor }};">
                                     <div class="w-1 self-stretch shrink-0 rounded-l-md"
-                                         style="background-color: {{ $color }}"></div>
+                                         style="background-color: {{ $mColor }}"></div>
                                     <span class="truncate flex-1 text-xs px-1 py-0.5 cursor-pointer font-medium leading-tight"
-                                          style="color: {{ $color }}"
+                                          style="color: {{ $mColor }}"
                                           wire:click="openEdit({{ $appt->id }})">
                                         <span class="font-bold">{{ $appt->scheduled_at->format('g:i a') }}</span>
                                         <span class="hidden sm:inline"> {{ $appt->contact->name ?? $appt->contact->phone }}</span>
@@ -931,10 +942,9 @@
                                         @else
                                             <span class="hidden sm:inline ml-1 text-[9px] font-semibold text-amber-600" title="Sin empleado asignado">⚠</span>
                                         @endif
-                                        @if($appt->isConfirmed())
-                                            <span class="hidden sm:inline ml-1 text-[9px] font-semibold bg-green-100 text-green-700 px-1 py-0.5 rounded">Confirmada</span>
-                                        @elseif($appt->isPending())
-                                            <span class="hidden sm:inline ml-1 text-[9px] font-semibold bg-amber-100 text-amber-700 px-1 py-0.5 rounded">Pendiente</span>
+                                        @if($mLabel)
+                                            <span class="hidden sm:inline ml-1 text-[9px] font-semibold px-1 py-0.5 rounded"
+                                                  style="background-color:{{ $mBgColor }}; color:{{ $mColor }}; filter:brightness(0.9)">{{ $mLabel }}</span>
                                         @endif
                                     </span>
                                     @php $ps = $appt->payment_status; @endphp
@@ -1637,6 +1647,105 @@
 
                 {{-- Body scrollable --}}
                 <form wire:submit="saveEdit" id="edit-form" class="px-6 py-5 space-y-4 overflow-y-auto flex-1">
+
+                    {{-- ── Contacto ── --}}
+                    @php $editApptContact = $this->currentEditAppt?->contact; @endphp
+                    @if($editApptContact)
+                        <div class="rounded-xl border border-gray-200 bg-gray-50 overflow-hidden">
+                            {{-- Modo vista --}}
+                            @if(!$editingContact)
+                                <div class="flex items-center gap-3 px-4 py-3">
+                                    <div class="w-9 h-9 rounded-full bg-indigo-100 flex items-center justify-center shrink-0">
+                                        <span class="text-indigo-700 text-sm font-bold">
+                                            {{ strtoupper(mb_substr($editApptContact->name ?? $editApptContact->phone, 0, 1)) }}
+                                        </span>
+                                    </div>
+                                    <div class="flex-1 min-w-0">
+                                        <p class="text-sm font-semibold text-gray-800 truncate">
+                                            {{ $editApptContact->name ?? '—' }}
+                                        </p>
+                                        <p class="text-xs text-gray-500 font-mono truncate">{{ $editApptContact->phone }}</p>
+                                        @if($editApptContact->email)
+                                            <p class="text-xs text-gray-400 truncate">{{ $editApptContact->email }}</p>
+                                        @endif
+                                    </div>
+                                    <button type="button" wire:click="openEditContact"
+                                        class="shrink-0 inline-flex items-center gap-1.5 text-xs font-semibold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 px-3 py-1.5 rounded-lg transition-colors">
+                                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"/>
+                                        </svg>
+                                        Editar
+                                    </button>
+                                </div>
+                            @else
+                                {{-- Modo edición inline --}}
+                                <div class="px-4 py-3 space-y-3">
+                                    <p class="text-xs font-semibold text-gray-500 uppercase tracking-wide">Editar contacto</p>
+                                    <div>
+                                        <label class="block text-xs font-medium text-gray-600 mb-1">Nombre</label>
+                                        <input wire:model="editContactName" type="text"
+                                            class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
+                                            placeholder="Nombre del contacto">
+                                        @error('editContactName') <p class="text-red-500 text-xs mt-1">{{ $message }}</p> @enderror
+                                    </div>
+                                    <div>
+                                        <label class="block text-xs font-medium text-gray-600 mb-1">Teléfono</label>
+                                        <div class="flex">
+                                            <select wire:model="editContactPhoneCode"
+                                                class="shrink-0 border border-gray-300 border-r-0 rounded-l-lg px-2 py-2 text-sm bg-gray-50 text-gray-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:z-10">
+                                                <option value="+54">🇦🇷 +54</option>
+                                                <option value="+591">🇧🇴 +591</option>
+                                                <option value="+55">🇧🇷 +55</option>
+                                                <option value="+56">🇨🇱 +56</option>
+                                                <option value="+57">🇨🇴 +57</option>
+                                                <option value="+506">🇨🇷 +506</option>
+                                                <option value="+593">🇪🇨 +593</option>
+                                                <option value="+503">🇸🇻 +503</option>
+                                                <option value="+502">🇬🇹 +502</option>
+                                                <option value="+504">🇭🇳 +504</option>
+                                                <option value="+52">🇲🇽 +52</option>
+                                                <option value="+505">🇳🇮 +505</option>
+                                                <option value="+507">🇵🇦 +507</option>
+                                                <option value="+595">🇵🇾 +595</option>
+                                                <option value="+51">🇵🇪 +51</option>
+                                                <option value="+1787">🇵🇷 +1787</option>
+                                                <option value="+1809">🇩🇴 +1809</option>
+                                                <option value="+598">🇺🇾 +598</option>
+                                                <option value="+58">🇻🇪 +58</option>
+                                                <option value="+34">🇪🇸 +34</option>
+                                                <option value="+1">🇺🇸 +1</option>
+                                            </select>
+                                            <input wire:model="editContactPhone" type="text"
+                                                placeholder="Número"
+                                                class="flex-1 min-w-0 border border-gray-300 rounded-r-lg px-3 py-2 text-sm font-mono focus:ring-2 focus:ring-indigo-500 focus:border-transparent focus:z-10">
+                                        </div>
+                                        @error('editContactPhone') <p class="text-red-500 text-xs mt-1">{{ $message }}</p> @enderror
+                                    </div>
+                                    <div>
+                                        <label class="block text-xs font-medium text-gray-600 mb-1">Email <span class="text-gray-400 font-normal">(opcional)</span></label>
+                                        <input wire:model="editContactEmail" type="email"
+                                            class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
+                                            placeholder="correo@ejemplo.com">
+                                        @error('editContactEmail') <p class="text-red-500 text-xs mt-1">{{ $message }}</p> @enderror
+                                    </div>
+                                    <div class="flex gap-2 pt-1">
+                                        <button type="button" wire:click="saveEditContact"
+                                            wire:loading.attr="disabled"
+                                            wire:target="saveEditContact"
+                                            class="flex-1 text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-lg py-2 transition-colors">
+                                            <span wire:loading.remove wire:target="saveEditContact">Guardar</span>
+                                            <span wire:loading wire:target="saveEditContact">Guardando...</span>
+                                        </button>
+                                        <button type="button" wire:click="$set('editingContact', false)"
+                                            class="flex-1 text-sm font-semibold text-gray-600 bg-white border border-gray-300 hover:bg-gray-50 rounded-lg py-2 transition-colors">
+                                            Cancelar
+                                        </button>
+                                    </div>
+                                </div>
+                            @endif
+                        </div>
+                    @endif
+
                     <div class="grid grid-cols-2 gap-4">
                         <div>
                             <label class="block text-sm font-medium text-gray-700 mb-1.5">Fecha</label>
@@ -1665,23 +1774,47 @@
                     </div>
 
                     {{-- Empleado --}}
-                    @if($editStaffMembers->isNotEmpty())
+                    @php $availStaff = $this->availableEditStaff; @endphp
+                    @if($availStaff->isNotEmpty())
                         <div>
-                            <label class="block text-sm font-medium text-gray-700 mb-1.5">Empleado</label>
+                            <div class="flex items-center justify-between mb-1.5">
+                                <label class="block text-sm font-medium text-gray-700">Empleado</label>
+                                @if($editDate && $editTime && $editServiceId)
+                                    <span class="text-[10px] text-gray-400">
+                                        {{ $availStaff->where('is_available', true)->count() }} disponible(s)
+                                    </span>
+                                @endif
+                            </div>
                             <select wire:model="editStaffId"
                                 class="w-full border border-gray-300 rounded-lg px-3 py-2.5 text-sm focus:ring-2 focus:ring-blue-500 focus:border-transparent bg-white">
                                 <option value="">Sin asignar</option>
-                                @foreach($editStaffMembers as $staff)
-                                    <option value="{{ $staff->id }}">{{ $staff->name }}</option>
+                                @foreach($availStaff as $staff)
+                                    <option value="{{ $staff->id }}"
+                                        {{ !$staff->is_available ? 'disabled' : '' }}>
+                                        @if(!$staff->is_available)
+                                            ⚠ {{ $staff->name }} (ocupado en ese horario)
+                                        @else
+                                            {{ $staff->name }}
+                                        @endif
+                                    </option>
                                 @endforeach
                             </select>
+                            @if($availStaff->where('is_available', false)->isNotEmpty())
+                                <p class="text-[10px] text-amber-600 mt-1 flex items-center gap-1">
+                                    <svg class="w-3 h-3 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/>
+                                    </svg>
+                                    Algunos profesionales tienen citas en ese horario. Cambia fecha/hora para ver más disponibilidad.
+                                </p>
+                            @endif
                         </div>
                     @endif
 
                     {{-- Status --}}
                     <div>
                         <label class="block text-sm font-medium text-gray-700 mb-1.5">Estado</label>
-                        <div class="flex gap-2">
+                        {{-- Fila 1: estados base --}}
+                        <div class="flex gap-2 mb-2">
                             <button type="button" wire:click="$set('editStatus', 'pending')"
                                 class="flex-1 flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg border text-xs font-semibold transition-all
                                        {{ $editStatus === 'pending'
@@ -1698,13 +1831,25 @@
                                 <span class="w-2 h-2 rounded-full bg-green-500 shrink-0"></span>
                                 Confirmada
                             </button>
-                            <button type="button" wire:click="$set('editStatus', 'cancelled')"
+                        </div>
+                        {{-- Fila 2: asistencia (día de la cita) --}}
+                        <p class="text-[10px] text-gray-400 font-medium uppercase tracking-wide mb-1.5">Asistencia</p>
+                        <div class="flex gap-2">
+                            <button type="button" wire:click="$set('editStatus', 'attended')"
                                 class="flex-1 flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg border text-xs font-semibold transition-all
-                                       {{ $editStatus === 'cancelled'
-                                           ? 'bg-red-50 border-red-400 text-red-600'
+                                       {{ $editStatus === 'attended'
+                                           ? 'bg-blue-50 border-blue-500 text-blue-700'
                                            : 'border-gray-200 text-gray-400 hover:border-gray-300 hover:text-gray-600' }}">
-                                <span class="w-2 h-2 rounded-full bg-red-400 shrink-0"></span>
-                                Cancelada
+                                <span class="w-2 h-2 rounded-full bg-blue-500 shrink-0"></span>
+                                Asistió
+                            </button>
+                            <button type="button" wire:click="$set('editStatus', 'no_show')"
+                                class="flex-1 flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg border text-xs font-semibold transition-all
+                                       {{ $editStatus === 'no_show'
+                                           ? 'bg-purple-50 border-purple-500 text-purple-700'
+                                           : 'border-gray-200 text-gray-400 hover:border-gray-300 hover:text-gray-600' }}">
+                                <span class="w-2 h-2 rounded-full bg-purple-500 shrink-0"></span>
+                                No asistió
                             </button>
                         </div>
                     </div>

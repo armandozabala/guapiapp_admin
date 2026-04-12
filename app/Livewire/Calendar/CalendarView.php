@@ -71,7 +71,15 @@ class CalendarView extends Component
     public ?int $editServiceId = null;
     public ?int $editStaffId = null;
     public ?int $editClientId = null;
+    public ?int $editBranchId = null;
     public string $editStatus = 'pending';
+
+    // Edit contact (inline within edit modal)
+    public bool $editingContact = false;
+    public string $editContactName = '';
+    public string $editContactPhoneCode = '+57';
+    public string $editContactPhone = '';
+    public string $editContactEmail = '';
 
     // Create modal
     public bool $showCreate = false;
@@ -252,6 +260,11 @@ class CalendarView extends Component
         $this->advanceSaved      = false;
     }
 
+    public function updatedEditDate(): void       { unset($this->availableEditStaff); }
+    public function updatedEditTime(): void       { unset($this->availableEditStaff); }
+    public function updatedEditServiceId(): void  { unset($this->availableEditStaff); }
+    public function updatedEditBranchId(): void   { unset($this->availableEditStaff); }
+
     public function updatedCreateClientId(): void
     {
         $this->createContactId = null;
@@ -389,9 +402,119 @@ class CalendarView extends Component
         $this->editServiceId = $appt->service_id;
         $this->editStaffId   = $appt->staff_member_id;
         $this->editClientId  = $appt->client_id;
+        $this->editBranchId  = $appt->branch_id ?? $this->filterBranchId;
         $this->editStatus    = $appt->status;
-        $this->showEdit      = true;
+        $this->editingContact = false;
+        $this->showEdit       = true;
         unset($this->currentEditAppt);
+        unset($this->availableEditStaff);
+    }
+
+    public function openEditContact(): void
+    {
+        $appt = Appointment::with('contact')->findOrFail($this->editId);
+        $this->editContactName  = $appt->contact->name ?? '';
+        $this->editContactEmail = $appt->contact->email ?? '';
+
+        // Split stored phone into code + number
+        $fullPhone = $appt->contact->phone ?? '';
+        [$this->editContactPhoneCode, $this->editContactPhone] = $this->splitPhoneCode($fullPhone);
+
+        $this->editingContact = true;
+    }
+
+    private function splitPhoneCode(string $phone): array
+    {
+        // Try to match known codes, longest first to avoid false matches
+        $codes = [
+            '+1787', '+1809',
+            '+506', '+503', '+502', '+504', '+505', '+507',
+            '+591', '+593', '+595', '+598',
+            '+54', '+55', '+56', '+57', '+58',
+            '+51', '+52', '+34', '+1',
+        ];
+
+        foreach ($codes as $code) {
+            if (str_starts_with($phone, $code)) {
+                return [$code, substr($phone, strlen($code))];
+            }
+        }
+
+        // No known code found: keep default and put full phone as number
+        return ['+57', $phone];
+    }
+
+    public function saveEditContact(): void
+    {
+        $this->validate([
+            'editContactName'      => 'required|string|max:120',
+            'editContactPhoneCode' => 'required|string',
+            'editContactPhone'     => 'required|string|max:30',
+            'editContactEmail'     => 'nullable|email|max:150',
+        ], [
+            'editContactName.required'      => 'El nombre es requerido.',
+            'editContactPhone.required'     => 'El teléfono es requerido.',
+            'editContactEmail.email'        => 'Ingresa un email válido.',
+        ]);
+
+        $appt = Appointment::with('contact')->findOrFail($this->editId);
+        $this->authorize('access-client', $appt->client);
+
+        $appt->contact->update([
+            'name'  => $this->editContactName,
+            'phone' => trim($this->editContactPhoneCode . $this->editContactPhone),
+            'email' => $this->editContactEmail ?: null,
+        ]);
+
+        $this->editingContact = false;
+        unset($this->currentEditAppt);
+    }
+
+    #[Computed]
+    public function availableEditStaff(): \Illuminate\Support\Collection
+    {
+        if (!$this->editClientId || !$this->editServiceId || !$this->editDate || !$this->editTime) {
+            return collect();
+        }
+
+        $service = Service::with('staffMembers')->find($this->editServiceId);
+        if (!$service) return collect();
+
+        // All active staff for this client/branch
+        $allStaff = StaffMember::where('client_id', $this->editClientId)
+            ->when($this->editBranchId, fn($q) => $q->where('branch_id', $this->editBranchId))
+            ->where('active', true)
+            ->orderBy('name')
+            ->get();
+
+        // Filter by service assignment (if service has assigned staff)
+        if ($service->staffMembers->isNotEmpty()) {
+            $assignedIds = $service->staffMembers->pluck('id');
+            $allStaff = $allStaff->filter(fn($s) => $assignedIds->contains($s->id));
+        }
+
+        // Calculate the appointment window for the new time
+        $start = Carbon::parse("{$this->editDate} {$this->editTime}");
+        $end   = $start->copy()->addMinutes(max(1, (int) $service->duration_minutes));
+
+        // Find staff with conflicting appointments (exclude the appointment being edited)
+        $conflictingIds = Appointment::whereNotIn('status', ['cancelled'])
+            ->whereNotNull('staff_member_id')
+            ->where('id', '!=', $this->editId)
+            ->where('scheduled_at', '<', $end)
+            ->where('ends_at', '>', $start)
+            ->pluck('staff_member_id')
+            ->unique();
+
+        // Mark availability; always include the currently assigned staff even if busy
+        return $allStaff
+            ->map(function ($staff) use ($conflictingIds) {
+                $staff->is_available = !$conflictingIds->contains($staff->id);
+                return $staff;
+            })
+            ->filter(fn($s) => $s->is_available || $s->id === $this->editStaffId)
+            ->sortByDesc('is_available')
+            ->values();
     }
 
     #[Computed]
@@ -407,7 +530,7 @@ class CalendarView extends Component
             'editDate'      => 'required|date',
             'editTime'      => 'required',
             'editServiceId' => 'required|exists:services,id',
-            'editStatus'    => 'required|in:pending,confirmed,cancelled',
+            'editStatus'    => 'required|in:pending,confirmed,attended,no_show',
         ];
 
         // Si hay datos de pago cargados, validarlos también

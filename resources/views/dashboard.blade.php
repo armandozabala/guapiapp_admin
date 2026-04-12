@@ -401,7 +401,7 @@
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/>
                             </svg>
                         </a>
-                        <a href="{{ route('reports.payments') }}" wire:navigate
+                        <a href="{{ route('reports.cobros') }}" wire:navigate
                            class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl hover:bg-green-50 transition-colors group">
                             <div class="w-7 h-7 bg-green-100 rounded-lg flex items-center justify-center shrink-0 group-hover:bg-green-200 transition-colors">
                                 <svg class="w-3.5 h-3.5 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">

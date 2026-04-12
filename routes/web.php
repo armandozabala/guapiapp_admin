@@ -4,6 +4,10 @@ use App\Livewire\Calendar\CalendarView;
 use App\Livewire\Clients\ClientList;
 use App\Livewire\Inbox\InboxPanel;
 use App\Livewire\Reports\PaymentReport;
+use App\Livewire\Reports\ReportsDashboard;
+use App\Livewire\Reports\ReportsNegocios;
+use App\Livewire\Reports\ReportsServicios;
+use App\Livewire\Reports\ReportsEmpleados;
 use App\Livewire\Users\UserList;
 use Illuminate\Support\Facades\Route;
 
@@ -118,7 +122,12 @@ Route::view('profile', 'profile')
 Route::middleware(['auth', 'verified', 'tenant'])->group(function () {
     Route::get('/bandeja', InboxPanel::class)->name('inbox');
     Route::get('/agenda', CalendarView::class)->name('calendar');
-    Route::get('/cobros', PaymentReport::class)->name('reports.payments');
+    Route::get('/reportes', ReportsDashboard::class)->name('reports.dashboard');
+    Route::get('/reportes/negocios', ReportsNegocios::class)->name('reports.negocios');
+    Route::get('/reportes/servicios', ReportsServicios::class)->name('reports.servicios');
+    Route::get('/reportes/empleados', ReportsEmpleados::class)->name('reports.empleados');
+    Route::get('/reportes/cobros', PaymentReport::class)->name('reports.cobros');
+    Route::redirect('/cobros', '/reportes/cobros');
 });
 
 Route::middleware(['auth', 'verified', 'tenant', 'admin-only'])->group(function () {

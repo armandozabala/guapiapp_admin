@@ -1,5 +1,21 @@
 <div class="p-4 sm:p-6 space-y-5 overflow-auto h-full">
 
+    {{-- ── Header ──────────────────────────────────────────────── --}}
+    <div class="flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+            <a href="{{ route('reports.dashboard') }}" wire:navigate
+               class="w-8 h-8 rounded-xl border border-gray-200 flex items-center justify-center text-gray-500 hover:bg-gray-100 transition-colors">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/>
+                </svg>
+            </a>
+            <div>
+                <h1 class="text-lg font-bold text-gray-900">Cobros</h1>
+                <p class="text-xs text-gray-400 mt-0.5">Pagos registrados por cita</p>
+            </div>
+        </div>
+    </div>
+
     {{-- ── Filters ─────────────────────────────────────────── --}}
 
     {{-- Desktop: todo en una fila con summary a la derecha (original) --}}
