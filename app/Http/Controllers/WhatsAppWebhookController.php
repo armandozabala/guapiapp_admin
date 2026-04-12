@@ -55,7 +55,7 @@ class WhatsAppWebhookController extends Controller
             return response('ok', 200);
         }
 
-        $senderPhone = $messageData['from'];
+        $senderPhone = '+' . ltrim($messageData['from'], '+');
         $waMessageId = $messageData['id'];
         $type        = $messageData['type'] ?? 'text';
         $body        = '';

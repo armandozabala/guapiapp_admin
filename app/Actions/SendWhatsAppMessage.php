@@ -15,7 +15,7 @@ class SendWhatsAppMessage
         $response = Http::withToken($client->wa_access_token)
             ->post("https://graph.facebook.com/v19.0/{$client->phone_number_id}/messages", [
                 'messaging_product' => 'whatsapp',
-                'to' => $conversation->contact->phone,
+                'to' => ltrim($conversation->contact->phone, '+'),
                 'type' => 'text',
                 'text' => ['body' => $body],
             ]);

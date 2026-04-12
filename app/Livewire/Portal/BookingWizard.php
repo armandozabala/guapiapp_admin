@@ -53,6 +53,11 @@ class BookingWizard extends Component
     public string $customerEmail     = '';
     public bool $booked = false;
 
+    // Step 4 phone-lookup sub-steps: 'input' | 'found' | 'form'
+    public string $phoneSubStep = 'input';
+    public string $foundName    = '';
+    public string $foundEmail   = '';
+
     public function mount(Client $client, ?Branch $branch = null, ?StaffMember $staffMember = null): void
     {
         $this->client    = $client;
@@ -145,6 +150,9 @@ class BookingWizard extends Component
     {
         $this->selectedDate = $date;
         $this->selectedTime = $time;
+        $this->phoneSubStep = 'input';
+        $this->foundName    = '';
+        $this->foundEmail   = '';
         $this->step         = 4;
     }
 
@@ -202,6 +210,9 @@ class BookingWizard extends Component
         $this->customerPhone     = '';
         $this->customerEmail     = '';
         $this->booked            = false;
+        $this->phoneSubStep      = 'input';
+        $this->foundName         = '';
+        $this->foundEmail        = '';
         $this->windowDay         = now()->format('Y-m-d');
         $this->weekStart         = now()->startOfWeek()->format('Y-m-d');
 
@@ -369,6 +380,43 @@ class BookingWizard extends Component
         return $slots;
     }
 
+    // ── Step 4 phone lookup ──────────────────────────────────
+
+    public function lookupPhone(): void
+    {
+        $this->validate(['customerPhone' => 'required|string|max:30']);
+
+        $fullPhone = '+' . ltrim($this->customerPhoneCode . $this->customerPhone, '+');
+
+        $contact = Contact::where('client_id', $this->client->id)
+            ->where('phone', $fullPhone)
+            ->whereNotNull('name')
+            ->where('name', '!=', '')
+            ->first();
+
+        if ($contact) {
+            $this->foundName    = $contact->name;
+            $this->foundEmail   = $contact->email ?? '';
+            $this->phoneSubStep = 'found';
+        } else {
+            $this->phoneSubStep = 'form';
+        }
+    }
+
+    public function confirmIdentity(): void
+    {
+        $this->customerName  = $this->foundName;
+        $this->customerEmail = $this->foundEmail;
+        $this->phoneSubStep  = 'form';
+    }
+
+    public function registerAsNew(): void
+    {
+        $this->customerName  = '';
+        $this->customerEmail = '';
+        $this->phoneSubStep  = 'form';
+    }
+
     // ── Booking submission ───────────────────────────────────
 
     public function confirm(): void
@@ -422,8 +470,11 @@ class BookingWizard extends Component
                     throw new \RuntimeException('slot_taken');
                 }
 
-                $contact = Contact::firstOrCreate(
-                    ['client_id' => $this->client->id, 'phone' => $fullPhone],
+                // Normalize phone: ensure it always starts with '+' for consistency
+                $normalizedPhone = '+' . ltrim($fullPhone, '+');
+
+                $contact = Contact::updateOrCreate(
+                    ['client_id' => $this->client->id, 'phone' => $normalizedPhone],
                     ['name' => $this->customerName, 'email' => $this->customerEmail]
                 );
 

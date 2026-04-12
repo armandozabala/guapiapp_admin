@@ -465,18 +465,17 @@
         </div>
     </div>
 
-    {{-- Header + localStorage pre-fill --}}
+    {{-- Sub-step: phone input only --}}
+    @if($phoneSubStep === 'input')
     <div x-data="{}"
          x-init="
              const saved = JSON.parse(localStorage.getItem('guapi_contact') || '{}');
-             if (saved.name  && !$wire.customerName)  $wire.set('customerName', saved.name);
-             if (saved.phone && !$wire.customerPhone) { $wire.set('customerPhone', saved.phone); $wire.set('customerPhoneCode', saved.phoneCode || '+57'); }
-             if (saved.email && !$wire.customerEmail) $wire.set('customerEmail', saved.email);
+             if (saved.phone && !$wire.customerPhone) {
+                 $wire.set('customerPhone', saved.phone);
+                 $wire.set('customerPhoneCode', saved.phoneCode || '+57');
+             }
          ">
-
-    <h2 class="text-lg font-extrabold text-slate-900 mb-5">Tus datos</h2>
-
-    <div class="space-y-4">
+        <h2 class="text-lg font-extrabold text-slate-900 mb-5">¿Cuál es tu número?</h2>
         <div>
             <label class="block text-xs font-bold text-slate-700 mb-1.5 uppercase tracking-wide">Teléfono</label>
             <div class="flex gap-2">
@@ -504,45 +503,102 @@
                     <option value="+1">🇺🇸 +1</option>
                 </select>
                 <input wire:model="customerPhone"
+                       wire:keydown.enter.prevent="lookupPhone"
                        type="tel" placeholder="300 000 0000"
                     class="flex-1 border-2 border-slate-200 rounded-xl px-4 py-3 text-sm text-slate-900 placeholder-slate-400
                            focus:border-indigo-400 focus:outline-none transition-colors bg-slate-50 focus:bg-white">
             </div>
             @error('customerPhone') <p class="text-red-500 text-xs mt-1.5">{{ $message }}</p> @enderror
         </div>
-        <div>
-            <label class="block text-xs font-bold text-slate-700 mb-1.5 uppercase tracking-wide">Nombre completo</label>
-            <input wire:model="customerName" type="text" placeholder="María García"
-                class="w-full border-2 border-slate-200 rounded-xl px-4 py-3 text-sm text-slate-900 placeholder-slate-400
-                       focus:border-indigo-400 focus:outline-none transition-colors bg-slate-50 focus:bg-white">
-            @error('customerName') <p class="text-red-500 text-xs mt-1.5">{{ $message }}</p> @enderror
+        <div class="mt-5">
+            <button wire:click="lookupPhone" wire:loading.attr="disabled"
+                class="w-full bg-indigo-600 hover:bg-indigo-700 disabled:opacity-60 text-white font-extrabold
+                       py-4 rounded-xl transition-all text-sm"
+                style="box-shadow: 0 6px 24px rgba(79,70,229,0.35)">
+                <span wire:loading.remove wire:target="lookupPhone">Continuar →</span>
+                <span wire:loading wire:target="lookupPhone" class="flex items-center justify-center gap-2">
+                    <svg class="animate-spin w-4 h-4" fill="none" viewBox="0 0 24 24">
+                        <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/>
+                        <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"/>
+                    </svg>
+                    Buscando...
+                </span>
+            </button>
         </div>
-        <div>
-            <label class="block text-xs font-bold text-slate-700 mb-1.5 uppercase tracking-wide">Email</label>
-            <input wire:model="customerEmail" type="email" placeholder="maria@email.com"
-                class="w-full border-2 border-slate-200 rounded-xl px-4 py-3 text-sm text-slate-900 placeholder-slate-400
-                       focus:border-indigo-400 focus:outline-none transition-colors bg-slate-50 focus:bg-white">
-            @error('customerEmail') <p class="text-red-500 text-xs mt-1.5">{{ $message }}</p> @enderror
-        </div>
-    </div>
     </div>{{-- end x-data --}}
 
-    <div class="mt-6">
-        <button wire:click="confirm" wire:loading.attr="disabled"
-            class="w-full bg-indigo-600 hover:bg-indigo-700 disabled:opacity-60 text-white font-extrabold
-                   py-4 rounded-xl transition-all text-sm"
-            style="box-shadow: 0 6px 24px rgba(79,70,229,0.35)">
-            <span wire:loading.remove wire:target="confirm">Confirmar reserva →</span>
-            <span wire:loading wire:target="confirm" class="flex items-center justify-center gap-2">
-                <svg class="animate-spin w-4 h-4" fill="none" viewBox="0 0 24 24">
-                    <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/>
-                    <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"/>
-                </svg>
-                Reservando...
-            </span>
+    {{-- Sub-step: contact found — ask identity --}}
+    @elseif($phoneSubStep === 'found')
+    <div class="text-center py-2">
+        <div class="w-16 h-16 rounded-full bg-indigo-100 flex items-center justify-center mx-auto mb-4">
+            <svg class="w-8 h-8 text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                    d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/>
+            </svg>
+        </div>
+        <h2 class="text-lg font-extrabold text-slate-900 mb-1">¿Eres tú?</h2>
+        <p class="text-2xl font-extrabold text-indigo-600 mb-1">{{ $foundName }}</p>
+        @if($foundEmail)
+            <p class="text-sm text-slate-400 mb-6">{{ $foundEmail }}</p>
+        @else
+            <p class="mb-6"></p>
+        @endif
+        <div class="flex gap-3">
+            <button wire:click="confirmIdentity"
+                class="flex-1 bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-3.5 rounded-xl transition-all text-sm"
+                style="box-shadow: 0 4px 16px rgba(79,70,229,0.3)">
+                Sí, soy yo
+            </button>
+            <button wire:click="registerAsNew"
+                class="flex-1 border-2 border-slate-200 text-slate-600 hover:bg-slate-50 font-bold py-3.5 rounded-xl transition-all text-sm">
+                No, no soy yo
+            </button>
+        </div>
+        <button wire:click="$set('phoneSubStep', 'input')"
+            class="mt-4 text-xs text-slate-400 hover:text-slate-600 underline transition">
+            Cambiar número
         </button>
-        <p class="text-center text-xs text-slate-400 mt-3">Al confirmar recibirás un email</p>
     </div>
+
+    {{-- Sub-step: form (new or pre-filled) --}}
+    @else
+    <div>
+        <h2 class="text-lg font-extrabold text-slate-900 mb-5">Tus datos</h2>
+        <div class="space-y-4">
+            <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1.5 uppercase tracking-wide">Nombre completo</label>
+                <input wire:model="customerName" type="text" placeholder="María García"
+                    class="w-full border-2 border-slate-200 rounded-xl px-4 py-3 text-sm text-slate-900 placeholder-slate-400
+                           focus:border-indigo-400 focus:outline-none transition-colors bg-slate-50 focus:bg-white">
+                @error('customerName') <p class="text-red-500 text-xs mt-1.5">{{ $message }}</p> @enderror
+            </div>
+            <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1.5 uppercase tracking-wide">Email</label>
+                <input wire:model="customerEmail" type="email" placeholder="maria@email.com"
+                    class="w-full border-2 border-slate-200 rounded-xl px-4 py-3 text-sm text-slate-900 placeholder-slate-400
+                           focus:border-indigo-400 focus:outline-none transition-colors bg-slate-50 focus:bg-white">
+                @error('customerEmail') <p class="text-red-500 text-xs mt-1.5">{{ $message }}</p> @enderror
+            </div>
+        </div>
+        <div class="mt-6">
+            <button wire:click="confirm" wire:loading.attr="disabled"
+                class="w-full bg-indigo-600 hover:bg-indigo-700 disabled:opacity-60 text-white font-extrabold
+                       py-4 rounded-xl transition-all text-sm"
+                style="box-shadow: 0 6px 24px rgba(79,70,229,0.35)">
+                <span wire:loading.remove wire:target="confirm">Confirmar reserva →</span>
+                <span wire:loading wire:target="confirm" class="flex items-center justify-center gap-2">
+                    <svg class="animate-spin w-4 h-4" fill="none" viewBox="0 0 24 24">
+                        <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/>
+                        <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"/>
+                    </svg>
+                    Reservando...
+                </span>
+            </button>
+            <p class="text-center text-xs text-slate-400 mt-3">Al confirmar recibirás un email</p>
+        </div>
+    </div>
+    @endif
+
 </div>
 @endif
 
