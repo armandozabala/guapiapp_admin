@@ -77,12 +77,38 @@ class WhatsAppWebhookController extends Controller
             return response('ok', 200);
         }
 
-        $contactName = data_get($payload, 'entry.0.changes.0.value.contacts.0.profile.name');
-
-        $contact = Contact::firstOrCreate(
-            ['client_id' => $client->id, 'phone' => $senderPhone],
-            ['name' => $contactName]
+        // Buscar el nombre del remitente en el array contacts, comparando por wa_id
+        $waContacts  = data_get($payload, 'entry.0.changes.0.value.contacts', []);
+        $senderWaId  = ltrim($messageData['from'], '+');
+        $matchedWaContact = collect($waContacts)->first(
+            fn($c) => ltrim($c['wa_id'] ?? '', '+') === $senderWaId
         );
+        $contactName = data_get($matchedWaContact, 'profile.name');
+
+        logger()->info('WA Webhook contact', [
+            'sender_phone' => $senderPhone,
+            'contact_name' => $contactName,
+            'wa_contacts'  => $waContacts,
+            'client_id'    => $client->id,
+        ]);
+
+        $contact = Contact::where('client_id', $client->id)
+            ->where('phone', $senderPhone)
+            ->first();
+
+        if (!$contact) {
+            // Primer mensaje de este número: crear contacto usando nombre de WhatsApp
+            $contact = Contact::create([
+                'client_id' => $client->id,
+                'phone'     => $senderPhone,
+                'name'      => $contactName ?? $senderPhone,
+            ]);
+        } elseif ($contactName && !$contact->email) {
+            // Contacto existe pero no tiene email (no fue creado desde el portal)
+            // → actualizar nombre con el perfil de WhatsApp
+            $contact->update(['name' => $contactName]);
+        }
+
         $contact->update(['last_seen_at' => now()]);
 
         $isFirstMessage = !Conversation::where('client_id', $client->id)
