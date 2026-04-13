@@ -461,9 +461,13 @@ class CustomerList extends Component
             ->where('active', true)->orderBy('name')->get(['id', 'name']);
         $resolveStatus = fn(Contact $contact): string => $this->resolveStatus($contact);
         $bulkTemplates = $this->getBulkTemplates();
+        $selectedContactsData = $this->bulkStep === 2
+            ? \App\Models\Contact::whereIn('id', $this->selectedContacts)
+                  ->get(['id', 'name', 'phone'])
+            : collect();
 
         return view('livewire.customers.customer-list', compact(
-            'customers', 'stats', 'services', 'staffMembers', 'branches', 'resolveStatus', 'bulkTemplates'
+            'customers', 'stats', 'services', 'staffMembers', 'branches', 'resolveStatus', 'bulkTemplates', 'selectedContactsData'
         ));
     }
 }

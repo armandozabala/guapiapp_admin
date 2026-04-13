@@ -426,7 +426,10 @@
              x-data
              x-transition:enter="transition ease-out duration-200"
              x-transition:enter-start="opacity-0"
-             x-transition:enter-end="opacity-100">
+             x-transition:enter-end="opacity-100"
+             x-transition:leave="transition ease-in duration-150"
+             x-transition:leave-start="opacity-100"
+             x-transition:leave-end="opacity-0">
 
             {{-- Backdrop --}}
             <div class="absolute inset-0 bg-black/50" wire:click="closeBulkModal"></div>
@@ -435,7 +438,10 @@
             <div class="relative w-full max-w-xl bg-white rounded-2xl shadow-2xl flex flex-col max-h-[90vh]"
                  x-transition:enter="transition ease-out duration-200"
                  x-transition:enter-start="opacity-0 scale-95"
-                 x-transition:enter-end="opacity-100 scale-100">
+                 x-transition:enter-end="opacity-100 scale-100"
+                 x-transition:leave="transition ease-in duration-150"
+                 x-transition:leave-start="opacity-100 scale-100"
+                 x-transition:leave-end="opacity-0 scale-95">
 
                 {{-- Header --}}
                 <div class="flex items-center justify-between px-5 py-4 border-b border-gray-100 shrink-0">
@@ -502,7 +508,7 @@
                             <p class="text-xs font-semibold text-gray-500 uppercase tracking-wide">Mensaje</p>
                             <span class="text-xs text-gray-400">{{ strlen($bulkMessage) }} / 4096</span>
                         </div>
-                        <textarea wire:model="bulkMessage"
+                        <textarea wire:model.live.debounce.300ms="bulkMessage"
                                   rows="4"
                                   placeholder="Escribí o editá el mensaje aquí..."
                                   class="w-full border border-gray-300 rounded-xl px-3 py-2.5 text-sm text-gray-800 resize-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent outline-none transition"></textarea>
@@ -513,11 +519,6 @@
 
                     {{-- ── PASO 2: Confirmar ── --}}
                     @if($bulkStep === 2)
-                        @php
-                            $selectedContactsData = \App\Models\Contact::whereIn('id', $selectedContacts)
-                                ->get(['id', 'name', 'phone']);
-                        @endphp
-
                         <div class="bg-indigo-50 border border-indigo-200 rounded-xl p-3.5 mb-4">
                             <p class="text-xs font-semibold text-indigo-600 uppercase tracking-wide mb-1.5">Mensaje a enviar</p>
                             <p class="text-sm text-gray-800 leading-relaxed whitespace-pre-wrap">{{ $bulkMessage }}</p>
@@ -526,7 +527,7 @@
                         <p class="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-2">
                             Destinatarios ({{ count($selectedContacts) }})
                         </p>
-                        <div class="border border-gray-200 rounded-xl overflow-hidden mb-4 max-h-44 overflow-y-auto">
+                        <div class="border border-gray-200 rounded-xl overflow-y-auto mb-4 max-h-44">
                             @foreach($selectedContactsData as $sc)
                                 <div class="flex items-center gap-2.5 px-3 py-2 border-b border-gray-100 last:border-b-0">
                                     @php
