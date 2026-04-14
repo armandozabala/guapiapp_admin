@@ -179,7 +179,8 @@ class CustomerList extends Component
                 );
                 $conversation->load(['client', 'contact']);
 
-                $action->execute($conversation, $this->bulkMessage);
+                $finalMessage = str_replace('{{nombre_negocio}}', $contact->client->name ?? '', $this->bulkMessage);
+                $action->execute($conversation, $finalMessage);
             } catch (Throwable $e) {
                 $this->sendErrors[] = $contact->name ?? $contact->phone;
             }
@@ -193,6 +194,12 @@ class CustomerList extends Component
     public function getBulkTemplates(): array
     {
         return [
+            'bienvenida' => [
+                'emoji'  => '🙌',
+                'title'  => 'Bienvenida',
+                'desc'   => 'Primer contacto con el negocio',
+                'body'   => '¡Hola! 👋 Bienvenido/a a {{nombre_negocio}}. Estamos aquí para ayudarte con todo lo que necesites. ¿En qué podemos ayudarte hoy? 😊',
+            ],
             'sin_verte' => [
                 'emoji'  => '👋',
                 'title'  => 'Tanto tiempo sin verte',

@@ -63,6 +63,19 @@ class ConversationSlide extends Component
         $this->messageLimit += 50;
     }
 
+    #[On('appointment-saved')]
+    public function onAppointmentSaved(int $conversationId): void
+    {
+        if ($conversationId !== $this->conversationId) {
+            return;
+        }
+
+        $conversation  = Conversation::with('client')->findOrFail($this->conversationId);
+        $businessName  = $conversation->client->name ?? '';
+
+        $this->messageText = "¡Hola! 👋 Bienvenido/a a {$businessName}. Estamos aquí para ayudarte con todo lo que necesites. ¿En qué podemos ayudarte hoy? 😊";
+    }
+
     #[On('echo-private:conversation.{conversationId},MessageReceived')]
     public function onNewMessage(): void
     {

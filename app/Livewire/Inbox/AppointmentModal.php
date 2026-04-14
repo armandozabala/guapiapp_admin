@@ -92,7 +92,7 @@ class AppointmentModal extends Component
         $this->reset(['serviceId', 'date', 'time', 'notes', 'syncGoogle', 'durationMinutes', 'endsAt']);
         $this->date = now()->format('Y-m-d');
         $this->time = now()->addHour()->startOfHour()->format('H:i');
-        $this->dispatch('appointment-saved');
+        $this->dispatch('appointment-saved', conversationId: $this->conversationId);
     }
 
     public function render()
