@@ -25,8 +25,9 @@ class ClientManagementTest extends TestCase
 
     public function test_agent_cannot_access_clients_page(): void
     {
-        $agent = User::factory()->create(['role' => 'agent']);
-        $this->actingAs($agent)
+        $tenant = Tenant::factory()->create();
+        $user = User::factory()->create(['role' => 'recepcionista', 'tenant_id' => $tenant->id]);
+        $this->actingAs($user)
             ->get('/negocios')
             ->assertForbidden();
     }

@@ -38,13 +38,15 @@ class MultiTenancyTest extends TestCase
         $this->assertEquals('superadmin', $user->fresh()->role);
     }
 
-    public function test_inactive_tenant_user_gets_403(): void
+    public function test_inactive_tenant_user_gets_redirected(): void
     {
         $tenant = Tenant::factory()->create(['active' => false]);
         $user = User::factory()->create(['role' => 'admin', 'tenant_id' => $tenant->id]);
 
         $response = $this->actingAs($user)->get('/agenda');
-        $response->assertStatus(403);
+        // TenantMiddleware redirects to no-access route for suspended tenants
+        $response->assertRedirect();
+        $response->assertStatus(302);
     }
 
     public function test_superadmin_can_access_without_tenant(): void
@@ -87,13 +89,18 @@ class MultiTenancyTest extends TestCase
         $admin = User::factory()->create(['role' => 'admin', 'tenant_id' => $tenant->id]);
         app()->instance('currentTenant', $tenant);
 
+        $recepRole = \App\Models\Role::firstOrCreate(
+            ['slug' => 'recepcionista', 'tenant_id' => null],
+            ['name' => 'Recepcionista', 'is_system' => true, 'default_permissions' => []]
+        );
+
         \Livewire\Livewire::actingAs($admin)
             ->test(\App\Livewire\Users\UserList::class)
             ->call('openCreate')
             ->set('name', 'Nuevo Agente')
             ->set('email', 'nuevo@test.com')
             ->set('password', 'password123')
-            ->set('role', 'agent')
+            ->set('roleId', $recepRole->id)
             ->call('save');
 
         $newUser = User::withoutGlobalScopes()->where('email', 'nuevo@test.com')->first();
