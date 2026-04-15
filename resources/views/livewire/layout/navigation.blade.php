@@ -25,8 +25,8 @@ new class extends Component
 @endphp
 
 <header class="hidden md:flex items-center bg-gray-900 h-14 shrink-0 z-30 px-4 gap-0"
-        x-data="{ userOpen: false, negociosOpen: false }"
-        @click.outside="userOpen = false; negociosOpen = false">
+        x-data="{ userOpen: false, negociosOpen: false, negociosPos: { top:0, left:0 }, configOpen: false, configPos: { top:0, left:0 } }"
+        @click.outside="userOpen = false; negociosOpen = false; configOpen = false">
 
     {{-- ── Logo ──────────────────────────────────────────── --}}
     <a href="{{ route('dashboard') }}" wire:navigate
@@ -114,7 +114,13 @@ new class extends Component
             @if(auth()->user()->hasPermission('manage_businesses') || auth()->user()->hasPermission('manage_employees') || auth()->user()->hasPermission('manage_services'))
             <div class="relative flex items-stretch h-full">
                 <button
-                    @click="negociosOpen = !negociosOpen"
+                    @click="
+                        if (!negociosOpen) {
+                            const r = $el.getBoundingClientRect();
+                            negociosPos = { top: r.bottom + 4, left: r.left };
+                        }
+                        negociosOpen = !negociosOpen
+                    "
                     class="{{ $lnk }} {{ request()->routeIs('clients.*') || request()->routeIs('professionals.*') || request()->routeIs('services.*') ? $on : $off }}">
                     <svg class="w-4 h-4 shrink-0 opacity-70" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-2 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"/>
@@ -125,61 +131,64 @@ new class extends Component
                     </svg>
                 </button>
 
-                <div x-show="negociosOpen"
-                     x-transition:enter="transition ease-out duration-150"
-                     x-transition:enter-start="opacity-0 -translate-y-1 scale-[0.97]"
-                     x-transition:enter-end="opacity-100 translate-y-0 scale-100"
-                     x-transition:leave="transition ease-in duration-100"
-                     x-transition:leave-start="opacity-100"
-                     x-transition:leave-end="opacity-0 scale-95"
-                     @click.outside="negociosOpen = false"
-                     class="absolute left-0 top-full w-60 bg-gray-900 rounded-2xl shadow-2xl shadow-black/60 z-50 border border-gray-700/60 p-2 overflow-hidden">
+                <template x-teleport="body">
+                    <div x-show="negociosOpen"
+                         x-transition:enter="transition ease-out duration-150"
+                         x-transition:enter-start="opacity-0 -translate-y-1 scale-[0.97]"
+                         x-transition:enter-end="opacity-100 translate-y-0 scale-100"
+                         x-transition:leave="transition ease-in duration-100"
+                         x-transition:leave-start="opacity-100"
+                         x-transition:leave-end="opacity-0 scale-95"
+                         @click.outside="negociosOpen = false"
+                         :style="`position:fixed; top:${negociosPos.top}px; left:${negociosPos.left}px; z-index:9999;`"
+                         class="w-60 bg-gray-900 rounded-2xl shadow-2xl shadow-black/60 border border-gray-700/60 p-2 overflow-hidden">
 
-                    @if(auth()->user()->hasPermission('manage_businesses'))
-                    <a href="{{ route('clients.index') }}" wire:navigate @click="negociosOpen = false"
-                       class="flex items-center gap-3 px-3 py-2.5 rounded-xl transition-colors group
-                           {{ request()->routeIs('clients.*') ? 'bg-indigo-600/20 text-white' : 'text-gray-300 hover:text-white hover:bg-white/[0.07]' }}">
-                        <div class="w-8 h-8 rounded-lg bg-gray-800 flex items-center justify-center shrink-0 text-base group-hover:bg-gray-700 transition-colors
-                            {{ request()->routeIs('clients.*') ? '!bg-indigo-600/30' : '' }}">
-                            🏢
-                        </div>
-                        <div class="min-w-0">
-                            <div class="text-sm font-semibold leading-tight">Negocios</div>
-                            <div class="text-xs text-gray-500 mt-0.5 leading-tight">Info y sucursales</div>
-                        </div>
-                    </a>
-                    @endif
+                        @if(auth()->user()->hasPermission('manage_businesses'))
+                        <a href="{{ route('clients.index') }}" wire:navigate @click="negociosOpen = false"
+                           class="flex items-center gap-3 px-3 py-2.5 rounded-xl transition-colors group
+                               {{ request()->routeIs('clients.*') ? 'bg-indigo-600/20 text-white' : 'text-gray-300 hover:text-white hover:bg-white/[0.07]' }}">
+                            <div class="w-8 h-8 rounded-lg bg-gray-800 flex items-center justify-center shrink-0 text-base group-hover:bg-gray-700 transition-colors
+                                {{ request()->routeIs('clients.*') ? '!bg-indigo-600/30' : '' }}">
+                                🏢
+                            </div>
+                            <div class="min-w-0">
+                                <div class="text-sm font-semibold leading-tight">Negocios</div>
+                                <div class="text-xs text-gray-500 mt-0.5 leading-tight">Info y sucursales</div>
+                            </div>
+                        </a>
+                        @endif
 
-                    @if(auth()->user()->hasPermission('manage_employees'))
-                    <a href="{{ route('professionals.index') }}" wire:navigate @click="negociosOpen = false"
-                       class="flex items-center gap-3 px-3 py-2.5 rounded-xl transition-colors group
-                           {{ request()->routeIs('professionals.*') ? 'bg-indigo-600/20 text-white' : 'text-gray-300 hover:text-white hover:bg-white/[0.07]' }}">
-                        <div class="w-8 h-8 rounded-lg bg-gray-800 flex items-center justify-center shrink-0 text-base group-hover:bg-gray-700 transition-colors
-                            {{ request()->routeIs('professionals.*') ? '!bg-indigo-600/30' : '' }}">
-                            👤
-                        </div>
-                        <div class="min-w-0">
-                            <div class="text-sm font-semibold leading-tight">Profesionales</div>
-                            <div class="text-xs text-gray-500 mt-0.5 leading-tight">Gestionar equipo</div>
-                        </div>
-                    </a>
-                    @endif
+                        @if(auth()->user()->hasPermission('manage_employees'))
+                        <a href="{{ route('professionals.index') }}" wire:navigate @click="negociosOpen = false"
+                           class="flex items-center gap-3 px-3 py-2.5 rounded-xl transition-colors group
+                               {{ request()->routeIs('professionals.*') ? 'bg-indigo-600/20 text-white' : 'text-gray-300 hover:text-white hover:bg-white/[0.07]' }}">
+                            <div class="w-8 h-8 rounded-lg bg-gray-800 flex items-center justify-center shrink-0 text-base group-hover:bg-gray-700 transition-colors
+                                {{ request()->routeIs('professionals.*') ? '!bg-indigo-600/30' : '' }}">
+                                👤
+                            </div>
+                            <div class="min-w-0">
+                                <div class="text-sm font-semibold leading-tight">Profesionales</div>
+                                <div class="text-xs text-gray-500 mt-0.5 leading-tight">Gestionar equipo</div>
+                            </div>
+                        </a>
+                        @endif
 
-                    @if(auth()->user()->hasPermission('manage_services'))
-                    <a href="{{ route('services.index') }}" wire:navigate @click="negociosOpen = false"
-                       class="flex items-center gap-3 px-3 py-2.5 rounded-xl transition-colors group
-                           {{ request()->routeIs('services.*') ? 'bg-indigo-600/20 text-white' : 'text-gray-300 hover:text-white hover:bg-white/[0.07]' }}">
-                        <div class="w-8 h-8 rounded-lg bg-gray-800 flex items-center justify-center shrink-0 text-base group-hover:bg-gray-700 transition-colors
-                            {{ request()->routeIs('services.*') ? '!bg-indigo-600/30' : '' }}">
-                            ✂️
-                        </div>
-                        <div class="min-w-0">
-                            <div class="text-sm font-semibold leading-tight">Servicios</div>
-                            <div class="text-xs text-gray-500 mt-0.5 leading-tight">Catálogo y categorías</div>
-                        </div>
-                    </a>
-                    @endif
-                </div>
+                        @if(auth()->user()->hasPermission('manage_services'))
+                        <a href="{{ route('services.index') }}" wire:navigate @click="negociosOpen = false"
+                           class="flex items-center gap-3 px-3 py-2.5 rounded-xl transition-colors group
+                               {{ request()->routeIs('services.*') ? 'bg-indigo-600/20 text-white' : 'text-gray-300 hover:text-white hover:bg-white/[0.07]' }}">
+                            <div class="w-8 h-8 rounded-lg bg-gray-800 flex items-center justify-center shrink-0 text-base group-hover:bg-gray-700 transition-colors
+                                {{ request()->routeIs('services.*') ? '!bg-indigo-600/30' : '' }}">
+                                ✂️
+                            </div>
+                            <div class="min-w-0">
+                                <div class="text-sm font-semibold leading-tight">Servicios</div>
+                                <div class="text-xs text-gray-500 mt-0.5 leading-tight">Catálogo y categorías</div>
+                            </div>
+                        </a>
+                        @endif
+                    </div>
+                </template>
             </div>
             @endif
 
@@ -190,23 +199,95 @@ new class extends Component
                     </svg>
                     Clientes
                 </a>
-                <a href="{{ route('users.index') }}" wire:navigate class="{{ $lnk }} {{ request()->routeIs('users.index') ? $on : $off }}">
-                    <svg class="w-4 h-4 shrink-0 opacity-70" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/>
-                    </svg>
-                    Usuarios
-                </a>
-                <a href="{{ route('settings') }}" wire:navigate class="{{ $lnk }} {{ request()->routeIs('settings') ? $on : $off }}">
-                    <svg class="w-4 h-4 shrink-0 opacity-70" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4"/>
-                    </svg>
-                    Ajustes
-                </a>
             @endif
 
         @endif
 
     </nav>
+
+    {{-- ── Config (engranaje) ────────────────────────────────── --}}
+    @if(!$isSuperAdmin && ($isAdmin || auth()->user()->hasPermission('manage_users')))
+    <div class="relative shrink-0 ml-1">
+        <button @click="
+                if (!configOpen) {
+                    const r = $el.getBoundingClientRect();
+                    configPos = { top: r.bottom + 4, left: r.right - 240 };
+                }
+                configOpen = !configOpen
+            "
+            class="flex items-center justify-center w-9 h-9 rounded-xl hover:bg-white/[0.07] transition-colors
+                {{ request()->routeIs('users.index') || request()->routeIs('roles.index') || request()->routeIs('settings') ? 'text-white bg-white/10' : 'text-gray-400 hover:text-gray-200' }}">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
+            </svg>
+        </button>
+
+        <template x-teleport="body">
+            <div x-show="configOpen"
+                 x-transition:enter="transition ease-out duration-150"
+                 x-transition:enter-start="opacity-0 -translate-y-1 scale-[0.97]"
+                 x-transition:enter-end="opacity-100 translate-y-0 scale-100"
+                 x-transition:leave="transition ease-in duration-100"
+                 x-transition:leave-start="opacity-100"
+                 x-transition:leave-end="opacity-0 scale-95"
+                 @click.outside="configOpen = false"
+                 :style="`position:fixed; top:${configPos.top}px; left:${configPos.left}px; z-index:9999;`"
+                 class="w-60 bg-gray-900 rounded-2xl shadow-2xl shadow-black/60 border border-gray-700/60 p-2 overflow-hidden">
+
+                @if(auth()->user()->hasPermission('manage_users'))
+                <a href="{{ route('users.index') }}" wire:navigate @click="configOpen = false"
+                   class="flex items-center gap-3 px-3 py-2.5 rounded-xl transition-colors group
+                       {{ request()->routeIs('users.index') ? 'bg-indigo-600/20 text-white' : 'text-gray-300 hover:text-white hover:bg-white/[0.07]' }}">
+                    <div class="w-8 h-8 rounded-lg bg-gray-800 flex items-center justify-center shrink-0 group-hover:bg-gray-700 transition-colors
+                        {{ request()->routeIs('users.index') ? '!bg-indigo-600/30' : '' }}">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/>
+                        </svg>
+                    </div>
+                    <div class="min-w-0">
+                        <div class="text-sm font-semibold leading-tight">Usuarios</div>
+                        <div class="text-xs text-gray-500 mt-0.5 leading-tight">Gestionar accesos</div>
+                    </div>
+                </a>
+
+                @if(Route::has('roles.index'))
+                <a href="{{ route('roles.index') }}" wire:navigate @click="configOpen = false"
+                   class="flex items-center gap-3 px-3 py-2.5 rounded-xl transition-colors group
+                       {{ request()->routeIs('roles.index') ? 'bg-indigo-600/20 text-white' : 'text-gray-300 hover:text-white hover:bg-white/[0.07]' }}">
+                    <div class="w-8 h-8 rounded-lg bg-gray-800 flex items-center justify-center shrink-0 group-hover:bg-gray-700 transition-colors
+                        {{ request()->routeIs('roles.index') ? '!bg-indigo-600/30' : '' }}">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/>
+                        </svg>
+                    </div>
+                    <div class="min-w-0">
+                        <div class="text-sm font-semibold leading-tight">Roles</div>
+                        <div class="text-xs text-gray-500 mt-0.5 leading-tight">Permisos y accesos</div>
+                    </div>
+                </a>
+                @endif
+                @endif
+
+                <div class="my-1 h-px bg-gray-800"></div>
+
+                <a href="{{ route('settings') }}" wire:navigate @click="configOpen = false"
+                   class="flex items-center gap-3 px-3 py-2.5 rounded-xl transition-colors group
+                       {{ request()->routeIs('settings') ? 'bg-indigo-600/20 text-white' : 'text-gray-300 hover:text-white hover:bg-white/[0.07]' }}">
+                    <div class="w-8 h-8 rounded-lg bg-gray-800 flex items-center justify-center shrink-0 group-hover:bg-gray-700 transition-colors
+                        {{ request()->routeIs('settings') ? '!bg-indigo-600/30' : '' }}">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
+                        </svg>
+                    </div>
+                    <div class="min-w-0">
+                        <div class="text-sm font-semibold leading-tight">Ajustes</div>
+                        <div class="text-xs text-gray-500 mt-0.5 leading-tight">Configuración general</div>
+                    </div>
+                </a>
+            </div>
+        </template>
+    </div>
+    @endif
 
     {{-- ── Usuario ────────────────────────────────────────── --}}
     <div class="relative shrink-0 ml-2">
