@@ -14,6 +14,7 @@ return new class extends Migration {
             $table->timestamps();
 
             $table->unique(['user_id', 'permission_key']);
+            $table->foreign('permission_key')->references('key')->on('permissions')->cascadeOnDelete();
         });
     }
 
