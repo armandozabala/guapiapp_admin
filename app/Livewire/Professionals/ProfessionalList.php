@@ -247,7 +247,11 @@ class ProfessionalList extends Component
     public function getServicesForSelectedClientProperty(): \Illuminate\Database\Eloquent\Collection
     {
         if (!$this->clientId) return collect();
-        return Service::where('client_id', $this->clientId)->where('active', true)->orderBy('name')->get();
+        return Service::where('client_id', $this->clientId)
+            ->where('active', true)
+            ->with('category')
+            ->orderBy('name')
+            ->get();
     }
 
     public function render()

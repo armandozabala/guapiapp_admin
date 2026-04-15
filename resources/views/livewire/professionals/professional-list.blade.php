@@ -326,32 +326,149 @@
                                     <p class="text-xs mt-1">Creá servicios en la sección de Servicios</p>
                                 </div>
                             @else
-                                <label class="block text-sm font-medium text-gray-700 mb-3">
-                                    Servicios que realiza
-                                    @if(count($selectedServiceIds) > 0)
-                                        <span class="ml-1 text-xs font-normal text-indigo-600">({{ count($selectedServiceIds) }} seleccionados)</span>
-                                    @endif
-                                </label>
-                                <div class="space-y-1.5">
-                                    @foreach($this->servicesForSelectedClient as $service)
-                                        <label class="flex items-center gap-3 p-2.5 rounded-lg cursor-pointer border transition
-                                            {{ in_array((string)$service->id, $selectedServiceIds) ? 'bg-indigo-50 border-indigo-200' : 'bg-gray-50 border-transparent hover:border-gray-200' }}">
-                                            <input type="checkbox"
-                                                wire:model="selectedServiceIds"
-                                                value="{{ $service->id }}"
-                                                class="w-4 h-4 rounded border-gray-300 text-indigo-600 focus:ring-indigo-500 shrink-0">
-                                            <div class="flex-1 min-w-0">
-                                                <span class="text-sm {{ in_array((string)$service->id, $selectedServiceIds) ? 'text-indigo-700 font-medium' : 'text-gray-700' }} truncate block">
-                                                    {{ $service->name }}
-                                                </span>
-                                            </div>
-                                            <span class="text-xs {{ in_array((string)$service->id, $selectedServiceIds) ? 'text-indigo-500' : 'text-gray-400' }} shrink-0">
-                                                {{ $service->duration_label }}
-                                                @if($service->price !== null) · ${{ number_format((float)$service->price, 0, ',', '.') }} @endif
-                                            </span>
-                                        </label>
-                                    @endforeach
+                            @php
+                                // Build flat list for Alpine + group by category
+                                $svcList = $this->servicesForSelectedClient->map(fn($s) => [
+                                    'id'        => $s->id,
+                                    'name'      => $s->name,
+                                    'duration'  => $s->duration_label,
+                                    'price'     => $s->price !== null ? '$'.number_format((float)$s->price, 0, ',', '.') : null,
+                                    'cat_id'    => $s->service_category_id,
+                                    'cat_name'  => $s->category?->name ?? 'Sin categoría',
+                                    'cat_emoji' => $s->category?->emoji ?? '',
+                                    'cat_color' => $s->category?->color ?? '#94a3b8',
+                                ]);
+                                $svcGrouped = $this->servicesForSelectedClient
+                                    ->groupBy(fn($s) => $s->category?->name ?? 'Sin categoría');
+                            @endphp
+
+                            <div x-data="{
+                                search: '',
+                                selected: @js(array_map('intval', $selectedServiceIds)),
+                                services: @js($svcList->values()),
+                                get filtered() {
+                                    if(!this.search) return this.services;
+                                    const q = this.search.toLowerCase();
+                                    return this.services.filter(s => s.name.toLowerCase().includes(q));
+                                },
+                                get groupedFiltered() {
+                                    const groups = {};
+                                    this.filtered.forEach(s => {
+                                        const k = s.cat_name;
+                                        if(!groups[k]) groups[k] = { name:k, emoji:s.cat_emoji, color:s.cat_color, items:[] };
+                                        groups[k].items.push(s);
+                                    });
+                                    return Object.values(groups);
+                                },
+                                isChecked(id) { return this.selected.includes(id); },
+                            }">
+
+                                {{-- Header con contador y buscador --}}
+                                <div class="flex items-center justify-between mb-3">
+                                    <span class="text-sm font-medium text-gray-700">
+                                        Servicios que realiza
+                                    </span>
+                                    <span class="text-xs font-semibold text-indigo-600 bg-indigo-50 px-2.5 py-1 rounded-full"
+                                          x-text="selected.length > 0 ? selected.length + ' seleccionados' : 'Ninguno'">
+                                    </span>
                                 </div>
+
+                                {{-- Buscador --}}
+                                <div class="relative mb-3">
+                                    <svg class="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-gray-400 pointer-events-none"
+                                         fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                            d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+                                    </svg>
+                                    <input x-model="search" type="text" placeholder="Buscar servicio..."
+                                        class="w-full pl-8 pr-3 py-2 text-sm border border-gray-200 rounded-lg bg-gray-50 focus:bg-white focus:border-indigo-400 focus:ring-1 focus:ring-indigo-400 outline-none transition placeholder-gray-400">
+                                    <button x-show="search" @click="search=''" type="button"
+                                        class="absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600">
+                                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M6 18L18 6M6 6l12 12"/>
+                                        </svg>
+                                    </button>
+                                </div>
+
+                                {{-- Sin resultados --}}
+                                <template x-if="filtered.length === 0">
+                                    <p class="text-sm text-gray-400 text-center py-6">Sin resultados para "<span x-text="search"></span>"</p>
+                                </template>
+
+                                {{-- Grupos por categoría --}}
+                                <div class="space-y-3 max-h-64 overflow-y-auto pr-0.5">
+                                    <template x-for="group in groupedFiltered" :key="group.name">
+                                        <div>
+                                            {{-- Encabezado de categoría --}}
+                                            <div class="flex items-center gap-2 mb-1.5 px-1">
+                                                <span x-show="group.emoji" x-text="group.emoji" class="text-sm"></span>
+                                                <span class="text-xs font-bold uppercase tracking-wide text-gray-500" x-text="group.name"></span>
+                                                <div class="flex-1 h-px bg-gray-100"></div>
+                                            </div>
+
+                                            {{-- Servicios del grupo --}}
+                                            <div class="space-y-1">
+                                                <template x-for="svc in group.items" :key="svc.id">
+                                                    <label class="flex items-center gap-3 px-3 py-2.5 rounded-xl cursor-pointer border-2 transition-all"
+                                                        :class="isChecked(svc.id)
+                                                            ? 'border-indigo-400 bg-indigo-50'
+                                                            : 'border-gray-100 bg-gray-50 hover:border-indigo-200 hover:bg-white'">
+
+                                                        {{-- Checkbox real para Livewire --}}
+                                                        <input type="checkbox"
+                                                            wire:model="selectedServiceIds"
+                                                            :value="svc.id"
+                                                            :checked="isChecked(svc.id)"
+                                                            @change="
+                                                                const id = parseInt(svc.id);
+                                                                if($event.target.checked) {
+                                                                    if(!selected.includes(id)) selected.push(id);
+                                                                } else {
+                                                                    selected = selected.filter(x => x !== id);
+                                                                }
+                                                            "
+                                                            class="w-4 h-4 rounded border-gray-300 text-indigo-600 focus:ring-indigo-500 shrink-0">
+
+                                                        <div class="flex-1 min-w-0">
+                                                            <span class="text-sm font-medium truncate block"
+                                                                :class="isChecked(svc.id) ? 'text-indigo-700' : 'text-gray-700'"
+                                                                x-text="svc.name">
+                                                            </span>
+                                                        </div>
+
+                                                        <div class="flex items-center gap-1.5 shrink-0">
+                                                            <span class="text-xs text-gray-400" x-text="svc.duration"></span>
+                                                            <span x-show="svc.price" class="text-xs font-bold text-indigo-500" x-text="svc.price"></span>
+                                                        </div>
+                                                    </label>
+                                                </template>
+                                            </div>
+                                        </div>
+                                    </template>
+                                </div>
+
+                                {{-- Atajos: seleccionar todo / ninguno --}}
+                                <div class="flex items-center gap-3 mt-3 pt-3 border-t border-gray-100">
+                                    <button type="button"
+                                        @click="
+                                            services.forEach(s => {
+                                                const id = parseInt(s.id);
+                                                if(!selected.includes(id)) selected.push(id);
+                                            });
+                                            $wire.set('selectedServiceIds', services.map(s => String(s.id)));
+                                        "
+                                        class="text-xs text-indigo-600 hover:text-indigo-800 font-medium transition">
+                                        Seleccionar todos
+                                    </button>
+                                    <span class="text-gray-200">·</span>
+                                    <button type="button"
+                                        @click="selected = []; $wire.set('selectedServiceIds', []);"
+                                        class="text-xs text-gray-500 hover:text-gray-700 font-medium transition">
+                                        Limpiar selección
+                                    </button>
+                                </div>
+
+                            </div>
                             @endif
                         </div>
 
