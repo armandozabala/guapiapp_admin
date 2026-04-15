@@ -128,26 +128,43 @@
     </div>
 
     {{-- Buscador --}}
-    <div class="relative mb-4">
-        <div class="absolute inset-y-0 left-3.5 flex items-center pointer-events-none">
-            <svg class="w-4 h-4 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+    <div class="relative mb-4" x-data>
+        {{-- Ícono lupa --}}
+        <div class="absolute inset-y-0 left-4 flex items-center pointer-events-none z-10">
+            <svg class="w-4 h-4 transition-colors {{ $searchQuery ? 'text-indigo-500' : 'text-slate-400' }}"
+                 fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5"
+                    d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
             </svg>
         </div>
+
         <input
             wire:model.live.debounce.300ms="searchQuery"
-            type="search"
+            type="text"
             placeholder="Buscar servicio..."
-            class="w-full pl-10 pr-4 py-3 rounded-2xl border border-slate-200 bg-slate-50 text-sm text-slate-800 placeholder-slate-400 focus:outline-none focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100 transition"
+            autocomplete="off"
+            style="box-shadow: 0 2px 8px rgba(99,102,241,0.08);"
+            class="w-full pl-11 pr-10 py-3.5 rounded-2xl border text-sm font-medium transition-all duration-150 outline-none
+                {{ $searchQuery
+                    ? 'border-indigo-400 bg-white text-slate-900 ring-2 ring-indigo-100'
+                    : 'border-slate-200 bg-slate-50/80 text-slate-800 placeholder-slate-400 focus:border-indigo-400 focus:bg-white focus:ring-2 focus:ring-indigo-100' }}"
         >
-        @if($searchQuery)
-        <button wire:click="$set('searchQuery', '')"
-            class="absolute inset-y-0 right-3 flex items-center text-slate-400 hover:text-slate-600">
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
-            </svg>
-        </button>
-        @endif
+
+        {{-- Botón limpiar / spinner --}}
+        <div class="absolute inset-y-0 right-3.5 flex items-center gap-1">
+            <div wire:loading wire:target="searchQuery"
+                 class="w-4 h-4 border-2 border-indigo-300 border-t-indigo-600 rounded-full animate-spin">
+            </div>
+            @if($searchQuery)
+            <button wire:click="$set('searchQuery', '')"
+                class="w-6 h-6 flex items-center justify-center rounded-full bg-slate-200 hover:bg-slate-300 text-slate-500 hover:text-slate-700 transition-colors"
+                type="button">
+                <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M6 18L18 6M6 6l12 12"/>
+                </svg>
+            </button>
+            @endif
+        </div>
     </div>
 
     {{-- Filtro de categorías (pills) --}}
