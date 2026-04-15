@@ -60,6 +60,15 @@ class ProfessionalList extends Component
         $this->showForm  = true;
     }
 
+    public function removePhoto(): void
+    {
+        if ($this->existingPhoto) {
+            Storage::disk('uploads')->delete($this->existingPhoto);
+            $this->existingPhoto = null;
+        }
+        $this->photo = null;
+    }
+
     public function openEdit(int $id): void
     {
         $this->authorize('manage-employees');
