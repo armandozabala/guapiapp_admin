@@ -95,10 +95,10 @@
         @endforelse
     </div>
 
-    {{-- Modal crear/editar --}}
+    {{-- Modal crear/editar con tabs --}}
     @if($showForm)
         <div class="fixed inset-0 z-50 flex items-center justify-center p-4"
-             x-data
+             x-data="{ tab: 'perfil' }"
              x-transition:enter="transition ease-out duration-200"
              x-transition:enter-start="opacity-0"
              x-transition:enter-end="opacity-100">
@@ -111,7 +111,7 @@
                  x-transition:enter-end="opacity-100 scale-100">
 
                 {{-- Header --}}
-                <div class="flex items-center justify-between px-6 py-4 border-b shrink-0">
+                <div class="flex items-center justify-between px-6 pt-5 pb-0 shrink-0">
                     <div>
                         <h2 class="text-base font-semibold text-gray-900">
                             {{ $editingId ? 'Editar profesional' : 'Nuevo profesional' }}
@@ -127,156 +127,222 @@
                     </button>
                 </div>
 
-                <div class="overflow-y-auto px-6 py-5">
-                    <form wire:submit="save" class="space-y-4">
+                {{-- Tabs --}}
+                <div class="flex gap-0 px-6 mt-4 border-b border-gray-200 shrink-0">
+                    <button type="button" @click="tab = 'perfil'"
+                        class="px-4 py-2.5 text-sm font-medium border-b-2 transition-colors -mb-px"
+                        :class="tab === 'perfil' ? 'border-indigo-500 text-indigo-600' : 'border-transparent text-gray-500 hover:text-gray-700'">
+                        Perfil
+                    </button>
+                    <button type="button" @click="tab = 'asignacion'"
+                        class="px-4 py-2.5 text-sm font-medium border-b-2 transition-colors -mb-px"
+                        :class="tab === 'asignacion' ? 'border-indigo-500 text-indigo-600' : 'border-transparent text-gray-500 hover:text-gray-700'">
+                        Asignación
+                    </button>
+                    <button type="button" @click="tab = 'servicios'"
+                        class="px-4 py-2.5 text-sm font-medium border-b-2 transition-colors -mb-px"
+                        :class="tab === 'servicios' ? 'border-indigo-500 text-indigo-600' : 'border-transparent text-gray-500 hover:text-gray-700'">
+                        Servicios
+                        @if(count($selectedServiceIds) > 0)
+                            <span class="ml-1.5 inline-flex items-center justify-center w-4 h-4 text-[10px] font-bold bg-indigo-100 text-indigo-600 rounded-full">{{ count($selectedServiceIds) }}</span>
+                        @endif
+                    </button>
+                </div>
 
-                        {{-- Foto de perfil --}}
-                        <div>
-                            <label class="block text-sm font-medium text-gray-700 mb-2">Foto de perfil</label>
-                            <div class="flex items-center gap-3">
-                                {{-- Preview circular --}}
-                                <div class="w-14 h-14 rounded-full border-2 border-dashed border-gray-200 bg-gray-50 flex items-center justify-center overflow-hidden shrink-0 font-bold text-xl text-white"
+                {{-- Form (todos los campos están en el DOM, los tabs solo controlan visibilidad) --}}
+                <div class="overflow-y-auto flex-1">
+                    <form wire:submit="save" id="prof-form-modal">
+
+                        {{-- ── TAB: Perfil ── --}}
+                        <div x-show="tab === 'perfil'" class="px-6 py-5 space-y-4">
+
+                            {{-- Avatar grande centrado --}}
+                            <div class="flex flex-col items-center gap-3 pb-2">
+                                <div class="w-24 h-24 rounded-full border-2 border-dashed border-gray-200 bg-gray-50 flex items-center justify-center overflow-hidden font-bold text-3xl text-white"
                                      style="{{ ($photo || $existingPhoto) ? '' : 'background-color: '.($color ?: '#6366f1').';' }}">
                                     @if($photo)
                                         <img src="{{ $photo->temporaryUrl() }}" class="w-full h-full object-cover">
                                     @elseif($existingPhoto)
                                         <img src="{{ asset('uploads/' . $existingPhoto) }}" class="w-full h-full object-cover">
                                     @else
-                                        <span class="text-white text-xl font-bold">
-                                            {{ $name ? strtoupper(substr($name, 0, 1)) : '?' }}
-                                        </span>
+                                        {{ $name ? strtoupper(substr($name, 0, 1)) : '?' }}
                                     @endif
                                 </div>
-
-                                <div>
-                                    <label class="cursor-pointer inline-flex items-center gap-2 text-sm font-medium text-gray-600 border border-gray-300 rounded-lg px-3 py-2 hover:bg-gray-50 transition">
-                                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/>
-                                        </svg>
-                                        {{ $existingPhoto ? 'Cambiar foto' : 'Subir foto' }}
-                                        <input wire:model="photo" type="file" accept="image/*" class="hidden">
-                                    </label>
-                                    <p class="text-xs text-gray-400 mt-1">PNG, JPG · máx 2MB</p>
-                                    @error('photo') <p class="text-red-500 text-xs mt-1">{{ $message }}</p> @enderror
-                                </div>
-                            </div>
-                        </div>
-
-                        {{-- Nombre --}}
-                        <div>
-                            <label class="block text-sm font-medium text-gray-700 mb-1.5">
-                                Nombre <span class="text-red-500">*</span>
-                            </label>
-                            <input wire:model="name" type="text" placeholder="Ej: María García"
-                                class="w-full border border-gray-300 rounded-lg px-3 py-2.5 text-sm focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition">
-                            @error('name') <p class="text-red-500 text-xs mt-1">{{ $message }}</p> @enderror
-                        </div>
-
-                        {{-- Color identificador --}}
-                        <div class="pt-1 border-t border-gray-100">
-                            <label class="block text-sm font-medium text-gray-700 mb-3">Color identificador</label>
-                            <div class="flex flex-wrap items-center gap-2">
-                                @foreach(['#6366f1','#3b82f6','#0d9488','#10b981','#f97316','#e11d48','#8b5cf6','#ec4899','#64748b','#0ea5e9'] as $swatch)
-                                <button type="button"
-                                    wire:click="$set('color', '{{ $swatch }}')"
-                                    class="w-7 h-7 rounded-full border-2 transition-all"
-                                    style="background-color: {{ $swatch }}; border-color: {{ $color === $swatch ? '#1e293b' : 'transparent' }}; box-shadow: {{ $color === $swatch ? '0 0 0 2px white, 0 0 0 4px '.$swatch : 'none' }};">
-                                </button>
-                                @endforeach
-                                {{-- Color personalizado --}}
-                                <label class="relative w-7 h-7 rounded-full overflow-hidden border-2 border-dashed border-gray-300 hover:border-gray-400 cursor-pointer transition-all"
-                                       style="{{ !in_array($color, ['#6366f1','#3b82f6','#0d9488','#10b981','#f97316','#e11d48','#8b5cf6','#ec4899','#64748b','#0ea5e9']) ? 'background-color:'.$color.'; border-color:#1e293b; box-shadow: 0 0 0 2px white, 0 0 0 4px '.$color : '' }}">
-                                    <input type="color" wire:model.live="color" class="absolute inset-0 w-full h-full opacity-0 cursor-pointer">
-                                    @if(in_array($color, ['#6366f1','#3b82f6','#0d9488','#10b981','#f97316','#e11d48','#8b5cf6','#ec4899','#64748b','#0ea5e9']))
-                                    <svg class="w-3.5 h-3.5 text-gray-400 absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 21a4 4 0 01-4-4V5a2 2 0 012-2h4a2 2 0 012 2v12a4 4 0 01-4 4zm0 0h12a2 2 0 002-2v-4a2 2 0 00-2-2h-2.343M11 7.343l1.657-1.657a2 2 0 012.828 0l2.829 2.829a2 2 0 010 2.828l-8.486 8.485M7 17h.01"/>
+                                <label class="cursor-pointer inline-flex items-center gap-2 text-sm font-medium text-gray-600 border border-gray-300 rounded-lg px-3 py-2 hover:bg-gray-50 transition">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/>
                                     </svg>
-                                    @endif
+                                    {{ $existingPhoto || $photo ? 'Cambiar foto' : 'Subir foto' }}
+                                    <input wire:model="photo" type="file" accept="image/*" class="hidden">
                                 </label>
+                                <p class="text-xs text-gray-400 -mt-1">PNG, JPG · máx 2MB</p>
+                                @error('photo') <p class="text-red-500 text-xs">{{ $message }}</p> @enderror
                             </div>
-                        </div>
 
-                        {{-- Teléfono --}}
-                        <div>
-                            <label class="block text-sm font-medium text-gray-700 mb-1.5">Teléfono</label>
-                            <div class="flex gap-2">
-                                <select wire:model="phoneCode"
-                                    class="w-28 shrink-0 border border-gray-300 rounded-lg px-2 py-2.5 text-sm bg-white focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition">
-                                    @foreach(['+57'=>'🇨🇴 +57','+1'=>'🇺🇸 +1','+52'=>'🇲🇽 +52','+34'=>'🇪🇸 +34','+44'=>'🇬🇧 +44','+55'=>'🇧🇷 +55','+54'=>'🇦🇷 +54','+56'=>'🇨🇱 +56','+51'=>'🇵🇪 +51'] as $c => $l)
-                                        <option value="{{ $c }}">{{ $l }}</option>
+                            {{-- Nombre --}}
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-1.5">
+                                    Nombre <span class="text-red-500">*</span>
+                                </label>
+                                <input wire:model="name" type="text" placeholder="Ej: María García"
+                                    class="w-full border border-gray-300 rounded-lg px-3 py-2.5 text-sm focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition">
+                                @error('name') <p class="text-red-500 text-xs mt-1">{{ $message }}</p> @enderror
+                            </div>
+
+                            {{-- Teléfono --}}
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-1.5">Teléfono</label>
+                                <div class="flex gap-2">
+                                    <select wire:model="phoneCode"
+                                        class="w-28 shrink-0 border border-gray-300 rounded-lg px-2 py-2.5 text-sm bg-white focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition">
+                                        @foreach(['+57'=>'🇨🇴 +57','+1'=>'🇺🇸 +1','+52'=>'🇲🇽 +52','+34'=>'🇪🇸 +34','+44'=>'🇬🇧 +44','+55'=>'🇧🇷 +55','+54'=>'🇦🇷 +54','+56'=>'🇨🇱 +56','+51'=>'🇵🇪 +51'] as $c => $l)
+                                            <option value="{{ $c }}">{{ $l }}</option>
+                                        @endforeach
+                                    </select>
+                                    <input wire:model="phoneNumber" type="tel" placeholder="300 123 4567"
+                                        class="flex-1 border border-gray-300 rounded-lg px-3 py-2.5 text-sm focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition">
+                                </div>
+                            </div>
+
+                            {{-- Biografía --}}
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-1.5">
+                                    Biografía
+                                    <span class="text-gray-400 font-normal">(opcional)</span>
+                                </label>
+                                <textarea wire:model="bio" rows="3"
+                                    placeholder="Especialidades, años de experiencia, formación..."
+                                    class="w-full border border-gray-300 rounded-lg px-3 py-2.5 text-sm focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition resize-none"></textarea>
+                                <p class="text-xs text-gray-400 mt-1 text-right">{{ strlen($bio) }} / 500</p>
+                                @error('bio') <p class="text-red-500 text-xs mt-1">{{ $message }}</p> @enderror
+                            </div>
+
+                            {{-- Color identificador --}}
+                            <div class="pt-1 border-t border-gray-100">
+                                <label class="block text-sm font-medium text-gray-700 mb-3">Color identificador</label>
+                                <div class="flex flex-wrap items-center gap-2">
+                                    @foreach(['#6366f1','#3b82f6','#0d9488','#10b981','#f97316','#e11d48','#8b5cf6','#ec4899','#64748b','#0ea5e9'] as $swatch)
+                                    <button type="button"
+                                        wire:click="$set('color', '{{ $swatch }}')"
+                                        class="w-7 h-7 rounded-full border-2 transition-all"
+                                        style="background-color: {{ $swatch }}; border-color: {{ $color === $swatch ? '#1e293b' : 'transparent' }}; box-shadow: {{ $color === $swatch ? '0 0 0 2px white, 0 0 0 4px '.$swatch : 'none' }};">
+                                    </button>
                                     @endforeach
-                                </select>
-                                <input wire:model="phoneNumber" type="tel" placeholder="300 123 4567"
-                                    class="flex-1 border border-gray-300 rounded-lg px-3 py-2.5 text-sm focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition">
+                                    <label class="relative w-7 h-7 rounded-full overflow-hidden border-2 border-dashed border-gray-300 hover:border-gray-400 cursor-pointer transition-all"
+                                           style="{{ !in_array($color, ['#6366f1','#3b82f6','#0d9488','#10b981','#f97316','#e11d48','#8b5cf6','#ec4899','#64748b','#0ea5e9']) ? 'background-color:'.$color.'; border-color:#1e293b; box-shadow: 0 0 0 2px white, 0 0 0 4px '.$color : '' }}">
+                                        <input type="color" wire:model.live="color" class="absolute inset-0 w-full h-full opacity-0 cursor-pointer">
+                                        @if(in_array($color, ['#6366f1','#3b82f6','#0d9488','#10b981','#f97316','#e11d48','#8b5cf6','#ec4899','#64748b','#0ea5e9']))
+                                        <svg class="w-3.5 h-3.5 text-gray-400 absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 21a4 4 0 01-4-4V5a2 2 0 012-2h4a2 2 0 012 2v12a4 4 0 01-4 4zm0 0h12a2 2 0 002-2v-4a2 2 0 00-2-2h-2.343M11 7.343l1.657-1.657a2 2 0 012.828 0l2.829 2.829a2 2 0 010 2.828l-8.486 8.485M7 17h.01"/>
+                                        </svg>
+                                        @endif
+                                    </label>
+                                </div>
                             </div>
                         </div>
 
-                        {{-- Negocio + Sucursal --}}
-                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        {{-- ── TAB: Asignación ── --}}
+                        <div x-show="tab === 'asignacion'" class="px-6 py-5 space-y-4">
                             <div>
                                 <label class="block text-sm font-medium text-gray-700 mb-1.5">
                                     Negocio <span class="text-red-500">*</span>
                                 </label>
                                 <select wire:model.live="clientId"
                                     class="w-full border border-gray-300 rounded-lg px-3 py-2.5 text-sm bg-white focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition">
-                                    <option value="">Selecciona...</option>
+                                    <option value="">Selecciona un negocio</option>
                                     @foreach($clients as $client)
                                         <option value="{{ $client->id }}">{{ $client->name }}</option>
                                     @endforeach
                                 </select>
                                 @error('clientId') <p class="text-red-500 text-xs mt-1">{{ $message }}</p> @enderror
                             </div>
+
                             <div>
                                 <label class="block text-sm font-medium text-gray-700 mb-1.5">Sucursal</label>
                                 <select wire:model="branchId"
                                     class="w-full border border-gray-300 rounded-lg px-3 py-2.5 text-sm bg-white focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition
                                         {{ !$clientId ? 'opacity-50 cursor-not-allowed' : '' }}"
                                     {{ !$clientId ? 'disabled' : '' }}>
-                                    <option value="">Sin sucursal</option>
+                                    <option value="">Sin sucursal específica</option>
                                     @if($clientId)
                                         @foreach($this->branchesForSelectedClient as $branch)
                                             <option value="{{ $branch->id }}">{{ $branch->name }}</option>
                                         @endforeach
                                     @endif
                                 </select>
+                                @if(!$clientId)
+                                    <p class="text-xs text-gray-400 mt-1">Seleccioná primero un negocio</p>
+                                @endif
                             </div>
                         </div>
 
-                        {{-- Servicios --}}
-                        @if($clientId && $this->servicesForSelectedClient->isNotEmpty())
-                        <div>
-                            <label class="block text-sm font-medium text-gray-700 mb-2">
-                                Servicios asignados
-                                <span class="text-gray-400 font-normal text-xs">({{ count($selectedServiceIds) }} seleccionados)</span>
-                            </label>
-                            <div class="space-y-1.5 border border-gray-200 rounded-lg p-3 bg-gray-50 max-h-44 overflow-y-auto">
-                                @foreach($this->servicesForSelectedClient as $service)
-                                    <label class="flex items-center gap-3 text-sm cursor-pointer group">
-                                        <input type="checkbox"
-                                            wire:model="selectedServiceIds"
-                                            value="{{ $service->id }}"
-                                            class="w-4 h-4 rounded border-gray-300 text-indigo-600 focus:ring-indigo-500 shrink-0">
-                                        <span class="flex-1 text-gray-700 group-hover:text-gray-900 transition truncate">{{ $service->name }}</span>
-                                        <span class="text-xs text-gray-400 shrink-0">{{ $service->duration_label }}</span>
-                                    </label>
-                                @endforeach
-                            </div>
+                        {{-- ── TAB: Servicios ── --}}
+                        <div x-show="tab === 'servicios'" class="px-6 py-5">
+                            @if(!$clientId)
+                                <div class="text-center py-10 text-gray-400">
+                                    <svg class="w-10 h-10 mx-auto mb-3 text-gray-200" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-2 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"/>
+                                    </svg>
+                                    <p class="text-sm font-medium">Asigná un negocio primero</p>
+                                    <p class="text-xs mt-1">Los servicios disponibles dependen del negocio</p>
+                                    <button type="button" @click="tab = 'asignacion'"
+                                        class="mt-3 text-sm text-indigo-600 hover:text-indigo-700 font-medium transition">
+                                        Ir a Asignación →
+                                    </button>
+                                </div>
+                            @elseif($this->servicesForSelectedClient->isEmpty())
+                                <div class="text-center py-10 text-gray-400">
+                                    <svg class="w-10 h-10 mx-auto mb-3 text-gray-200" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/>
+                                    </svg>
+                                    <p class="text-sm font-medium">Sin servicios en este negocio</p>
+                                    <p class="text-xs mt-1">Creá servicios en la sección de Servicios</p>
+                                </div>
+                            @else
+                                <label class="block text-sm font-medium text-gray-700 mb-3">
+                                    Servicios que realiza
+                                    @if(count($selectedServiceIds) > 0)
+                                        <span class="ml-1 text-xs font-normal text-indigo-600">({{ count($selectedServiceIds) }} seleccionados)</span>
+                                    @endif
+                                </label>
+                                <div class="space-y-1.5">
+                                    @foreach($this->servicesForSelectedClient as $service)
+                                        <label class="flex items-center gap-3 p-2.5 rounded-lg cursor-pointer border transition
+                                            {{ in_array((string)$service->id, $selectedServiceIds) ? 'bg-indigo-50 border-indigo-200' : 'bg-gray-50 border-transparent hover:border-gray-200' }}">
+                                            <input type="checkbox"
+                                                wire:model="selectedServiceIds"
+                                                value="{{ $service->id }}"
+                                                class="w-4 h-4 rounded border-gray-300 text-indigo-600 focus:ring-indigo-500 shrink-0">
+                                            <div class="flex-1 min-w-0">
+                                                <span class="text-sm {{ in_array((string)$service->id, $selectedServiceIds) ? 'text-indigo-700 font-medium' : 'text-gray-700' }} truncate block">
+                                                    {{ $service->name }}
+                                                </span>
+                                            </div>
+                                            <span class="text-xs {{ in_array((string)$service->id, $selectedServiceIds) ? 'text-indigo-500' : 'text-gray-400' }} shrink-0">
+                                                {{ $service->duration_label }}
+                                                @if($service->price !== null) · ${{ number_format((float)$service->price, 0, ',', '.') }} @endif
+                                            </span>
+                                        </label>
+                                    @endforeach
+                                </div>
+                            @endif
                         </div>
-                        @endif
 
-                        <div class="flex gap-3 pt-1">
-                            <button type="submit"
-                                class="flex-1 bg-indigo-600 text-white px-4 py-2.5 rounded-lg hover:bg-indigo-700 transition text-sm font-medium"
-                                wire:loading.attr="disabled" wire:loading.class="opacity-70">
-                                <span wire:loading.remove>{{ $editingId ? 'Guardar cambios' : 'Crear profesional' }}</span>
-                                <span wire:loading>Guardando...</span>
-                            </button>
-                            <button type="button" wire:click="$set('showForm', false)"
-                                class="px-4 py-2.5 border border-gray-300 rounded-lg text-sm font-medium text-gray-700 hover:bg-gray-50 transition">
-                                Cancelar
-                            </button>
-                        </div>
                     </form>
+                </div>
+
+                {{-- Footer --}}
+                <div class="px-6 py-4 border-t border-gray-100 shrink-0 flex gap-3">
+                    <button type="submit" form="prof-form-modal"
+                        class="flex-1 bg-indigo-600 text-white px-4 py-2.5 rounded-lg hover:bg-indigo-700 transition text-sm font-medium"
+                        wire:loading.attr="disabled" wire:loading.class="opacity-70">
+                        <span wire:loading.remove>{{ $editingId ? 'Guardar cambios' : 'Crear profesional' }}</span>
+                        <span wire:loading>Guardando...</span>
+                    </button>
+                    <button type="button" wire:click="$set('showForm', false)"
+                        class="px-4 py-2.5 border border-gray-300 rounded-lg text-sm font-medium text-gray-700 hover:bg-gray-50 transition">
+                        Cancelar
+                    </button>
                 </div>
             </div>
         </div>

@@ -25,6 +25,7 @@ class ProfessionalList extends Component
     public string  $color       = '#6366f1';
     public string  $phoneCode   = '+57';
     public string  $phoneNumber = '';
+    public string  $bio         = '';
     public ?int    $clientId    = null;
     public ?int    $branchId    = null;
     public $photo               = null;
@@ -45,6 +46,7 @@ class ProfessionalList extends Component
             'clientId'             => 'required|exists:clients,id',
             'branchId'             => 'nullable|exists:branches,id',
             'photo'                => 'nullable|image|mimes:jpg,jpeg,png,gif,webp|max:2048',
+            'bio'                  => 'nullable|string|max:500',
             'selectedServiceIds'   => 'array',
             'selectedServiceIds.*' => 'exists:services,id',
         ];
@@ -53,7 +55,7 @@ class ProfessionalList extends Component
     public function openCreate(): void
     {
         $this->authorize('manage-employees');
-        $this->reset(['name', 'color', 'phoneCode', 'phoneNumber', 'clientId', 'branchId',
+        $this->reset(['name', 'color', 'phoneCode', 'phoneNumber', 'bio', 'clientId', 'branchId',
                        'editingId', 'photo', 'existingPhoto', 'selectedServiceIds']);
         $this->color     = '#6366f1';
         $this->phoneCode = '+57';
@@ -81,6 +83,7 @@ class ProfessionalList extends Component
         $this->editingId     = $id;
         $this->name          = $staff->name;
         $this->color         = $staff->color;
+        $this->bio           = $staff->bio ?? '';
         $this->clientId      = $staff->client_id;
         $this->branchId      = $staff->branch_id;
         $this->existingPhoto = $staff->avatar_path;
@@ -123,6 +126,7 @@ class ProfessionalList extends Component
             'color'       => $this->color,
             'phone'       => $fullPhone,
             'avatar_path' => $avatarPath,
+            'bio'         => $this->bio ?: null,
             'client_id'   => $this->clientId,
             'branch_id'   => $this->branchId,
         ];
@@ -139,7 +143,7 @@ class ProfessionalList extends Component
             $staff->services()->sync($serviceIds);
         }
 
-        $this->reset(['name', 'color', 'phoneCode', 'phoneNumber', 'clientId', 'branchId',
+        $this->reset(['name', 'color', 'phoneCode', 'phoneNumber', 'bio', 'clientId', 'branchId',
                        'editingId', 'showForm', 'photo', 'existingPhoto', 'selectedServiceIds']);
         $this->dispatch('toast', message: $msg, type: 'success');
     }

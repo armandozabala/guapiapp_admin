@@ -10,7 +10,7 @@ use Illuminate\Support\Str;
 
 class StaffMember extends Model
 {
-    protected $fillable = ['client_id', 'branch_id', 'name', 'color', 'phone', 'avatar_path', 'active', 'portal_token'];
+    protected $fillable = ['client_id', 'branch_id', 'name', 'color', 'phone', 'avatar_path', 'bio', 'active', 'portal_token'];
 
     protected static function booted(): void
     {
