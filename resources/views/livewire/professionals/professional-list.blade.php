@@ -349,12 +349,15 @@
                             @foreach([0=>'Domingo',1=>'Lunes',2=>'Martes',3=>'Miércoles',4=>'Jueves',5=>'Viernes',6=>'Sábado'] as $i => $dayName)
                             @php $isActive = $scheduleDays[$i]['active'] ?? false; @endphp
                             <div class="flex items-center gap-4">
-                                {{-- Toggle grande estilo iOS --}}
+                                {{-- Toggle iOS — clases PHP directas para funcionar con Livewire --}}
                                 <label class="flex items-center cursor-pointer gap-3 shrink-0 w-36">
                                     <div class="relative shrink-0">
-                                        <input type="checkbox" wire:model.live="scheduleDays.{{ $i }}.active" class="sr-only peer">
-                                        <div class="w-12 h-6 bg-gray-200 rounded-full transition-colors peer-checked:bg-green-500"></div>
-                                        <div class="absolute top-0.5 left-0.5 w-5 h-5 bg-white rounded-full shadow-md transition-transform peer-checked:translate-x-6"></div>
+                                        <input type="checkbox"
+                                            wire:model.live="scheduleDays.{{ $i }}.active"
+                                            @checked($isActive)
+                                            class="sr-only">
+                                        <div class="w-12 h-6 rounded-full transition-colors {{ $isActive ? 'bg-green-500' : 'bg-gray-200' }}"></div>
+                                        <div class="absolute top-0.5 left-0.5 w-5 h-5 bg-white rounded-full shadow-md transition-transform {{ $isActive ? 'translate-x-6' : '' }}"></div>
                                     </div>
                                     <span class="text-sm {{ $isActive ? 'text-gray-900 font-medium' : 'text-gray-400' }}">
                                         {{ $dayName }}
