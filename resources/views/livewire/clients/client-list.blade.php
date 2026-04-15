@@ -75,13 +75,6 @@
 
             {{-- Fila inferior: botones de acción --}}
             <div class="flex items-center gap-2 flex-wrap mt-3 pt-3 border-t border-gray-100">
-                <a href="{{ route('clients.services', $client) }}"
-                   class="inline-flex items-center gap-1 text-xs px-3 py-1.5 border border-gray-200 rounded-lg hover:bg-gray-50 text-gray-700 transition font-medium">
-                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/>
-                    </svg>
-                    Servicios
-                </a>
                 <a href="{{ route('portal.agenda', $client->portal_token) }}" target="_blank"
                    class="inline-flex items-center gap-1 text-xs px-3 py-1.5 border border-blue-200 rounded-lg hover:bg-blue-50 text-blue-600 transition font-medium">
                     <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -160,21 +153,16 @@
             <div class="absolute inset-0 bg-black/40" wire:click="closeForm"></div>
 
             {{-- Dialog --}}
-            <div class="relative w-full max-w-xl bg-white rounded-2xl shadow-2xl flex flex-col max-h-[90vh]"
+            <div class="relative w-full max-w-2xl bg-white rounded-2xl shadow-2xl flex flex-col max-h-[90vh]"
                  x-transition:enter="transition ease-out duration-200"
                  x-transition:enter-start="opacity-0 scale-95"
                  x-transition:enter-end="opacity-100 scale-100">
 
                 {{-- Header --}}
                 <div class="flex items-center justify-between px-6 py-4 border-b shrink-0">
-                    <div>
-                        <h2 class="text-lg font-semibold text-gray-900">
-                            {{ $editingId ? 'Editar negocio' : 'Nuevo negocio' }}
-                        </h2>
-                        <p class="text-sm text-gray-500 mt-0.5">
-                            {{ $editingId ? 'Modifica los datos del negocio' : 'Conecta un nuevo negocio de WhatsApp' }}
-                        </p>
-                    </div>
+                    <h2 class="text-base font-semibold text-gray-900">
+                        {{ $editingId ? 'Editar negocio' : 'Nuevo negocio' }}
+                    </h2>
                     <button wire:click="closeForm"
                         class="p-2 text-gray-400 hover:text-gray-600 hover:bg-gray-100 rounded-lg transition">
                         <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -183,13 +171,40 @@
                     </button>
                 </div>
 
-                {{-- Form content --}}
-                <div class="overflow-y-auto px-4 py-4 sm:px-6 sm:py-6">
-                    <livewire:clients.client-form
-                        :client-id="$editingId"
-                        :key="'form-'.($editingId ?? 'new')"
-                    />
+                {{-- Tabs (only when editing) --}}
+                @if($editingId)
+                <div class="flex border-b shrink-0 px-6 bg-gray-50">
+                    <button wire:click="setModalTab('info')"
+                        class="px-4 py-3 text-sm font-medium border-b-2 transition-colors
+                            {{ $activeModalTab === 'info'
+                                ? 'border-indigo-500 text-indigo-600'
+                                : 'border-transparent text-gray-500 hover:text-gray-700' }}">
+                        Info del negocio
+                    </button>
+                    <button wire:click="setModalTab('branches')"
+                        class="px-4 py-3 text-sm font-medium border-b-2 transition-colors
+                            {{ $activeModalTab === 'branches'
+                                ? 'border-indigo-500 text-indigo-600'
+                                : 'border-transparent text-gray-500 hover:text-gray-700' }}">
+                        Sucursales
+                    </button>
                 </div>
+                @endif
+
+                {{-- Tab content --}}
+                <div class="overflow-y-auto flex-1">
+                    @if($activeModalTab === 'info')
+                        <div class="p-6">
+                            <livewire:clients.client-form :clientId="$editingId" :key="'client-form-'.($editingId ?? 'new')" />
+                        </div>
+                    @elseif($activeModalTab === 'branches' && $editingId)
+                        @php $client = \App\Models\Client::find($editingId) @endphp
+                        @if($client)
+                            <livewire:clients.branch-list :client="$client" :key="'branch-list-'.$editingId" />
+                        @endif
+                    @endif
+                </div>
+
             </div>
         </div>
     @endif

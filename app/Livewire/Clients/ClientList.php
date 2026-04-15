@@ -11,23 +11,31 @@ class ClientList extends Component
 {
     use WithPagination;
 
-    public bool $showForm = false;
-    public ?int $editingId = null;
-    public bool $showConfirm = false;
-    public ?int $confirmId = null;
+    public bool   $showForm       = false;
+    public ?int   $editingId      = null;
+    public bool   $showConfirm    = false;
+    public ?int   $confirmId      = null;
+    public string $activeModalTab = 'info'; // 'info' | 'branches'
 
     public function openCreate(): void
     {
         $this->authorize('manage-clients');
-        $this->editingId = null;
-        $this->showForm = true;
+        $this->editingId      = null;
+        $this->activeModalTab = 'info';
+        $this->showForm       = true;
     }
 
     public function openEdit(int $id): void
     {
         $this->authorize('manage-clients');
-        $this->editingId = $id;
-        $this->showForm = true;
+        $this->editingId      = $id;
+        $this->activeModalTab = 'info';
+        $this->showForm       = true;
+    }
+
+    public function setModalTab(string $tab): void
+    {
+        $this->activeModalTab = $tab;
     }
 
     public function toggleActive(int $id): void
@@ -39,7 +47,7 @@ class ClientList extends Component
 
     public function askDelete(int $id): void
     {
-        $this->confirmId = $id;
+        $this->confirmId   = $id;
         $this->showConfirm = true;
     }
 
@@ -49,7 +57,7 @@ class ClientList extends Component
         if ($this->confirmId) {
             Client::findOrFail($this->confirmId)->delete();
             $this->showConfirm = false;
-            $this->confirmId = null;
+            $this->confirmId   = null;
         }
     }
 
@@ -70,8 +78,9 @@ class ClientList extends Component
 
     public function closeForm(): void
     {
-        $this->showForm = false;
-        $this->editingId = null;
+        $this->showForm       = false;
+        $this->editingId      = null;
+        $this->activeModalTab = 'info';
     }
 
     public function render()
