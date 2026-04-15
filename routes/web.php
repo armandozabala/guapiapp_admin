@@ -138,6 +138,14 @@ Route::middleware(['auth', 'verified', 'tenant'])->group(function () {
     });
 });
 
+// Temporary — will be replaced in Task 4
+Route::middleware(['auth', 'verified', 'tenant'])->group(function () {
+    Route::get('/profesionales', fn() => redirect('/'))
+        ->name('professionals.index');
+    Route::get('/servicios', fn() => redirect('/'))
+        ->name('services.index');
+});
+
 Route::middleware(['auth', 'verified', 'tenant', 'admin-only'])->group(function () {
     Route::get('/negocios', ClientList::class)->name('clients.index');
     Route::get('/negocios/{client}/servicios', function (App\Models\Client $client) {
