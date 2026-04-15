@@ -345,35 +345,30 @@
                     {{-- ── TAB: Horario ── --}}
                     <div x-show="tab === 'horario'" class="px-6 py-5">
                         <p class="text-sm font-semibold text-green-700 mb-4">Horario de atención</p>
-                        <div class="space-y-3 mb-5">
+                        <div class="space-y-2 mb-5">
                             @foreach([0=>'Domingo',1=>'Lunes',2=>'Martes',3=>'Miércoles',4=>'Jueves',5=>'Viernes',6=>'Sábado'] as $i => $dayName)
                             @php $isActive = $scheduleDays[$i]['active'] ?? false; @endphp
-                            <div class="flex items-center gap-4">
-                                {{-- Toggle iOS — clases PHP directas para funcionar con Livewire --}}
-                                <label class="flex items-center cursor-pointer gap-3 shrink-0 w-36">
-                                    <div class="relative shrink-0">
-                                        <input type="checkbox"
-                                            wire:model.live="scheduleDays.{{ $i }}.active"
-                                            @checked($isActive)
-                                            class="sr-only">
-                                        <div class="w-12 h-6 rounded-full transition-colors {{ $isActive ? 'bg-green-500' : 'bg-gray-200' }}"></div>
-                                        <div class="absolute top-0.5 left-0.5 w-5 h-5 bg-white rounded-full shadow-md transition-transform {{ $isActive ? 'translate-x-6' : '' }}"></div>
+                            {{-- wire:key fuerza re-render completo de la fila cuando cambia el estado --}}
+                            <div class="flex items-center gap-3" wire:key="prof-sched-{{ $i }}-{{ $isActive ? '1' : '0' }}">
+                                <label class="flex items-center cursor-pointer gap-2 w-32 shrink-0">
+                                    <div class="relative">
+                                        <input type="checkbox" wire:model.live="scheduleDays.{{ $i }}.active" class="sr-only peer">
+                                        <div class="w-8 h-4 bg-gray-200 rounded-full peer-checked:bg-green-500 transition"></div>
+                                        <div class="absolute top-0.5 left-0.5 w-3 h-3 bg-white rounded-full shadow transition peer-checked:translate-x-4"></div>
                                     </div>
-                                    <span class="text-sm {{ $isActive ? 'text-gray-900 font-medium' : 'text-gray-400' }}">
-                                        {{ $dayName }}
-                                    </span>
+                                    <span class="text-sm {{ $isActive ? 'text-gray-900 font-medium' : 'text-gray-400' }}">{{ $dayName }}</span>
                                 </label>
 
                                 @if($isActive)
-                                <div class="flex items-center gap-3 flex-1">
+                                <div class="flex items-center gap-1.5 text-sm">
                                     <input wire:model="scheduleDays.{{ $i }}.opens_at" type="time"
-                                        class="flex-1 border border-gray-200 rounded-xl px-4 py-2.5 text-sm text-gray-800 focus:ring-2 focus:ring-green-400 focus:border-green-400 outline-none bg-white transition">
-                                    <span class="text-gray-400 text-sm shrink-0">→</span>
+                                        class="border border-gray-200 rounded-lg px-2 py-1 text-sm focus:ring-1 focus:ring-green-500 outline-none bg-white">
+                                    <span class="text-gray-400 text-xs">→</span>
                                     <input wire:model="scheduleDays.{{ $i }}.closes_at" type="time"
-                                        class="flex-1 border border-gray-200 rounded-xl px-4 py-2.5 text-sm text-gray-800 focus:ring-2 focus:ring-green-400 focus:border-green-400 outline-none bg-white transition">
+                                        class="border border-gray-200 rounded-lg px-2 py-1 text-sm focus:ring-1 focus:ring-green-500 outline-none bg-white">
                                 </div>
                                 @else
-                                    <span class="text-sm text-gray-300 italic">No disponible</span>
+                                    <span class="text-xs text-gray-300 italic">No disponible</span>
                                 @endif
                             </div>
                             @endforeach
