@@ -445,15 +445,26 @@
                 {{-- Picker teleportado al body --}}
                 <template x-teleport="body">
                     <div x-show="open"
-                         x-transition:enter="transition ease-out duration-200"
-                         x-transition:enter-start="opacity-0 translate-y-2 scale-95"
-                         x-transition:enter-end="opacity-100 translate-y-0 scale-100"
-                         x-transition:leave="transition ease-in duration-150"
-                         x-transition:leave-start="opacity-100 translate-y-0 scale-100"
-                         x-transition:leave-end="opacity-0 translate-y-2 scale-95"
                          @click.outside="open = false"
-                         :style="`position:fixed; top:${pos.top}px; left:${pos.left}px; transform:translateX(-50%); z-index:9999; width:${pos.width}px;`"
-                         style="background:white; border-radius:20px; box-shadow:0 20px 60px rgba(79,70,229,0.2), 0 4px 20px rgba(0,0,0,0.12); overflow:hidden;">
+                         :style="`
+                            position:fixed;
+                            top:${pos.top}px;
+                            left:${pos.left}px;
+                            transform:translateX(-50%);
+                            z-index:9999;
+                            width:${pos.width}px;
+                            background:#ffffff;
+                            border-radius:20px;
+                            box-shadow:0 20px 60px rgba(79,70,229,0.22), 0 4px 20px rgba(0,0,0,0.14);
+                            overflow:hidden;
+                            border:1px solid #e0e7ff;
+                         `"
+                         x-transition:enter="transition ease-out duration-200"
+                         x-transition:enter-start="opacity-0"
+                         x-transition:enter-end="opacity-100"
+                         x-transition:leave="transition ease-in duration-150"
+                         x-transition:leave-start="opacity-100"
+                         x-transition:leave-end="opacity-0">
 
                         {{-- Year navigation --}}
                         <div style="display:flex;align-items:center;justify-content:space-between;padding:16px 20px 12px;border-bottom:1px solid #f1f5f9">
