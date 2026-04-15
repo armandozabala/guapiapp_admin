@@ -438,18 +438,35 @@
                          :style="`position:fixed; top:${pos.top}px; left:${pos.left}px; transform:translateX(-50%); z-index:9999; min-width:${pos.width}px; max-height:280px; overflow-y:auto;`"
                          style="background:white; border-radius:16px; border:1px solid #e2e8f0; box-shadow:0 16px 48px rgba(0,0,0,0.18);">
 
+                        {{-- Header del año (agrupa los meses) --}}
+                        @php $prevYear = null; @endphp
                         @foreach($monthOptions as $opt)
-                        @php $isCurrent = $opt['y'] === $selectedDay->year && $opt['m'] === $selectedDay->month; @endphp
+                        @php
+                            $isCurrent = $opt['y'] === $selectedDay->year && $opt['m'] === $selectedDay->month;
+                            $showYear  = $opt['y'] !== $prevYear;
+                            $prevYear  = $opt['y'];
+                            $monthName = ucfirst(\Carbon\Carbon::create($opt['y'], $opt['m'], 1)->isoFormat('MMMM'));
+                        @endphp
+
+                        @if($showYear)
+                        <div style="padding:10px 16px 4px; font-size:11px; font-weight:800; letter-spacing:.08em; text-transform:uppercase; color:#94a3b8; background:white; border-top:{{ $opt['y'] > now()->year || ($opt['y'] === now()->year && $opt['m'] > now()->month) ? '1px solid #f1f5f9' : 'none' }}">
+                            {{ $opt['y'] }}
+                        </div>
+                        @endif
+
                         <button type="button"
                             wire:click="jumpToMonth({{ $opt['y'] }}, {{ $opt['m'] }})"
                             @click="open = false"
-                            style="width:100%; text-align:left; padding:12px 20px; font-size:14px; transition:background .1s; border:none; cursor:pointer;
+                            style="width:100%; text-align:left; padding:10px 16px; font-size:14px; transition:all .12s; border:none; cursor:pointer; display:flex; align-items:center; justify-content:space-between; gap:8px;
                                 background:{{ $isCurrent ? '#4f46e5' : 'white' }};
                                 color:{{ $isCurrent ? 'white' : '#334155' }};
                                 font-weight:{{ $isCurrent ? '700' : '500' }}"
-                            onmouseover="if(!{{ $isCurrent ? 'true' : 'false' }})this.style.background='#eef2ff';this.style.color='#4338ca'"
-                            onmouseout="if(!{{ $isCurrent ? 'true' : 'false' }})this.style.background='white';this.style.color='#334155'">
-                            {{ $opt['label'] }}
+                            onmouseover="if(!{{ $isCurrent ? 'true' : 'false' }}){this.style.background='#eef2ff';this.style.color='#4338ca'}"
+                            onmouseout="if(!{{ $isCurrent ? 'true' : 'false' }}){this.style.background='white';this.style.color='#334155'}">
+                            <span>{{ $monthName }}</span>
+                            @if($isCurrent)
+                            <span style="font-size:10px;font-weight:700;background:rgba(255,255,255,0.25);padding:2px 8px;border-radius:99px;">Actual</span>
+                            @endif
                         </button>
                         @endforeach
                     </div>
