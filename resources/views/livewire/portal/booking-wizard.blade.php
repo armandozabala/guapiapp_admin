@@ -128,12 +128,12 @@
     </div>
 
     {{-- Buscador --}}
-    <div class="relative mb-4" x-data>
+    <div class="relative mb-4">
         {{-- Ícono lupa --}}
-        <div class="absolute inset-y-0 left-4 flex items-center pointer-events-none z-10">
-            <svg class="w-4 h-4 transition-colors {{ $searchQuery ? 'text-indigo-500' : 'text-slate-400' }}"
+        <div style="position:absolute;top:50%;left:16px;transform:translateY(-50%);pointer-events:none;z-index:1">
+            <svg style="width:17px;height:17px;color:{{ $searchQuery ? '#6366f1' : '#94a3b8' }};transition:color .15s"
                  fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5"
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                     d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
             </svg>
         </div>
@@ -143,29 +143,32 @@
             type="text"
             placeholder="Buscar servicio..."
             autocomplete="off"
-            style="box-shadow: 0 2px 8px rgba(99,102,241,0.08);"
-            class="w-full pl-11 pr-10 py-3.5 rounded-2xl border text-sm font-medium transition-all duration-150 outline-none
-                {{ $searchQuery
-                    ? 'border-indigo-400 bg-white text-slate-900 ring-2 ring-indigo-100'
-                    : 'border-slate-200 bg-slate-50/80 text-slate-800 placeholder-slate-400 focus:border-indigo-400 focus:bg-white focus:ring-2 focus:ring-indigo-100' }}"
+            style="width:100%;padding:14px 44px 14px 44px;border-radius:16px;border:1.5px solid {{ $searchQuery ? '#818cf8' : '#e2e8f0' }};background:{{ $searchQuery ? '#fff' : '#f8fafc' }};font-size:14px;font-weight:500;color:#1e293b;outline:none;transition:all .15s;box-shadow:{{ $searchQuery ? '0 0 0 3px rgba(99,102,241,0.12),0 2px 8px rgba(79,70,229,0.1)' : '0 1px 3px rgba(0,0,0,0.04)' }}"
+            onfocus="this.style.borderColor='#818cf8';this.style.background='#fff';this.style.boxShadow='0 0 0 3px rgba(99,102,241,0.12),0 2px 8px rgba(79,70,229,0.1)'"
+            onblur="if(!this.value){this.style.borderColor='#e2e8f0';this.style.background='#f8fafc';this.style.boxShadow='0 1px 3px rgba(0,0,0,0.04)'}"
         >
 
         {{-- Botón limpiar / spinner --}}
-        <div class="absolute inset-y-0 right-3.5 flex items-center gap-1">
+        <div style="position:absolute;top:50%;right:12px;transform:translateY(-50%);display:flex;align-items:center;gap:4px">
             <div wire:loading wire:target="searchQuery"
-                 class="w-4 h-4 border-2 border-indigo-300 border-t-indigo-600 rounded-full animate-spin">
+                 style="width:16px;height:16px;border:2px solid #c7d2fe;border-top-color:#6366f1;border-radius:50%;animation:spin 0.7s linear infinite">
             </div>
             @if($searchQuery)
-            <button wire:click="$set('searchQuery', '')"
-                class="w-6 h-6 flex items-center justify-center rounded-full bg-slate-200 hover:bg-slate-300 text-slate-500 hover:text-slate-700 transition-colors"
-                type="button">
-                <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M6 18L18 6M6 6l12 12"/>
+            <button wire:click="$set('searchQuery', '')" type="button"
+                style="width:24px;height:24px;border-radius:50%;background:#e2e8f0;display:flex;align-items:center;justify-content:center;border:none;cursor:pointer;transition:background .15s"
+                onmouseover="this.style.background='#cbd5e1'"
+                onmouseout="this.style.background='#e2e8f0'">
+                <svg style="width:10px;height:10px;color:#64748b" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M6 18L18 6M6 6l12 12"/>
                 </svg>
             </button>
             @endif
         </div>
     </div>
+
+    <style>
+        @keyframes spin { to { transform: rotate(360deg); } }
+    </style>
 
     {{-- Filtro de categorías (pills) --}}
     @if($categories->isNotEmpty() && !$searchQuery)
