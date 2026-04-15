@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -9,6 +10,7 @@ use Illuminate\Support\Str;
 
 class Branch extends Model
 {
+    use HasFactory;
     protected $fillable = ['client_id', 'name', 'address', 'phone', 'active', 'is_main', 'portal_token', 'booking_advance_minutes'];
 
     protected $casts = [

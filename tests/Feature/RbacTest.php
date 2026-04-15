@@ -84,16 +84,9 @@ class RbacTest extends TestCase
 
     public function test_get_scoped_client_ids_via_branch_assignment(): void
     {
-        $user = User::factory()->create(['role' => 'recepcionista', 'role_id' => $this->recepcionistaRole()->id]);
+        $user   = User::factory()->create(['role' => 'recepcionista', 'role_id' => $this->recepcionistaRole()->id]);
         $client = Client::factory()->create();
-        // Create branch directly (no factory needed)
-        $branch = \App\Models\Branch::create([
-            'client_id'    => $client->id,
-            'name'         => 'Test Branch',
-            'is_main'      => false,
-            'active'       => true,
-            'portal_token' => (string) \Illuminate\Support\Str::uuid(),
-        ]);
+        $branch = Branch::factory()->create(['client_id' => $client->id]);
         UserScopeAssignment::create(['user_id' => $user->id, 'branch_id' => $branch->id]);
 
         $ids = $user->fresh()->getScopedClientIds();
@@ -120,5 +113,27 @@ class RbacTest extends TestCase
 
         $ids = $user->getScopedClientIds();
         $this->assertTrue($ids->contains($client->id));
+    }
+
+    public function test_get_scoped_branch_ids_via_direct_branch_assignment(): void
+    {
+        $user   = User::factory()->create(['role' => 'recepcionista', 'role_id' => $this->recepcionistaRole()->id]);
+        $client = Client::factory()->create();
+        $branch = Branch::factory()->create(['client_id' => $client->id]);
+        UserScopeAssignment::create(['user_id' => $user->id, 'branch_id' => $branch->id]);
+
+        $ids = $user->fresh()->getScopedBranchIds();
+        $this->assertTrue($ids->contains($branch->id));
+    }
+
+    public function test_get_scoped_branch_ids_via_client_assignment(): void
+    {
+        $user   = User::factory()->create(['role' => 'recepcionista', 'role_id' => $this->recepcionistaRole()->id]);
+        $client = Client::factory()->create();
+        $branch = Branch::factory()->create(['client_id' => $client->id]);
+        UserScopeAssignment::create(['user_id' => $user->id, 'client_id' => $client->id]);
+
+        $ids = $user->fresh()->getScopedBranchIds();
+        $this->assertTrue($ids->contains($branch->id));
     }
 }

@@ -83,11 +83,7 @@ class User extends Authenticatable implements MustVerifyEmail
     public function isAdmin(): bool
     {
         if ($this->isSuperAdmin()) return true;
-        // Check via RBAC role assignment first, then fall back to legacy role column
-        if ($this->role_id !== null) {
-            return $this->assignedRole?->slug === 'admin';
-        }
-        return $this->role === 'admin';
+        return $this->assignedRole?->slug === 'admin';
     }
 
     /** @deprecated Use hasPermission() instead */
@@ -163,7 +159,7 @@ class User extends Authenticatable implements MustVerifyEmail
     public function getScopedBranchIds(): Collection
     {
         if ($this->isSuperAdmin()) {
-            return Branch::pluck('id');
+            return Branch::where('active', true)->pluck('id');
         }
 
         $assignments = $this->relationLoaded('scopeAssignments')
