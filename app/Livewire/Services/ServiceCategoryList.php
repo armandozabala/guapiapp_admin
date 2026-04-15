@@ -77,7 +77,7 @@ class ServiceCategoryList extends Component
 
     public function openCreateCategory(): void
     {
-        $this->authorize('manage-clients');
+        $this->authorize('manage-services');
         $this->reset(['categoryName', 'categoryEmoji', 'editingCategoryId']);
         $this->categoryColor    = '#6366f1';
         $this->categoryClientId = $this->filterClientId;
@@ -86,8 +86,12 @@ class ServiceCategoryList extends Component
 
     public function openEditCategory(int $id): void
     {
-        $this->authorize('manage-clients');
+        $this->authorize('manage-services');
         $cat = ServiceCategory::findOrFail($id);
+        $allowed = $this->allowedClientIds();
+        if (!empty($allowed)) {
+            abort_unless(in_array($cat->client_id, $allowed), 403);
+        }
         $this->editingCategoryId = $id;
         $this->categoryName      = $cat->name;
         $this->categoryEmoji     = $cat->emoji ?? '';
@@ -98,7 +102,7 @@ class ServiceCategoryList extends Component
 
     public function saveCategory(): void
     {
-        $this->authorize('manage-clients');
+        $this->authorize('manage-services');
         $this->validate($this->categoryRules());
 
         $data = [
@@ -123,7 +127,7 @@ class ServiceCategoryList extends Component
 
     public function openCreateService(?int $categoryId = null): void
     {
-        $this->authorize('manage-clients');
+        $this->authorize('manage-services');
         $this->reset(['serviceName', 'serviceDuration', 'servicePrice', 'serviceBranchId',
                        'selectedStaffIds', 'editingServiceId']);
         $this->serviceCategoryId = $categoryId;
@@ -134,8 +138,12 @@ class ServiceCategoryList extends Component
 
     public function openEditService(int $id): void
     {
-        $this->authorize('manage-clients');
+        $this->authorize('manage-services');
         $service = Service::with('staffMembers')->findOrFail($id);
+        $allowed = $this->allowedClientIds();
+        if (!empty($allowed)) {
+            abort_unless(in_array($service->client_id, $allowed), 403);
+        }
         $this->editingServiceId  = $id;
         $this->serviceName       = $service->name;
         $this->serviceDuration   = (string) $service->duration_minutes;
@@ -149,7 +157,7 @@ class ServiceCategoryList extends Component
 
     public function saveService(): void
     {
-        $this->authorize('manage-clients');
+        $this->authorize('manage-services');
         $this->validate($this->serviceRules());
 
         $price    = $this->servicePrice !== '' ? $this->servicePrice : null;
@@ -184,7 +192,7 @@ class ServiceCategoryList extends Component
 
     public function askDeleteCategory(int $id): void
     {
-        $this->authorize('manage-clients');
+        $this->authorize('manage-services');
         $this->confirmId   = $id;
         $this->confirmType = 'category';
         $this->showConfirm = true;
@@ -192,7 +200,7 @@ class ServiceCategoryList extends Component
 
     public function askDeleteService(int $id): void
     {
-        $this->authorize('manage-clients');
+        $this->authorize('manage-services');
         $this->confirmId   = $id;
         $this->confirmType = 'service';
         $this->showConfirm = true;
@@ -200,7 +208,7 @@ class ServiceCategoryList extends Component
 
     public function confirmDelete(): void
     {
-        $this->authorize('manage-clients');
+        $this->authorize('manage-services');
         if ($this->confirmType === 'category') {
             ServiceCategory::findOrFail($this->confirmId)->delete();
         } else {
@@ -230,6 +238,13 @@ class ServiceCategoryList extends Component
         if (!$this->serviceClientId) return collect();
         return ServiceCategory::where('client_id', $this->serviceClientId)
             ->where('active', true)->orderBy('order')->orderBy('name')->get();
+    }
+
+    private function allowedClientIds(): array
+    {
+        $user = auth()->user();
+        if ($user->isSuperAdmin()) return [];
+        return Client::where('tenant_id', $user->tenant_id)->pluck('id')->toArray();
     }
 
     public function render()

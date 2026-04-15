@@ -132,6 +132,7 @@ new class extends Component
                      x-transition:leave="transition ease-in duration-100"
                      x-transition:leave-start="opacity-100"
                      x-transition:leave-end="opacity-0 scale-95"
+                     @click.outside="negociosOpen = false"
                      class="absolute left-0 top-[calc(100%+1px)] w-56 bg-white rounded-xl shadow-xl shadow-black/10 z-50 border border-gray-200 py-1.5 overflow-hidden">
 
                     @if(auth()->user()->hasPermission('manage_businesses'))

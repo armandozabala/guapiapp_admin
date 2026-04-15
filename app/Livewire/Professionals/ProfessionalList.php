@@ -52,7 +52,7 @@ class ProfessionalList extends Component
 
     public function openCreate(): void
     {
-        $this->authorize('manage-clients');
+        $this->authorize('manage-employees');
         $this->reset(['name', 'color', 'phoneCode', 'phoneNumber', 'clientId', 'branchId',
                        'editingId', 'photo', 'existingPhoto', 'selectedServiceIds']);
         $this->color     = '#6366f1';
@@ -62,8 +62,12 @@ class ProfessionalList extends Component
 
     public function openEdit(int $id): void
     {
-        $this->authorize('manage-clients');
+        $this->authorize('manage-employees');
         $staff = StaffMember::with('services')->findOrFail($id);
+        $allowed = $this->allowedClientIds();
+        if (!empty($allowed)) {
+            abort_unless(in_array($staff->client_id, $allowed), 403);
+        }
 
         $this->editingId     = $id;
         $this->name          = $staff->name;
@@ -90,7 +94,7 @@ class ProfessionalList extends Component
 
     public function save(): void
     {
-        $this->authorize('manage-clients');
+        $this->authorize('manage-employees');
         $this->validate();
 
         $fullPhone = $this->phoneNumber
@@ -133,25 +137,33 @@ class ProfessionalList extends Component
 
     public function toggleActive(int $id): void
     {
-        $this->authorize('manage-clients');
+        $this->authorize('manage-employees');
         $staff = StaffMember::findOrFail($id);
         $staff->update(['active' => !$staff->active]);
     }
 
     public function askDelete(int $id): void
     {
+        $this->authorize('manage-employees');
         $this->confirmId   = $id;
         $this->showConfirm = true;
     }
 
     public function delete(): void
     {
-        $this->authorize('manage-clients');
+        $this->authorize('manage-employees');
         if ($this->confirmId) {
             StaffMember::findOrFail($this->confirmId)->delete();
             $this->showConfirm = false;
             $this->confirmId   = null;
         }
+    }
+
+    private function allowedClientIds(): array
+    {
+        $user = auth()->user();
+        if ($user->isSuperAdmin()) return [];
+        return Client::where('tenant_id', $user->tenant_id)->pluck('id')->toArray();
     }
 
     public function getBranchesForSelectedClientProperty(): \Illuminate\Database\Eloquent\Collection
@@ -171,22 +183,19 @@ class ProfessionalList extends Component
         $user     = auth()->user();
         $tenantId = $user->tenant_id;
 
-        $clientIds = $user->isSuperAdmin()
-            ? null
-            : Client::where('tenant_id', $tenantId)->where('active', true)->pluck('id');
-
-        $query = StaffMember::with(['client', 'branch', 'services'])
-            ->when($clientIds, fn($q) => $q->whereIn('client_id', $clientIds))
-            ->when($this->filterClientId, fn($q) => $q->where('client_id', $this->filterClientId))
-            ->orderBy('name');
-
         $clients = Client::when($tenantId, fn($q) => $q->where('tenant_id', $tenantId))
             ->where('active', true)
             ->orderBy('name')
             ->get();
 
+        $professionals = StaffMember::with(['client', 'branch', 'services'])
+            ->when(!$user->isSuperAdmin(), fn($q) => $q->whereIn('client_id', $clients->pluck('id')))
+            ->when($this->filterClientId, fn($q) => $q->where('client_id', $this->filterClientId))
+            ->orderBy('name')
+            ->get();
+
         return view('livewire.professionals.professional-list', [
-            'professionals' => $query->get(),
+            'professionals' => $professionals,
             'clients'       => $clients,
         ]);
     }

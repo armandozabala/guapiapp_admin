@@ -16,9 +16,11 @@ class AppServiceProvider extends ServiceProvider
     {
         Carbon::setLocale('es');
 
-        Gate::define('manage-clients', fn(User $user) => $user->hasPermission('manage_businesses'));
-        Gate::define('manage-users',   fn(User $user) => $user->hasPermission('manage_users'));
-        Gate::define('view-whatsapp',  fn(User $user) => $user->hasPermission('view_whatsapp'));
+        Gate::define('manage-clients',    fn(User $user) => $user->hasPermission('manage_businesses'));
+        Gate::define('manage-users',      fn(User $user) => $user->hasPermission('manage_users'));
+        Gate::define('view-whatsapp',     fn(User $user) => $user->hasPermission('view_whatsapp'));
+        Gate::define('manage-employees',  fn(User $user) => $user->hasPermission('manage_employees'));
+        Gate::define('manage-services',   fn(User $user) => $user->hasPermission('manage_services'));
 
         Gate::define('access-client', function (User $user, Client $client) {
             if ($user->isSuperAdmin()) return true;
