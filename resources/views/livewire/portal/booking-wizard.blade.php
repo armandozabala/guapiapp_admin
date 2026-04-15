@@ -395,7 +395,8 @@
     <div class="bg-slate-50 rounded-2xl border border-slate-200 mb-5 overflow-hidden">
         {{-- Month/nav header with month picker --}}
         <div class="flex items-center justify-between px-4 py-4 bg-white border-b border-slate-100"
-             x-data="{ open: false }" @click.outside="open = false">
+             x-data="{ open: false, pos: { top: 0, left: 0, width: 0 } }"
+             @click.outside="open = false">
 
             <button wire:click="previousWeek" type="button"
                 class="w-9 h-9 rounded-xl bg-slate-100 hover:bg-indigo-100 hover:text-indigo-600 flex items-center justify-center transition-all shrink-0">
@@ -404,13 +405,18 @@
                 </svg>
             </button>
 
-            {{-- Clickable month/year label → opens picker --}}
-            <div class="relative flex-1 mx-2">
-                <button type="button" @click="open = !open"
+            {{-- Clickable month/year label --}}
+            <div class="flex-1 mx-2">
+                <button type="button" x-ref="monthBtn"
+                    @click="
+                        const r = $refs.monthBtn.getBoundingClientRect();
+                        pos = { top: r.bottom + window.scrollY + 8, left: r.left + r.width/2, width: 220 };
+                        open = !open
+                    "
                     class="w-full text-center group flex flex-col items-center">
                     <span class="flex items-center gap-1.5 text-base font-bold text-slate-900 capitalize group-hover:text-indigo-600 transition-colors">
                         {{ $selectedDay->isoFormat('MMMM YYYY') }}
-                        <svg class="w-4 h-4 text-slate-400 group-hover:text-indigo-500 transition-all"
+                        <svg class="w-4 h-4 text-slate-400 group-hover:text-indigo-500 transition-transform duration-150"
                              :class="open ? 'rotate-180' : ''"
                              fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M19 9l-7 7-7-7"/>
@@ -419,32 +425,35 @@
                     <span class="text-sm text-slate-400 capitalize mt-0.5">{{ $selectedDay->isoFormat('dddd D') }}</span>
                 </button>
 
-                {{-- Dropdown picker --}}
-                <div x-show="open"
-                     x-transition:enter="transition ease-out duration-150"
-                     x-transition:enter-start="opacity-0 -translate-y-2 scale-95"
-                     x-transition:enter-end="opacity-100 translate-y-0 scale-100"
-                     x-transition:leave="transition ease-in duration-100"
-                     x-transition:leave-start="opacity-100"
-                     x-transition:leave-end="opacity-0 scale-95"
-                     class="absolute top-full left-1/2 -translate-x-1/2 mt-2 z-50 bg-white rounded-2xl border border-slate-200 overflow-hidden"
-                     style="min-width: 220px; max-height: 280px; overflow-y: auto; box-shadow: 0 12px 40px rgba(0,0,0,0.15)">
+                {{-- Dropdown teleportado al body para evitar overflow-hidden --}}
+                <template x-teleport="body">
+                    <div x-show="open"
+                         x-transition:enter="transition ease-out duration-150"
+                         x-transition:enter-start="opacity-0 scale-95"
+                         x-transition:enter-end="opacity-100 scale-100"
+                         x-transition:leave="transition ease-in duration-100"
+                         x-transition:leave-start="opacity-100"
+                         x-transition:leave-end="opacity-0 scale-95"
+                         @click.outside="open = false"
+                         :style="`position:fixed; top:${pos.top}px; left:${pos.left}px; transform:translateX(-50%); z-index:9999; min-width:${pos.width}px; max-height:280px; overflow-y:auto;`"
+                         style="background:white; border-radius:16px; border:1px solid #e2e8f0; box-shadow:0 16px 48px rgba(0,0,0,0.18);">
 
-                    @foreach($monthOptions as $opt)
-                    @php
-                        $isCurrent = $opt['y'] === $selectedDay->year && $opt['m'] === $selectedDay->month;
-                    @endphp
-                    <button type="button"
-                        wire:click="jumpToMonth({{ $opt['y'] }}, {{ $opt['m'] }})"
-                        @click="open = false"
-                        class="w-full text-left px-5 py-3 text-sm transition-colors
-                            {{ $isCurrent
-                                ? 'bg-indigo-600 text-white font-bold'
-                                : 'text-slate-700 hover:bg-indigo-50 hover:text-indigo-700' }}">
-                        {{ $opt['label'] }}
-                    </button>
-                    @endforeach
-                </div>
+                        @foreach($monthOptions as $opt)
+                        @php $isCurrent = $opt['y'] === $selectedDay->year && $opt['m'] === $selectedDay->month; @endphp
+                        <button type="button"
+                            wire:click="jumpToMonth({{ $opt['y'] }}, {{ $opt['m'] }})"
+                            @click="open = false"
+                            style="width:100%; text-align:left; padding:12px 20px; font-size:14px; transition:background .1s; border:none; cursor:pointer;
+                                background:{{ $isCurrent ? '#4f46e5' : 'white' }};
+                                color:{{ $isCurrent ? 'white' : '#334155' }};
+                                font-weight:{{ $isCurrent ? '700' : '500' }}"
+                            onmouseover="if(!{{ $isCurrent ? 'true' : 'false' }})this.style.background='#eef2ff';this.style.color='#4338ca'"
+                            onmouseout="if(!{{ $isCurrent ? 'true' : 'false' }})this.style.background='white';this.style.color='#334155'">
+                            {{ $opt['label'] }}
+                        </button>
+                        @endforeach
+                    </div>
+                </template>
             </div>
 
             <button wire:click="nextWeek" type="button"
