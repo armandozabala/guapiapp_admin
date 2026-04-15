@@ -97,9 +97,10 @@ class BranchList extends Component
             $this->client->branches()->create(array_merge($data, ['active' => true]));
         }
 
+        $msg = $this->editingId ? 'Sucursal actualizada' : 'Sucursal creada';
         $this->reset(['name', 'address', 'phoneNumber', 'editingId', 'showForm']);
         $this->phoneCode = '+57';
-        $this->saved = true;
+        $this->dispatch('toast', message: $msg, type: 'success');
     }
 
     // ── WhatsApp provision ────────────────────────────────────────────────────
@@ -248,7 +249,8 @@ class BranchList extends Component
             );
         }
 
-        $this->saved = true;
+        $this->dispatch('toast', message: 'Horario guardado correctamente', type: 'success');
+        $this->scheduleOpenFor = null;
     }
 
     public function render()
