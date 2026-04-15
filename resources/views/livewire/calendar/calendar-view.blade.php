@@ -259,6 +259,8 @@
                             · {{ $selBranch->name }}
                         @elseif($selBranch?->is_main)
                             · Sede principal
+                        @else
+                            · Todas las sedes
                         @endif
                     </span>
                 @else
@@ -299,13 +301,17 @@
                     $color   = $clientColor[$client->id] ?? '#6366f1';
                 @endphp
 
-                {{-- Encabezado del negocio (no clickeable) --}}
-                <div class="px-3 pt-2 pb-0.5 mt-0.5 border-t border-gray-50">
-                    <div class="flex items-center gap-1.5">
-                        <span class="w-2 h-2 rounded-full shrink-0" style="background-color: {{ $color }}"></span>
-                        <span class="text-[10px] font-bold uppercase tracking-widest" style="color: {{ $color }}">{{ $client->name }}</span>
-                    </div>
-                </div>
+                {{-- Encabezado del negocio (clickeable → todas sus sedes) --}}
+                <button wire:click="selectSede({{ $client->id }}, 0)" @click="openSede = false"
+                    class="w-full text-left px-3 pt-2 pb-1.5 mt-0.5 border-t border-gray-50 flex items-center gap-1.5 hover:bg-gray-50 transition">
+                    <span class="w-2 h-2 rounded-full shrink-0" style="background-color: {{ $color }}"></span>
+                    <span class="text-[10px] font-bold uppercase tracking-widest text-gray-500">{{ $client->name }}</span>
+                    @if((int)$filterClientId === $client->id && !$filterBranchId)
+                        <svg class="w-2.5 h-2.5 text-gray-500 shrink-0 ml-auto" fill="currentColor" viewBox="0 0 20 20">
+                            <path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd"/>
+                        </svg>
+                    @endif
+                </button>
 
                 {{-- Sede principal --}}
                 @if($cMain)
