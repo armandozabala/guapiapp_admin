@@ -303,10 +303,7 @@
                 @if($filterBranchId)
                     @php $activeBranch = $branches->firstWhere('id', $filterBranchId); @endphp
                     <span class="truncate flex-1 text-left">
-                        {{ $activeBranch?->name }}
-                        @if($activeBranch?->is_main)
-                            <span class="text-indigo-500"> · Principal</span>
-                        @endif
+                        {{ $activeBranch?->is_main ? 'Sede principal' : $activeBranch?->name }}
                     </span>
                 @else
                     <span class="flex-1 text-left text-gray-500">Todas las sedes</span>
@@ -342,7 +339,7 @@
                     <svg class="w-3.5 h-3.5 shrink-0 {{ (int)$filterBranchId === $mainBranch->id ? 'text-indigo-500' : 'text-gray-400' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"/>
                     </svg>
-                    <span class="flex-1 truncate">{{ $mainBranch->name }}</span>
+                    <span class="flex-1 truncate">Sede principal</span>
                     <span class="text-[9px] px-1.5 py-0.5 rounded-full bg-indigo-100 text-indigo-600 font-semibold shrink-0">Principal</span>
                     @if((int)$filterBranchId === $mainBranch->id)
                         <svg class="w-3 h-3 text-indigo-600 shrink-0" fill="currentColor" viewBox="0 0 20 20">
