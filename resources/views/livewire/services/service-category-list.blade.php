@@ -1,4 +1,346 @@
-<div class="p-6">
-    <h1 class="text-xl font-bold text-gray-900">Servicios</h1>
-    <p class="text-sm text-gray-500 mt-0.5">Próximamente disponible.</p>
+<div class="p-6 overflow-auto h-full">
+
+    {{-- Header --}}
+    <div class="flex flex-wrap justify-between items-center gap-3 mb-6">
+        <div>
+            <h1 class="text-xl font-bold text-gray-900">Servicios</h1>
+            <p class="text-sm text-gray-500 mt-0.5">Catálogo de servicios por categoría</p>
+        </div>
+        <button wire:click="openCreateCategory"
+            class="flex items-center gap-2 bg-indigo-600 text-white px-4 py-2 rounded-lg hover:bg-indigo-700 transition text-sm font-medium">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/>
+            </svg>
+            Nueva categoría
+        </button>
+    </div>
+
+    {{-- Filtro de negocio --}}
+    @if($clients->count() > 1)
+    <div class="mb-4 flex items-center gap-3">
+        <label class="text-sm text-gray-600 font-medium">Negocio:</label>
+        <select wire:model.live="filterClientId"
+            class="border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-indigo-500 bg-white">
+            <option value="">Todos</option>
+            @foreach($clients as $client)
+                <option value="{{ $client->id }}">{{ $client->name }}</option>
+            @endforeach
+        </select>
+    </div>
+    @endif
+
+    {{-- Acordeón de categorías --}}
+    <div class="space-y-3">
+
+        @forelse($categories as $category)
+        @php $isOpen = in_array($category->id, $openCategories); @endphp
+        <div class="border border-gray-200 rounded-xl overflow-hidden">
+
+            {{-- Category header --}}
+            <div class="flex items-center gap-3 px-4 py-3 bg-white cursor-pointer hover:bg-gray-50 transition"
+                 wire:click="toggleCategory({{ $category->id }})">
+                @if($category->emoji)
+                    <span class="text-xl shrink-0">{{ $category->emoji }}</span>
+                @else
+                    <div class="w-5 h-5 rounded-full shrink-0" style="background-color: {{ $category->color }}"></div>
+                @endif
+                <div class="flex-1 min-w-0">
+                    <span class="font-semibold text-gray-900 text-sm">{{ $category->name }}</span>
+                    <span class="text-xs text-gray-400 ml-2">{{ $category->services->count() }} servicio(s)</span>
+                </div>
+                <div class="flex items-center gap-1 shrink-0" wire:click.stop>
+                    <button wire:click="openEditCategory({{ $category->id }})"
+                        class="text-xs px-2.5 py-1.5 border border-gray-200 rounded-lg hover:bg-white text-gray-600 transition">
+                        Editar
+                    </button>
+                    <button wire:click="askDeleteCategory({{ $category->id }})"
+                        class="text-xs px-2.5 py-1.5 border border-red-200 text-red-500 rounded-lg hover:bg-red-50 transition">
+                        Eliminar
+                    </button>
+                    <svg class="w-4 h-4 text-gray-400 ml-1 transition-transform duration-200 {{ $isOpen ? 'rotate-180' : '' }}"
+                         fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
+                    </svg>
+                </div>
+            </div>
+
+            {{-- Services list (expanded) --}}
+            @if($isOpen)
+            <div class="border-t border-gray-100">
+                @forelse($category->services as $service)
+                <div class="flex items-center gap-3 px-5 py-3 bg-white border-b border-gray-50 last:border-b-0 hover:bg-gray-50 transition">
+                    <div class="flex-1 min-w-0">
+                        <div class="text-sm font-medium text-gray-800">{{ $service->name }}</div>
+                        <div class="text-xs text-gray-400 mt-0.5">
+                            {{ $service->duration_label }}
+                            @if($service->price !== null) · ${{ number_format((float)$service->price, 0, ',', '.') }} @endif
+                            @if($service->staffMembers->isNotEmpty()) · {{ $service->staffMembers->pluck('name')->join(', ') }} @endif
+                        </div>
+                    </div>
+                    <span class="text-xs px-2 py-0.5 rounded-full {{ $service->active ? 'bg-green-100 text-green-700' : 'bg-gray-100 text-gray-500' }}">
+                        {{ $service->active ? 'Activo' : 'Inactivo' }}
+                    </span>
+                    <button wire:click="openEditService({{ $service->id }})"
+                        class="text-xs px-2.5 py-1.5 border border-gray-200 rounded-lg hover:bg-white text-gray-600 transition shrink-0">
+                        Editar
+                    </button>
+                    <button wire:click="askDeleteService({{ $service->id }})"
+                        class="text-xs px-2.5 py-1.5 border border-red-200 text-red-500 rounded-lg hover:bg-red-50 transition shrink-0">
+                        ×
+                    </button>
+                </div>
+                @empty
+                <div class="px-5 py-4 text-xs text-gray-400 text-center">No hay servicios en esta categoría todavía</div>
+                @endforelse
+
+                <div class="px-5 py-3 bg-gray-50 border-t border-gray-100">
+                    <button wire:click="openCreateService({{ $category->id }})"
+                        class="flex items-center gap-1.5 text-sm text-indigo-600 hover:text-indigo-700 font-medium transition">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/>
+                        </svg>
+                        Nuevo servicio
+                    </button>
+                </div>
+            </div>
+            @endif
+        </div>
+        @empty
+        <div class="text-center py-16 text-gray-400">
+            <svg class="w-12 h-12 mx-auto mb-3 text-gray-200" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"/>
+            </svg>
+            <p class="text-sm font-medium">No hay categorías todavía</p>
+            <p class="text-xs mt-1">Crea tu primera categoría para organizar los servicios</p>
+        </div>
+        @endforelse
+
+        {{-- Servicios sin categoría --}}
+        @if($uncategorized->isNotEmpty())
+        @php $uncatOpen = in_array(-1, $openCategories); @endphp
+        <div class="border border-dashed border-gray-300 rounded-xl overflow-hidden">
+            <div class="flex items-center gap-3 px-4 py-3 bg-gray-50 cursor-pointer hover:bg-gray-100 transition"
+                 wire:click="toggleCategory(-1)">
+                <span class="text-xl shrink-0">📋</span>
+                <div class="flex-1">
+                    <span class="font-semibold text-gray-600 text-sm">Sin categoría</span>
+                    <span class="text-xs text-gray-400 ml-2">{{ $uncategorized->count() }} servicio(s)</span>
+                </div>
+                <svg class="w-4 h-4 text-gray-400 transition-transform duration-200 {{ $uncatOpen ? 'rotate-180' : '' }}"
+                     fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
+                </svg>
+            </div>
+            @if($uncatOpen)
+            <div class="border-t border-gray-100">
+                @foreach($uncategorized as $service)
+                <div class="flex items-center gap-3 px-5 py-3 bg-white border-b border-gray-50 last:border-b-0 hover:bg-gray-50 transition">
+                    <div class="flex-1 min-w-0">
+                        <div class="text-sm font-medium text-gray-800">{{ $service->name }}</div>
+                        <div class="text-xs text-gray-400 mt-0.5">{{ $service->duration_label }}</div>
+                    </div>
+                    <button wire:click="openEditService({{ $service->id }})"
+                        class="text-xs px-2.5 py-1.5 border border-gray-200 rounded-lg hover:bg-white text-gray-600 transition">
+                        Editar
+                    </button>
+                </div>
+                @endforeach
+            </div>
+            @endif
+        </div>
+        @endif
+    </div>
+
+    {{-- ── Modal: Category form ─────────────────────────────── --}}
+    @if($showCategoryForm)
+        <div class="fixed inset-0 z-50 flex items-center justify-center p-4"
+             x-data x-transition:enter="transition ease-out duration-200" x-transition:enter-start="opacity-0" x-transition:enter-end="opacity-100">
+            <div class="absolute inset-0 bg-black/40" wire:click="$set('showCategoryForm', false)"></div>
+            <div class="relative w-full max-w-md bg-white rounded-2xl shadow-2xl flex flex-col max-h-[90vh]"
+                 x-transition:enter="transition ease-out duration-200" x-transition:enter-start="opacity-0 scale-95" x-transition:enter-end="opacity-100 scale-100">
+                <div class="flex items-center justify-between px-6 py-4 border-b shrink-0">
+                    <h2 class="text-base font-semibold text-gray-900">
+                        {{ $editingCategoryId ? 'Editar categoría' : 'Nueva categoría' }}
+                    </h2>
+                    <button wire:click="$set('showCategoryForm', false)" class="p-2 text-gray-400 hover:text-gray-600 rounded-lg">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+                        </svg>
+                    </button>
+                </div>
+                <div class="overflow-y-auto px-6 py-5">
+                    <form wire:submit="saveCategory" class="space-y-4">
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1.5">
+                                Negocio <span class="text-red-500">*</span>
+                            </label>
+                            <select wire:model="categoryClientId"
+                                class="w-full border border-gray-300 rounded-lg px-3 py-2.5 text-sm focus:ring-2 focus:ring-indigo-500 bg-white">
+                                <option value="">Selecciona un negocio</option>
+                                @foreach($clients as $client)
+                                    <option value="{{ $client->id }}">{{ $client->name }}</option>
+                                @endforeach
+                            </select>
+                            @error('categoryClientId') <p class="text-red-500 text-xs mt-1">{{ $message }}</p> @enderror
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1.5">
+                                Nombre <span class="text-red-500">*</span>
+                            </label>
+                            <input wire:model="categoryName" type="text" placeholder="Ej: Cortes de cabello"
+                                class="w-full border border-gray-300 rounded-lg px-3 py-2.5 text-sm focus:ring-2 focus:ring-indigo-500">
+                            @error('categoryName') <p class="text-red-500 text-xs mt-1">{{ $message }}</p> @enderror
+                        </div>
+                        <div class="grid grid-cols-2 gap-3">
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-1.5">Emoji</label>
+                                <input wire:model="categoryEmoji" type="text" placeholder="✂️"
+                                    class="w-full border border-gray-300 rounded-lg px-3 py-2.5 text-sm focus:ring-2 focus:ring-indigo-500">
+                                <p class="text-xs text-gray-400 mt-1">Opcional — pega un emoji</p>
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-1.5">Color</label>
+                                <input wire:model="categoryColor" type="color"
+                                    class="w-full h-10 rounded-lg border border-gray-300 cursor-pointer p-1">
+                            </div>
+                        </div>
+                        <div class="flex gap-3 pt-2">
+                            <button type="submit"
+                                class="flex-1 bg-indigo-600 text-white px-4 py-2.5 rounded-lg hover:bg-indigo-700 transition text-sm font-medium"
+                                wire:loading.attr="disabled" wire:loading.class="opacity-70">
+                                <span wire:loading.remove>{{ $editingCategoryId ? 'Guardar' : 'Crear categoría' }}</span>
+                                <span wire:loading>Guardando...</span>
+                            </button>
+                            <button type="button" wire:click="$set('showCategoryForm', false)"
+                                class="px-4 py-2.5 border border-gray-300 rounded-lg text-sm text-gray-700 hover:bg-gray-50">
+                                Cancelar
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    @endif
+
+    {{-- ── Modal: Service form ──────────────────────────────── --}}
+    @if($showServiceForm)
+        <div class="fixed inset-0 z-50 flex items-center justify-center p-4"
+             x-data x-transition:enter="transition ease-out duration-200" x-transition:enter-start="opacity-0" x-transition:enter-end="opacity-100">
+            <div class="absolute inset-0 bg-black/40" wire:click="$set('showServiceForm', false)"></div>
+            <div class="relative w-full max-w-lg bg-white rounded-2xl shadow-2xl flex flex-col max-h-[90vh]"
+                 x-transition:enter="transition ease-out duration-200" x-transition:enter-start="opacity-0 scale-95" x-transition:enter-end="opacity-100 scale-100">
+                <div class="flex items-center justify-between px-6 py-4 border-b shrink-0">
+                    <h2 class="text-base font-semibold text-gray-900">
+                        {{ $editingServiceId ? 'Editar servicio' : 'Nuevo servicio' }}
+                    </h2>
+                    <button wire:click="$set('showServiceForm', false)" class="p-2 text-gray-400 hover:text-gray-600 rounded-lg">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+                        </svg>
+                    </button>
+                </div>
+                <div class="overflow-y-auto px-6 py-5">
+                    <form wire:submit="saveService" class="space-y-4">
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1.5">
+                                Nombre <span class="text-red-500">*</span>
+                            </label>
+                            <input wire:model="serviceName" type="text" placeholder="Ej: Corte dama"
+                                class="w-full border border-gray-300 rounded-lg px-3 py-2.5 text-sm focus:ring-2 focus:ring-indigo-500">
+                            @error('serviceName') <p class="text-red-500 text-xs mt-1">{{ $message }}</p> @enderror
+                        </div>
+                        <div class="grid grid-cols-2 gap-3">
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-1.5">
+                                    Duración (min) <span class="text-red-500">*</span>
+                                </label>
+                                <input wire:model="serviceDuration" type="number" min="5" max="480" placeholder="60"
+                                    class="w-full border border-gray-300 rounded-lg px-3 py-2.5 text-sm focus:ring-2 focus:ring-indigo-500">
+                                @error('serviceDuration') <p class="text-red-500 text-xs mt-1">{{ $message }}</p> @enderror
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-1.5">Precio</label>
+                                <input wire:model="servicePrice" type="number" step="0.01" min="0" placeholder="35000"
+                                    class="w-full border border-gray-300 rounded-lg px-3 py-2.5 text-sm focus:ring-2 focus:ring-indigo-500">
+                            </div>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1.5">
+                                Negocio <span class="text-red-500">*</span>
+                            </label>
+                            <select wire:model.live="serviceClientId"
+                                class="w-full border border-gray-300 rounded-lg px-3 py-2.5 text-sm focus:ring-2 focus:ring-indigo-500 bg-white">
+                                <option value="">Selecciona un negocio</option>
+                                @foreach($clients as $client)
+                                    <option value="{{ $client->id }}">{{ $client->name }}</option>
+                                @endforeach
+                            </select>
+                            @error('serviceClientId') <p class="text-red-500 text-xs mt-1">{{ $message }}</p> @enderror
+                        </div>
+                        @if($serviceClientId && $this->clientCategories->isNotEmpty())
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1.5">Categoría</label>
+                            <select wire:model="serviceCategoryId"
+                                class="w-full border border-gray-300 rounded-lg px-3 py-2.5 text-sm focus:ring-2 focus:ring-indigo-500 bg-white">
+                                <option value="">Sin categoría</option>
+                                @foreach($this->clientCategories as $cat)
+                                    <option value="{{ $cat->id }}">{{ $cat->emoji }} {{ $cat->name }}</option>
+                                @endforeach
+                            </select>
+                        </div>
+                        @endif
+                        @if($serviceClientId && $this->clientBranches->isNotEmpty())
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1.5">Sucursal</label>
+                            <select wire:model="serviceBranchId"
+                                class="w-full border border-gray-300 rounded-lg px-3 py-2.5 text-sm focus:ring-2 focus:ring-indigo-500 bg-white">
+                                <option value="">Todas las sucursales</option>
+                                @foreach($this->clientBranches as $branch)
+                                    <option value="{{ $branch->id }}">{{ $branch->name }}</option>
+                                @endforeach
+                            </select>
+                        </div>
+                        @endif
+                        @if($serviceClientId && $this->clientStaff->isNotEmpty())
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Profesionales asignados</label>
+                            <div class="space-y-1.5 border border-gray-200 rounded-lg p-3 bg-gray-50 max-h-36 overflow-y-auto">
+                                @foreach($this->clientStaff as $staff)
+                                    <label class="flex items-center gap-3 text-sm cursor-pointer">
+                                        <input type="checkbox"
+                                            wire:model="selectedStaffIds"
+                                            value="{{ $staff->id }}"
+                                            class="w-4 h-4 rounded border-gray-300 text-indigo-600 focus:ring-indigo-500">
+                                        <div class="w-5 h-5 rounded-full shrink-0" style="background-color: {{ $staff->color }}"></div>
+                                        <span class="text-gray-700">{{ $staff->name }}</span>
+                                    </label>
+                                @endforeach
+                            </div>
+                        </div>
+                        @endif
+                        <div class="flex gap-3 pt-2">
+                            <button type="submit"
+                                class="flex-1 bg-indigo-600 text-white px-4 py-2.5 rounded-lg hover:bg-indigo-700 transition text-sm font-medium"
+                                wire:loading.attr="disabled" wire:loading.class="opacity-70">
+                                <span wire:loading.remove>{{ $editingServiceId ? 'Guardar' : 'Crear servicio' }}</span>
+                                <span wire:loading>Guardando...</span>
+                            </button>
+                            <button type="button" wire:click="$set('showServiceForm', false)"
+                                class="px-4 py-2.5 border border-gray-300 rounded-lg text-sm text-gray-700 hover:bg-gray-50">
+                                Cancelar
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    @endif
+
+    <x-confirm-modal
+        model="showConfirm"
+        title="{{ $confirmType === 'category' ? 'Eliminar categoría' : 'Eliminar servicio' }}"
+        message="{{ $confirmType === 'category' ? 'Se eliminará la categoría y sus servicios quedarán sin categoría. ¿Continuar?' : '¿Estás seguro de que deseas eliminar este servicio?' }}"
+        action="confirmDelete"
+        label="Sí, eliminar"
+    />
 </div>

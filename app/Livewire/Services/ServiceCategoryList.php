@@ -2,12 +2,264 @@
 
 namespace App\Livewire\Services;
 
+use App\Models\Branch;
+use App\Models\Client;
+use App\Models\Service;
+use App\Models\ServiceCategory;
+use App\Models\StaffMember;
 use Livewire\Component;
 
 class ServiceCategoryList extends Component
 {
+    public ?int $filterClientId = null;
+
+    // Category form
+    public bool   $showCategoryForm   = false;
+    public ?int   $editingCategoryId  = null;
+    public string $categoryName       = '';
+    public string $categoryEmoji      = '';
+    public string $categoryColor      = '#6366f1';
+    public ?int   $categoryClientId   = null;
+
+    // Service form
+    public bool   $showServiceForm    = false;
+    public ?int   $editingServiceId   = null;
+    public string $serviceName        = '';
+    public string $serviceDuration    = '';
+    public string $servicePrice       = '';
+    public ?int   $serviceClientId    = null;
+    public ?int   $serviceBranchId    = null;
+    public ?int   $serviceCategoryId  = null;
+    public array  $selectedStaffIds   = [];
+
+    // Accordion open state
+    public array $openCategories = [];
+
+    // Delete confirm
+    public bool   $showConfirm  = false;
+    public ?int   $confirmId    = null;
+    public string $confirmType  = ''; // 'category' | 'service'
+
+    protected function categoryRules(): array
+    {
+        return [
+            'categoryName'     => 'required|string|max:100',
+            'categoryEmoji'    => 'nullable|string|max:10',
+            'categoryColor'    => 'required|string|size:7',
+            'categoryClientId' => 'required|exists:clients,id',
+        ];
+    }
+
+    protected function serviceRules(): array
+    {
+        return [
+            'serviceName'        => 'required|string|max:255',
+            'serviceDuration'    => 'required|integer|min:5|max:480',
+            'servicePrice'       => 'nullable|numeric|min:0',
+            'serviceClientId'    => 'required|exists:clients,id',
+            'serviceBranchId'    => 'nullable|exists:branches,id',
+            'serviceCategoryId'  => 'nullable|exists:service_categories,id',
+            'selectedStaffIds'   => 'array',
+            'selectedStaffIds.*' => 'exists:staff_members,id',
+        ];
+    }
+
+    public function toggleCategory(int $id): void
+    {
+        if (in_array($id, $this->openCategories)) {
+            $this->openCategories = array_values(array_filter($this->openCategories, fn($v) => $v !== $id));
+        } else {
+            $this->openCategories[] = $id;
+        }
+    }
+
+    // ── Category CRUD ──────────────────────────────────────
+
+    public function openCreateCategory(): void
+    {
+        $this->authorize('manage-clients');
+        $this->reset(['categoryName', 'categoryEmoji', 'editingCategoryId']);
+        $this->categoryColor    = '#6366f1';
+        $this->categoryClientId = $this->filterClientId;
+        $this->showCategoryForm = true;
+    }
+
+    public function openEditCategory(int $id): void
+    {
+        $this->authorize('manage-clients');
+        $cat = ServiceCategory::findOrFail($id);
+        $this->editingCategoryId = $id;
+        $this->categoryName      = $cat->name;
+        $this->categoryEmoji     = $cat->emoji ?? '';
+        $this->categoryColor     = $cat->color ?? '#6366f1';
+        $this->categoryClientId  = $cat->client_id;
+        $this->showCategoryForm  = true;
+    }
+
+    public function saveCategory(): void
+    {
+        $this->authorize('manage-clients');
+        $this->validate($this->categoryRules());
+
+        $data = [
+            'name'      => $this->categoryName,
+            'emoji'     => $this->categoryEmoji ?: null,
+            'color'     => $this->categoryColor,
+            'client_id' => $this->categoryClientId,
+        ];
+
+        if ($this->editingCategoryId) {
+            ServiceCategory::findOrFail($this->editingCategoryId)->update($data);
+        } else {
+            $cat = ServiceCategory::create($data);
+            $this->openCategories[] = $cat->id;
+        }
+
+        $this->reset(['categoryName', 'categoryEmoji', 'editingCategoryId', 'showCategoryForm']);
+        $this->dispatch('toast', message: 'Categoría guardada', type: 'success');
+    }
+
+    // ── Service CRUD ───────────────────────────────────────
+
+    public function openCreateService(?int $categoryId = null): void
+    {
+        $this->authorize('manage-clients');
+        $this->reset(['serviceName', 'serviceDuration', 'servicePrice', 'serviceBranchId',
+                       'selectedStaffIds', 'editingServiceId']);
+        $this->serviceCategoryId = $categoryId;
+        $this->serviceClientId   = $this->filterClientId
+            ?? ServiceCategory::find($categoryId)?->client_id;
+        $this->showServiceForm   = true;
+    }
+
+    public function openEditService(int $id): void
+    {
+        $this->authorize('manage-clients');
+        $service = Service::with('staffMembers')->findOrFail($id);
+        $this->editingServiceId  = $id;
+        $this->serviceName       = $service->name;
+        $this->serviceDuration   = (string) $service->duration_minutes;
+        $this->servicePrice      = $service->price !== null ? (string) $service->price : '';
+        $this->serviceClientId   = $service->client_id;
+        $this->serviceBranchId   = $service->branch_id;
+        $this->serviceCategoryId = $service->service_category_id;
+        $this->selectedStaffIds  = $service->staffMembers->pluck('id')->map(fn($id) => (string) $id)->toArray();
+        $this->showServiceForm   = true;
+    }
+
+    public function saveService(): void
+    {
+        $this->authorize('manage-clients');
+        $this->validate($this->serviceRules());
+
+        $price    = $this->servicePrice !== '' ? $this->servicePrice : null;
+        $staffIds = array_map('intval', $this->selectedStaffIds);
+        $msg      = $this->editingServiceId ? 'Servicio actualizado' : 'Servicio creado';
+
+        $data = [
+            'name'                => $this->serviceName,
+            'duration_minutes'    => (int) $this->serviceDuration,
+            'price'               => $price,
+            'client_id'           => $this->serviceClientId,
+            'branch_id'           => $this->serviceBranchId,
+            'service_category_id' => $this->serviceCategoryId,
+        ];
+
+        if ($this->editingServiceId) {
+            $service = Service::findOrFail($this->editingServiceId);
+            $service->update($data);
+            $service->staffMembers()->sync($staffIds);
+        } else {
+            $service = Service::create($data);
+            $service->staffMembers()->sync($staffIds);
+        }
+
+        $this->reset(['serviceName', 'serviceDuration', 'servicePrice', 'serviceBranchId',
+                       'serviceClientId', 'serviceCategoryId', 'selectedStaffIds',
+                       'editingServiceId', 'showServiceForm']);
+        $this->dispatch('toast', message: $msg, type: 'success');
+    }
+
+    // ── Delete ─────────────────────────────────────────────
+
+    public function askDeleteCategory(int $id): void
+    {
+        $this->authorize('manage-clients');
+        $this->confirmId   = $id;
+        $this->confirmType = 'category';
+        $this->showConfirm = true;
+    }
+
+    public function askDeleteService(int $id): void
+    {
+        $this->authorize('manage-clients');
+        $this->confirmId   = $id;
+        $this->confirmType = 'service';
+        $this->showConfirm = true;
+    }
+
+    public function confirmDelete(): void
+    {
+        $this->authorize('manage-clients');
+        if ($this->confirmType === 'category') {
+            ServiceCategory::findOrFail($this->confirmId)->delete();
+        } else {
+            Service::findOrFail($this->confirmId)->delete();
+        }
+        $this->showConfirm = false;
+        $this->confirmId   = null;
+        $this->confirmType = '';
+    }
+
+    // ── Computed properties ────────────────────────────────
+
+    public function getClientBranchesProperty(): \Illuminate\Database\Eloquent\Collection
+    {
+        if (!$this->serviceClientId) return collect();
+        return Branch::where('client_id', $this->serviceClientId)->where('active', true)->orderBy('name')->get();
+    }
+
+    public function getClientStaffProperty(): \Illuminate\Database\Eloquent\Collection
+    {
+        if (!$this->serviceClientId) return collect();
+        return StaffMember::where('client_id', $this->serviceClientId)->where('active', true)->orderBy('name')->get();
+    }
+
+    public function getClientCategoriesProperty(): \Illuminate\Database\Eloquent\Collection
+    {
+        if (!$this->serviceClientId) return collect();
+        return ServiceCategory::where('client_id', $this->serviceClientId)
+            ->where('active', true)->orderBy('order')->orderBy('name')->get();
+    }
+
     public function render()
     {
-        return view('livewire.services.service-category-list');
+        $user     = auth()->user();
+        $tenantId = $user->tenant_id;
+
+        $clients = Client::when($tenantId, fn($q) => $q->where('tenant_id', $tenantId))
+            ->where('active', true)->orderBy('name')->get();
+
+        $clientScope = $this->filterClientId
+            ? [$this->filterClientId]
+            : ($tenantId ? $clients->pluck('id')->toArray() : null);
+
+        $categories = ServiceCategory::with(['services' => fn($q) => $q->with('staffMembers')->orderBy('name')])
+            ->when($clientScope, fn($q) => $q->whereIn('client_id', $clientScope))
+            ->orderBy('order')
+            ->orderBy('name')
+            ->get();
+
+        $uncategorized = Service::with('staffMembers')
+            ->whereNull('service_category_id')
+            ->when($clientScope, fn($q) => $q->whereIn('client_id', $clientScope))
+            ->orderBy('name')
+            ->get();
+
+        return view('livewire.services.service-category-list', [
+            'categories'    => $categories,
+            'uncategorized' => $uncategorized,
+            'clients'       => $clients,
+        ]);
     }
 }
