@@ -343,9 +343,9 @@
                     </form>
 
                     {{-- ── TAB: Horario ── --}}
-                    <div x-show="tab === 'horario'" class="px-6 py-5">
-                        <p class="text-sm font-semibold text-green-700 mb-4">Horario de atención</p>
-                        <div class="space-y-2 mb-5">
+                    <div x-show="tab === 'horario'" class="px-6 py-4">
+                        <p class="text-xs font-semibold text-green-700 mb-3">Horario de atención</p>
+                        <div class="space-y-1.5 mb-4">
                             @foreach([0=>'Domingo',1=>'Lunes',2=>'Martes',3=>'Miércoles',4=>'Jueves',5=>'Viernes',6=>'Sábado'] as $i => $dayName)
                             @php $isActive = $scheduleDays[$i]['active'] ?? false; @endphp
                             {{-- wire:key fuerza re-render completo de la fila cuando cambia el estado --}}
