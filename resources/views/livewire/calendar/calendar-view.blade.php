@@ -1406,7 +1406,7 @@
              x-transition:enter-end="opacity-100"
              @keydown.escape.window="$wire.set('showCreate', false)">
 
-            <div class="bg-white rounded-xl shadow-xl w-full max-w-lg z-50 flex flex-col max-h-[90vh]"
+            <div class="bg-white rounded-xl shadow-xl w-full max-w-2xl z-50 flex flex-col max-h-[90vh]"
                  x-transition:enter="transition ease-out duration-200"
                  x-transition:enter-start="opacity-0 scale-95"
                  x-transition:enter-end="opacity-100 scale-100">
