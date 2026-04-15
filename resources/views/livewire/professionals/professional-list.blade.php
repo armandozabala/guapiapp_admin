@@ -130,47 +130,69 @@
                 <div class="overflow-y-auto px-6 py-5">
                     <form wire:submit="save" class="space-y-4">
 
-                        {{-- Foto + Nombre + Color en una fila --}}
-                        <div class="flex items-start gap-4">
-                            {{-- Avatar --}}
-                            <div class="shrink-0">
-                                <label class="cursor-pointer block">
-                                    <div class="w-14 h-14 rounded-full overflow-hidden flex items-center justify-center font-bold text-xl text-white ring-2 ring-white shadow"
-                                         style="background-color: {{ $color ?: '#6366f1' }}">
-                                        @if($photo)
-                                            <img src="{{ $photo->temporaryUrl() }}" class="w-full h-full object-cover">
-                                        @elseif($existingPhoto)
-                                            <img src="{{ asset('uploads/' . $existingPhoto) }}" class="w-full h-full object-cover">
-                                        @else
+                        {{-- Foto de perfil --}}
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Foto de perfil</label>
+                            <div class="flex items-center gap-3">
+                                {{-- Preview circular --}}
+                                <div class="w-14 h-14 rounded-full border-2 border-dashed border-gray-200 bg-gray-50 flex items-center justify-center overflow-hidden shrink-0 font-bold text-xl text-white"
+                                     style="{{ ($photo || $existingPhoto) ? '' : 'background-color: '.($color ?: '#6366f1').';' }}">
+                                    @if($photo)
+                                        <img src="{{ $photo->temporaryUrl() }}" class="w-full h-full object-cover">
+                                    @elseif($existingPhoto)
+                                        <img src="{{ asset('uploads/' . $existingPhoto) }}" class="w-full h-full object-cover">
+                                    @else
+                                        <span class="text-white text-xl font-bold">
                                             {{ $name ? strtoupper(substr($name, 0, 1)) : '?' }}
-                                        @endif
-                                    </div>
-                                    <input wire:model="photo" type="file" accept="image/*" class="hidden">
-                                </label>
-                                <p class="text-[10px] text-gray-400 text-center mt-1">Foto</p>
-                            </div>
+                                        </span>
+                                    @endif
+                                </div>
 
-                            <div class="flex-1 grid grid-cols-3 gap-3">
-                                {{-- Nombre --}}
-                                <div class="col-span-2">
-                                    <label class="block text-sm font-medium text-gray-700 mb-1.5">
-                                        Nombre <span class="text-red-500">*</span>
-                                    </label>
-                                    <input wire:model="name" type="text" placeholder="Nombre completo"
-                                        class="w-full border border-gray-300 rounded-lg px-3 py-2.5 text-sm focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition">
-                                    @error('name') <p class="text-red-500 text-xs mt-1">{{ $message }}</p> @enderror
-                                </div>
-                                {{-- Color --}}
                                 <div>
-                                    <label class="block text-sm font-medium text-gray-700 mb-1.5">Color</label>
-                                    <div class="relative">
-                                        <div class="w-full h-10 rounded-lg border border-gray-300 overflow-hidden cursor-pointer"
-                                             style="background-color: {{ $color ?: '#6366f1' }}">
-                                        </div>
-                                        <input wire:model.live="color" type="color"
-                                            class="absolute inset-0 w-full h-full opacity-0 cursor-pointer">
-                                    </div>
+                                    <label class="cursor-pointer inline-flex items-center gap-2 text-sm font-medium text-gray-600 border border-gray-300 rounded-lg px-3 py-2 hover:bg-gray-50 transition">
+                                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/>
+                                        </svg>
+                                        {{ $existingPhoto ? 'Cambiar foto' : 'Subir foto' }}
+                                        <input wire:model="photo" type="file" accept="image/*" class="hidden">
+                                    </label>
+                                    <p class="text-xs text-gray-400 mt-1">PNG, JPG · máx 2MB</p>
+                                    @error('photo') <p class="text-red-500 text-xs mt-1">{{ $message }}</p> @enderror
                                 </div>
+                            </div>
+                        </div>
+
+                        {{-- Nombre --}}
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1.5">
+                                Nombre <span class="text-red-500">*</span>
+                            </label>
+                            <input wire:model="name" type="text" placeholder="Ej: María García"
+                                class="w-full border border-gray-300 rounded-lg px-3 py-2.5 text-sm focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition">
+                            @error('name') <p class="text-red-500 text-xs mt-1">{{ $message }}</p> @enderror
+                        </div>
+
+                        {{-- Color identificador --}}
+                        <div class="pt-1 border-t border-gray-100">
+                            <label class="block text-sm font-medium text-gray-700 mb-3">Color identificador</label>
+                            <div class="flex flex-wrap items-center gap-2">
+                                @foreach(['#6366f1','#3b82f6','#0d9488','#10b981','#f97316','#e11d48','#8b5cf6','#ec4899','#64748b','#0ea5e9'] as $swatch)
+                                <button type="button"
+                                    wire:click="$set('color', '{{ $swatch }}')"
+                                    class="w-7 h-7 rounded-full border-2 transition-all"
+                                    style="background-color: {{ $swatch }}; border-color: {{ $color === $swatch ? '#1e293b' : 'transparent' }}; box-shadow: {{ $color === $swatch ? '0 0 0 2px white, 0 0 0 4px '.$swatch : 'none' }};">
+                                </button>
+                                @endforeach
+                                {{-- Color personalizado --}}
+                                <label class="relative w-7 h-7 rounded-full overflow-hidden border-2 border-dashed border-gray-300 hover:border-gray-400 cursor-pointer transition-all"
+                                       style="{{ !in_array($color, ['#6366f1','#3b82f6','#0d9488','#10b981','#f97316','#e11d48','#8b5cf6','#ec4899','#64748b','#0ea5e9']) ? 'background-color:'.$color.'; border-color:#1e293b; box-shadow: 0 0 0 2px white, 0 0 0 4px '.$color : '' }}">
+                                    <input type="color" wire:model.live="color" class="absolute inset-0 w-full h-full opacity-0 cursor-pointer">
+                                    @if(in_array($color, ['#6366f1','#3b82f6','#0d9488','#10b981','#f97316','#e11d48','#8b5cf6','#ec4899','#64748b','#0ea5e9']))
+                                    <svg class="w-3.5 h-3.5 text-gray-400 absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 21a4 4 0 01-4-4V5a2 2 0 012-2h4a2 2 0 012 2v12a4 4 0 01-4 4zm0 0h12a2 2 0 002-2v-4a2 2 0 00-2-2h-2.343M11 7.343l1.657-1.657a2 2 0 012.828 0l2.829 2.829a2 2 0 010 2.828l-8.486 8.485M7 17h.01"/>
+                                    </svg>
+                                    @endif
+                                </label>
                             </div>
                         </div>
 
