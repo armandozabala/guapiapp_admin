@@ -191,17 +191,50 @@
                                 class="w-full border border-gray-300 rounded-lg px-3 py-2.5 text-sm focus:ring-2 focus:ring-indigo-500">
                             @error('categoryName') <p class="text-red-500 text-xs mt-1">{{ $message }}</p> @enderror
                         </div>
-                        <div class="grid grid-cols-2 gap-3">
-                            <div>
-                                <label class="block text-sm font-medium text-gray-700 mb-1.5">Emoji</label>
-                                <input wire:model="categoryEmoji" type="text" placeholder="✂️"
-                                    class="w-full border border-gray-300 rounded-lg px-3 py-2.5 text-sm focus:ring-2 focus:ring-indigo-500">
-                                <p class="text-xs text-gray-400 mt-1">Opcional — pega un emoji</p>
+                        {{-- Ícono de la categoría --}}
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">
+                                Ícono
+                                <span class="text-gray-400 font-normal">(opcional)</span>
+                            </label>
+                            <div class="flex flex-wrap gap-1.5">
+                                @foreach(['✂️','💅','💆','💇','🧴','🧖','🌸','🏋️','🧘','🦷','👁️','🐾','🎨','📸','🧹','🚗','🍽️','☕','🎓','💻','🎵','⚽','💊','🏠','🌿','💎'] as $e)
+                                <button type="button" wire:click="$set('categoryEmoji', '{{ $categoryEmoji === $e ? '' : $e }}')"
+                                    class="w-9 h-9 flex items-center justify-center rounded-lg text-lg border-2 transition-all
+                                        {{ $categoryEmoji === $e ? 'border-indigo-400 bg-indigo-50 shadow-sm' : 'border-gray-100 bg-gray-50 hover:border-gray-200 hover:bg-white' }}">
+                                    {{ $e }}
+                                </button>
+                                @endforeach
+                                @if($categoryEmoji)
+                                <button type="button" wire:click="$set('categoryEmoji', '')"
+                                    class="w-9 h-9 flex items-center justify-center rounded-lg text-xs border-2 border-dashed border-gray-300 text-gray-400 hover:border-red-300 hover:text-red-400 transition-all">
+                                    ✕
+                                </button>
+                                @endif
                             </div>
-                            <div>
-                                <label class="block text-sm font-medium text-gray-700 mb-1.5">Color</label>
-                                <input wire:model="categoryColor" type="color"
-                                    class="w-full h-10 rounded-lg border border-gray-300 cursor-pointer p-1">
+                        </div>
+
+                        {{-- Color identificador --}}
+                        <div class="pt-1 border-t border-gray-100">
+                            <label class="block text-sm font-medium text-gray-700 mb-3">Color identificador</label>
+                            <div class="flex flex-wrap items-center gap-2">
+                                @foreach(['#6366f1','#3b82f6','#0d9488','#10b981','#f97316','#e11d48','#8b5cf6','#ec4899','#64748b','#0ea5e9'] as $swatch)
+                                <button type="button"
+                                    wire:click="$set('categoryColor', '{{ $swatch }}')"
+                                    class="w-7 h-7 rounded-full border-2 transition-all"
+                                    style="background-color: {{ $swatch }}; border-color: {{ $categoryColor === $swatch ? '#1e293b' : 'transparent' }}; box-shadow: {{ $categoryColor === $swatch ? '0 0 0 2px white, 0 0 0 4px '.$swatch : 'none' }};">
+                                </button>
+                                @endforeach
+                                {{-- Color personalizado --}}
+                                <label class="relative w-7 h-7 rounded-full overflow-hidden border-2 border-dashed border-gray-300 hover:border-gray-400 cursor-pointer transition-all"
+                                       style="{{ !in_array($categoryColor, ['#6366f1','#3b82f6','#0d9488','#10b981','#f97316','#e11d48','#8b5cf6','#ec4899','#64748b','#0ea5e9']) ? 'background-color:'.$categoryColor.'; border-color:#1e293b; box-shadow: 0 0 0 2px white, 0 0 0 4px '.$categoryColor : '' }}">
+                                    <input type="color" wire:model.live="categoryColor" class="absolute inset-0 w-full h-full opacity-0 cursor-pointer">
+                                    @if(in_array($categoryColor, ['#6366f1','#3b82f6','#0d9488','#10b981','#f97316','#e11d48','#8b5cf6','#ec4899','#64748b','#0ea5e9']))
+                                    <svg class="w-3.5 h-3.5 text-gray-400 absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 21a4 4 0 01-4-4V5a2 2 0 012-2h4a2 2 0 012 2v12a4 4 0 01-4 4zm0 0h12a2 2 0 002-2v-4a2 2 0 00-2-2h-2.343M11 7.343l1.657-1.657a2 2 0 012.828 0l2.829 2.829a2 2 0 010 2.828l-8.486 8.485M7 17h.01"/>
+                                    </svg>
+                                    @endif
+                                </label>
                             </div>
                         </div>
                         <div class="flex gap-3 pt-2">
