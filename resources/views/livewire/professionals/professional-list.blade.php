@@ -105,22 +105,46 @@
 
             <div class="absolute inset-0 bg-black/40" wire:click="$set('showForm', false)"></div>
 
-            <div class="relative w-full max-w-lg bg-white rounded-2xl shadow-2xl flex flex-col max-h-[90vh]"
+            <div class="relative w-full max-w-2xl bg-white rounded-2xl shadow-2xl flex flex-col max-h-[90vh]"
                  x-transition:enter="transition ease-out duration-200"
                  x-transition:enter-start="opacity-0 scale-95"
                  x-transition:enter-end="opacity-100 scale-100">
 
-                {{-- Header --}}
-                <div class="flex items-center justify-between px-6 pt-5 pb-0 shrink-0">
-                    <div>
+                {{-- Header con avatar --}}
+                <div class="flex items-center gap-4 px-6 py-5 border-b shrink-0">
+                    {{-- Avatar con overlay de cámara --}}
+                    <label class="relative cursor-pointer shrink-0 group">
+                        <div class="w-16 h-16 rounded-full overflow-hidden flex items-center justify-center font-bold text-2xl text-white ring-2 ring-gray-100 shadow-sm"
+                             style="background-color: {{ $color ?: '#6366f1' }}">
+                            @if($photo)
+                                <img src="{{ $photo->temporaryUrl() }}" class="w-full h-full object-cover">
+                            @elseif($existingPhoto)
+                                <img src="{{ asset('uploads/' . $existingPhoto) }}" class="w-full h-full object-cover">
+                            @else
+                                {{ $name ? strtoupper(substr($name, 0, 1)) : '?' }}
+                            @endif
+                        </div>
+                        {{-- Overlay de cámara al hacer hover --}}
+                        <div class="absolute inset-0 rounded-full bg-black/40 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
+                            <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z M15 13a3 3 0 11-6 0 3 3 0 016 0z"/>
+                            </svg>
+                        </div>
+                        <input wire:model="photo" type="file" accept="image/*" class="hidden">
+                    </label>
+
+                    {{-- Nombre + subtítulo --}}
+                    <div class="flex-1 min-w-0">
                         <h2 class="text-base font-semibold text-gray-900">
                             {{ $editingId ? 'Editar profesional' : 'Nuevo profesional' }}
                         </h2>
-                        <p class="text-xs text-gray-400 mt-0.5">
-                            {{ $editingId ? 'Modifica los datos del profesional' : 'Agrega un nuevo integrante al equipo' }}
+                        <p class="text-xs text-gray-400 mt-0.5 truncate">
+                            {{ $name ?: ($editingId ? 'Sin nombre' : 'Agrega un nuevo integrante al equipo') }}
                         </p>
+                        <p class="text-[10px] text-gray-300 mt-1">Click en el avatar para cambiar foto · PNG, JPG · máx 2MB</p>
                     </div>
-                    <button wire:click="$set('showForm', false)" class="p-2 text-gray-400 hover:text-gray-600 hover:bg-gray-100 rounded-lg transition">
+
+                    <button wire:click="$set('showForm', false)" class="p-2 text-gray-400 hover:text-gray-600 hover:bg-gray-100 rounded-lg transition shrink-0">
                         <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
                         </svg>
@@ -128,7 +152,7 @@
                 </div>
 
                 {{-- Tabs --}}
-                <div class="flex gap-0 px-6 mt-4 border-b border-gray-200 shrink-0">
+                <div class="flex gap-0 px-6 border-b border-gray-200 shrink-0">
                     <button type="button" @click="tab = 'perfil'"
                         class="px-4 py-2.5 text-sm font-medium border-b-2 transition-colors -mb-px"
                         :class="tab === 'perfil' ? 'border-indigo-500 text-indigo-600' : 'border-transparent text-gray-500 hover:text-gray-700'">
@@ -155,29 +179,6 @@
 
                         {{-- ── TAB: Perfil ── --}}
                         <div x-show="tab === 'perfil'" class="px-6 py-5 space-y-4">
-
-                            {{-- Avatar grande centrado --}}
-                            <div class="flex flex-col items-center gap-3 pb-2">
-                                <div class="w-24 h-24 rounded-full border-2 border-dashed border-gray-200 bg-gray-50 flex items-center justify-center overflow-hidden font-bold text-3xl text-white"
-                                     style="{{ ($photo || $existingPhoto) ? '' : 'background-color: '.($color ?: '#6366f1').';' }}">
-                                    @if($photo)
-                                        <img src="{{ $photo->temporaryUrl() }}" class="w-full h-full object-cover">
-                                    @elseif($existingPhoto)
-                                        <img src="{{ asset('uploads/' . $existingPhoto) }}" class="w-full h-full object-cover">
-                                    @else
-                                        {{ $name ? strtoupper(substr($name, 0, 1)) : '?' }}
-                                    @endif
-                                </div>
-                                <label class="cursor-pointer inline-flex items-center gap-2 text-sm font-medium text-gray-600 border border-gray-300 rounded-lg px-3 py-2 hover:bg-gray-50 transition">
-                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/>
-                                    </svg>
-                                    {{ $existingPhoto || $photo ? 'Cambiar foto' : 'Subir foto' }}
-                                    <input wire:model="photo" type="file" accept="image/*" class="hidden">
-                                </label>
-                                <p class="text-xs text-gray-400 -mt-1">PNG, JPG · máx 2MB</p>
-                                @error('photo') <p class="text-red-500 text-xs">{{ $message }}</p> @enderror
-                            </div>
 
                             {{-- Nombre --}}
                             <div>
