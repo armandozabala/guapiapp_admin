@@ -1467,28 +1467,86 @@
 
                     {{-- Servicio --}}
                     @if($createClientId)
-                        <div>
-                            <label class="block text-sm font-medium text-gray-700 mb-1.5">
-                                Servicio <span class="text-red-500">*</span>
-                            </label>
-                            <div class="space-y-2">
-                                @foreach($createServices as $svc)
-                                    <label class="flex items-center justify-between border rounded-lg px-4 py-3 cursor-pointer transition
-                                        {{ (int)$createServiceId === $svc->id ? 'border-blue-500 bg-blue-50' : 'border-gray-200 hover:border-gray-300 hover:bg-gray-50' }}">
-                                        <div class="flex items-center gap-3">
-                                            <input type="radio" wire:model.live="createServiceId" value="{{ $svc->id }}"
-                                                class="text-blue-600 focus:ring-blue-500">
-                                            <span class="text-sm font-medium text-gray-900">{{ $svc->name }}</span>
-                                        </div>
-                                        <span class="text-xs text-gray-500 font-medium">{{ $svc->duration_label }}</span>
-                                    </label>
-                                @endforeach
-                                @if($createServices->isEmpty())
-                                    <p class="text-sm text-gray-400 text-center py-4">Sin servicios activos para este negocio</p>
-                                @endif
-                            </div>
-                            @error('createServiceId') <p class="text-red-500 text-xs mt-1">{{ $message }}</p> @enderror
+                    @php
+                        $svcCategories = $createServices->pluck('category')->filter()->unique('id')->values();
+                    @endphp
+                    <div x-data="{
+                        search: '',
+                        catFilter: '',
+                        services: @js($createServices->map(fn($s) => [
+                            'id'       => $s->id,
+                            'name'     => $s->name,
+                            'duration' => $s->duration_label,
+                            'price'    => $s->price ? '$'.number_format((float)$s->price, 0, ',', '.') : null,
+                            'cat_id'   => $s->service_category_id,
+                            'cat_name' => $s->category?->name,
+                            'cat_emoji'=> $s->category?->emoji,
+                            'cat_color'=> $s->category?->color ?? '#6366f1',
+                        ])->values()),
+                        get filtered() {
+                            return this.services.filter(s => {
+                                const matchSearch = !this.search || s.name.toLowerCase().includes(this.search.toLowerCase());
+                                const matchCat = !this.catFilter || s.cat_id == this.catFilter;
+                                return matchSearch && matchCat;
+                            });
+                        }
+                    }">
+                        <label class="block text-sm font-medium text-gray-700 mb-1.5">
+                            Servicio <span class="text-red-500">*</span>
+                        </label>
+
+                        {{-- Buscador --}}
+                        <div class="relative mb-2">
+                            <svg class="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+                            </svg>
+                            <input x-model="search" type="search" placeholder="Buscar servicio..."
+                                class="w-full pl-9 pr-3 py-2 border border-gray-200 rounded-lg text-sm bg-gray-50 focus:bg-white focus:border-blue-400 focus:ring-1 focus:ring-blue-400 outline-none transition">
                         </div>
+
+                        {{-- Pills de categoría --}}
+                        @if($svcCategories->isNotEmpty())
+                        <div class="flex gap-1.5 mb-2 flex-wrap">
+                            <button type="button" @click="catFilter = ''"
+                                :class="catFilter === '' ? 'bg-blue-600 text-white border-blue-600' : 'bg-white text-gray-600 border-gray-200 hover:border-blue-300'"
+                                class="px-3 py-1 rounded-full text-xs font-semibold border transition">Todos</button>
+                            @foreach($svcCategories as $cat)
+                            <button type="button" @click="catFilter = '{{ $cat->id }}'"
+                                :class="catFilter == '{{ $cat->id }}' ? 'bg-blue-600 text-white border-blue-600' : 'bg-white text-gray-600 border-gray-200 hover:border-blue-300'"
+                                class="px-3 py-1 rounded-full text-xs font-semibold border transition flex items-center gap-1">
+                                @if($cat->emoji)<span>{{ $cat->emoji }}</span>@endif{{ $cat->name }}
+                            </button>
+                            @endforeach
+                        </div>
+                        @endif
+
+                        {{-- Lista filtrada --}}
+                        <div class="space-y-1.5 max-h-52 overflow-y-auto pr-0.5">
+                            <template x-if="filtered.length === 0">
+                                <p class="text-sm text-gray-400 text-center py-4">Sin resultados</p>
+                            </template>
+                            <template x-for="svc in filtered" :key="svc.id">
+                                <label class="flex items-center justify-between border rounded-lg px-3 py-2.5 cursor-pointer transition"
+                                    :class="{{ (int)$createServiceId }} === svc.id ? 'border-blue-500 bg-blue-50' : 'border-gray-200 hover:border-gray-300 hover:bg-gray-50'">
+                                    <div class="flex items-center gap-2.5 min-w-0">
+                                        <input type="radio" wire:model.live="createServiceId" :value="svc.id"
+                                            class="text-blue-600 focus:ring-blue-500 shrink-0">
+                                        <div class="min-w-0">
+                                            <span x-show="svc.cat_name" class="text-[10px] font-semibold px-1.5 py-0.5 rounded-full mr-1"
+                                                :style="`background-color:${svc.cat_color}22; color:${svc.cat_color}`"
+                                                x-text="(svc.cat_emoji ? svc.cat_emoji+' ' : '') + svc.cat_name"></span>
+                                            <span class="text-sm font-medium text-gray-900 truncate" x-text="svc.name"></span>
+                                        </div>
+                                    </div>
+                                    <div class="flex items-center gap-1.5 shrink-0 ml-2">
+                                        <span class="text-xs text-gray-500" x-text="svc.duration"></span>
+                                        <span x-show="svc.price" class="text-xs font-bold text-indigo-600" x-text="svc.price"></span>
+                                    </div>
+                                </label>
+                            </template>
+                        </div>
+                        @error('createServiceId') <p class="text-red-500 text-xs mt-1">{{ $message }}</p> @enderror
+                    </div>
                     @endif
 
                     {{-- Empleado --}}

@@ -973,7 +973,7 @@ class CalendarView extends Component
             : collect();
 
         $createServices  = $this->createClientId
-            ? Service::where('client_id', $this->createClientId)->where('active', true)->get()
+            ? Service::where('client_id', $this->createClientId)->where('active', true)->with('category')->orderBy('name')->get()
             : collect();
 
         $createContacts  = $this->createClientId
