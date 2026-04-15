@@ -246,7 +246,12 @@ class CalendarView extends Component
 
     public function updatedFilterClientId(): void
     {
-        $this->filterBranchId    = null;
+        // Auto-select the sede principal when a negocio is chosen
+        $this->filterBranchId = $this->filterClientId
+            ? Branch::where('client_id', $this->filterClientId)
+                ->where('is_main', true)
+                ->value('id')
+            : null;
         $this->filterStaffId     = null;
         $this->currentDate       = now()->format('Y-m-d');
         $this->calAdvanceMinutes = $this->filterClientId ? $this->resolveAdvanceMinutes() : null;
