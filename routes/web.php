@@ -121,23 +121,30 @@ Route::view('profile', 'profile')
     ->name('profile');
 
 Route::middleware(['auth', 'verified', 'tenant'])->group(function () {
-    Route::get('/bandeja', InboxPanel::class)->name('inbox');
+    Route::view('/configuracion', 'settings')->name('settings');
     Route::get('/agenda', CalendarView::class)->name('calendar');
-    Route::get('/reportes', ReportsDashboard::class)->name('reports.dashboard');
-    Route::get('/reportes/negocios', ReportsNegocios::class)->name('reports.negocios');
-    Route::get('/reportes/servicios', ReportsServicios::class)->name('reports.servicios');
-    Route::get('/reportes/empleados', ReportsEmpleados::class)->name('reports.empleados');
-    Route::get('/reportes/cobros', PaymentReport::class)->name('reports.cobros');
-    Route::redirect('/cobros', '/reportes/cobros');
+
+    Route::get('/bandeja', InboxPanel::class)
+        ->middleware('permission:view_whatsapp')
+        ->name('inbox');
+
+    Route::middleware('permission:view_reports')->group(function () {
+        Route::get('/reportes', ReportsDashboard::class)->name('reports.dashboard');
+        Route::get('/reportes/negocios', ReportsNegocios::class)->name('reports.negocios');
+        Route::get('/reportes/servicios', ReportsServicios::class)->name('reports.servicios');
+        Route::get('/reportes/empleados', ReportsEmpleados::class)->name('reports.empleados');
+        Route::get('/reportes/cobros', PaymentReport::class)->name('reports.cobros');
+        Route::redirect('/cobros', '/reportes/cobros');
+    });
 });
 
 Route::middleware(['auth', 'verified', 'tenant', 'admin-only'])->group(function () {
-    Route::view('/configuracion', 'settings')->name('settings');
     Route::get('/negocios', ClientList::class)->name('clients.index');
     Route::get('/negocios/{client}/servicios', function (App\Models\Client $client) {
         return view('clients.show', ['client' => $client]);
     })->name('clients.services');
     Route::get('/usuarios', UserList::class)->name('users.index');
+    Route::get('/roles', \App\Livewire\Roles\RoleList::class)->name('roles.index');
     Route::get('/clientes', CustomerList::class)->name('customers.index');
 });
 
