@@ -57,6 +57,7 @@ class RoleSeeder extends Seeder
         if ($recepRoleId) {
             DB::table('users')->whereIn('role', ['agent', 'recepcionista'])->update([
                 'role_id' => $recepRoleId,
+                'role'    => 'recepcionista',
             ]);
         }
     }
