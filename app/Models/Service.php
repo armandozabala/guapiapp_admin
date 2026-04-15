@@ -10,7 +10,11 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 class Service extends Model
 {
     use HasFactory;
-    protected $fillable = ['client_id', 'branch_id', 'name', 'duration_minutes', 'price', 'active'];
+
+    protected $fillable = [
+        'client_id', 'branch_id', 'service_category_id',
+        'name', 'duration_minutes', 'price', 'active',
+    ];
 
     protected $casts = [
         'active'           => 'boolean',
@@ -28,6 +32,11 @@ class Service extends Model
         return $this->belongsTo(Branch::class);
     }
 
+    public function category(): BelongsTo
+    {
+        return $this->belongsTo(ServiceCategory::class, 'service_category_id');
+    }
+
     public function staffMembers(): BelongsToMany
     {
         return $this->belongsToMany(StaffMember::class);
@@ -39,7 +48,7 @@ class Service extends Model
             return $this->duration_minutes . ' min';
         }
         $hours = intdiv($this->duration_minutes, 60);
-        $mins = $this->duration_minutes % 60;
+        $mins  = $this->duration_minutes % 60;
         return $mins > 0 ? "{$hours}h {$mins}min" : "{$hours}h";
     }
 }
