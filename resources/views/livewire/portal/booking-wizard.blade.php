@@ -410,7 +410,7 @@
                 <button type="button" x-ref="monthBtn"
                     @click="
                         const r = $refs.monthBtn.getBoundingClientRect();
-                        pos = { top: r.bottom + window.scrollY + 8, left: r.left + r.width/2, width: 220 };
+                        pos = { top: r.bottom + 8, left: r.left + r.width/2, width: Math.max(220, r.width) };
                         open = !open
                     "
                     class="w-full text-center group flex flex-col items-center">
