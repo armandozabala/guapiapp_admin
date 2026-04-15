@@ -230,6 +230,20 @@ class CalendarView extends Component
         return Client::find($this->filterClientId)?->booking_advance_minutes;
     }
 
+    /**
+     * Combined sede selector: sets both filterClientId and filterBranchId in one click.
+     * $clientId = 0 and $branchId = 0 means "Todas las sedes".
+     */
+    public function selectSede(int $clientId, int $branchId): void
+    {
+        $this->filterClientId = $clientId ?: null;
+        $this->filterBranchId = $branchId ?: null;
+        $this->filterStaffId  = null;
+        $this->currentDate    = now()->format('Y-m-d');
+        $this->calAdvanceMinutes = $this->filterClientId ? $this->resolveAdvanceMinutes() : null;
+        $this->advanceSaved   = false;
+    }
+
     public function updatedFilterClientId(): void
     {
         $this->filterBranchId    = null;
@@ -858,8 +872,17 @@ class CalendarView extends Component
             default  => $date->isoFormat('dddd D [de] MMMM YYYY'),
         };
 
+        // All branches grouped by client (for the unified sede selector in the sidebar)
+        $allBranches = Branch::whereIn('client_id', $clients->pluck('id'))
+            ->where('active', true)
+            ->orderByDesc('is_main')
+            ->orderBy('name')
+            ->get()
+            ->groupBy('client_id');
+
+        // Branches for the currently selected client (for filtering logic)
         $branches = $this->filterClientId
-            ? Branch::where('client_id', $this->filterClientId)->where('active', true)->orderByDesc('is_main')->orderBy('name')->get()
+            ? ($allBranches[$this->filterClientId] ?? collect())
             : collect();
 
         if (! $this->filterClientId) {
@@ -1007,6 +1030,7 @@ class CalendarView extends Component
             'appointments'       => $query->get(),
             'clients'            => $clients,
             'branches'           => $branches,
+            'allBranches'        => $allBranches,
             'dateLabel'          => $dateLabel,
             'editServices'       => $editServices,
             'createServices'     => $createServices,
