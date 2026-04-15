@@ -109,6 +109,8 @@
 ══════════════════════════════════════════ --}}
 @if(!$booked && $step === 1)
 <div class="px-6 pt-3 pb-6">
+
+    {{-- Header --}}
     <div class="flex items-center justify-between mb-4">
         <div>
             <h2 class="text-xl font-extrabold text-slate-900">¿Qué servicio?</h2>
@@ -125,9 +127,62 @@
         @endif
     </div>
 
+    {{-- Buscador --}}
+    <div class="relative mb-4">
+        <div class="absolute inset-y-0 left-3.5 flex items-center pointer-events-none">
+            <svg class="w-4 h-4 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+            </svg>
+        </div>
+        <input
+            wire:model.live.debounce.300ms="searchQuery"
+            type="search"
+            placeholder="Buscar servicio..."
+            class="w-full pl-10 pr-4 py-3 rounded-2xl border border-slate-200 bg-slate-50 text-sm text-slate-800 placeholder-slate-400 focus:outline-none focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100 transition"
+        >
+        @if($searchQuery)
+        <button wire:click="$set('searchQuery', '')"
+            class="absolute inset-y-0 right-3 flex items-center text-slate-400 hover:text-slate-600">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+            </svg>
+        </button>
+        @endif
+    </div>
+
+    {{-- Filtro de categorías (pills) --}}
+    @if($categories->isNotEmpty() && !$searchQuery)
+    <div class="flex gap-2 mb-4 overflow-x-auto pb-1 -mx-1 px-1 scrollbar-hide">
+        {{-- Todas --}}
+        <button wire:click="selectCategory(null)"
+            class="shrink-0 px-4 py-1.5 rounded-full text-xs font-semibold transition-all border
+                {{ !$selectedCategoryId
+                    ? 'bg-indigo-600 text-white border-indigo-600 shadow-sm'
+                    : 'bg-white text-slate-600 border-slate-200 hover:border-indigo-300 hover:text-indigo-600' }}">
+            Todas
+        </button>
+        @foreach($categories as $cat)
+        <button wire:click="selectCategory({{ $cat->id }})"
+            class="shrink-0 flex items-center gap-1.5 px-4 py-1.5 rounded-full text-xs font-semibold transition-all border
+                {{ $selectedCategoryId === $cat->id
+                    ? 'bg-indigo-600 text-white border-indigo-600 shadow-sm'
+                    : 'bg-white text-slate-600 border-slate-200 hover:border-indigo-300 hover:text-indigo-600' }}">
+            @if($cat->emoji)<span>{{ $cat->emoji }}</span>@endif
+            {{ $cat->name }}
+        </button>
+        @endforeach
+    </div>
+    @endif
+
+    {{-- Lista de servicios --}}
     @if($services->isEmpty())
-        <div class="rounded-2xl bg-slate-50 border border-slate-200 py-12 text-center">
-            <p class="text-sm font-semibold text-slate-400">Sin servicios disponibles</p>
+        <div class="rounded-2xl bg-slate-50 border border-slate-200 py-10 text-center">
+            @if($searchQuery)
+                <p class="text-sm font-semibold text-slate-400">Sin resultados para "{{ $searchQuery }}"</p>
+                <button wire:click="$set('searchQuery', '')" class="mt-2 text-xs text-indigo-500 hover:underline">Ver todos</button>
+            @else
+                <p class="text-sm font-semibold text-slate-400">Sin servicios disponibles</p>
+            @endif
         </div>
     @else
         <div class="space-y-2.5">
@@ -137,8 +192,15 @@
                 style="padding: 18px 20px; box-shadow: 0 1px 4px rgba(0,0,0,0.05)">
                 <div class="flex items-center gap-4">
                     <div class="min-w-0 flex-1">
+                        {{-- Categoría badge --}}
+                        @if($service->category)
+                        <span class="inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-full mb-1.5"
+                              style="background-color: {{ $service->category->color ?? '#6366f1' }}22; color: {{ $service->category->color ?? '#6366f1' }}">
+                            @if($service->category->emoji){{ $service->category->emoji }} @endif{{ $service->category->name }}
+                        </span>
+                        @endif
                         <p class="font-bold text-base text-slate-900 group-hover:text-indigo-700 transition-colors leading-tight mb-2">{{ $service->name }}</p>
-                        @if($service->description)
+                        @if(isset($service->description) && $service->description)
                             <p class="text-xs text-slate-500 mb-2 leading-relaxed line-clamp-2">{{ $service->description }}</p>
                         @endif
                         <div class="flex items-center gap-2 flex-wrap">
@@ -146,11 +208,11 @@
                                 <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
                                 </svg>
-                                {{ $service->duration_minutes }} min
+                                {{ $service->duration_label }}
                             </span>
                             @if($service->price)
                             <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-extrabold bg-indigo-600 text-white">
-                                ${{ number_format($service->price, 0, ',', '.') }}
+                                ${{ number_format((float)$service->price, 0, ',', '.') }}
                             </span>
                             @endif
                         </div>

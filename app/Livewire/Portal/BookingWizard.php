@@ -11,6 +11,7 @@ use App\Models\Client;
 use App\Models\ClientSchedule;
 use App\Models\Contact;
 use App\Models\Service;
+use App\Models\ServiceCategory;
 use App\Models\StaffMember;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -32,6 +33,10 @@ class BookingWizard extends Component
 
     // Step: 0 = branch selection, 1 = service, 2 = staff, 3 = date/time, 4 = contact
     public int $step = 1;
+
+    // Step 1 — Service search & category filter
+    public string $searchQuery        = '';
+    public ?int   $selectedCategoryId = null;
 
     // Step 1 — Service selection
     public ?int $selectedServiceId = null;
@@ -99,9 +104,17 @@ class BookingWizard extends Component
 
     public function selectBranch(int $branchId): void
     {
-        $this->branch           = Branch::findOrFail($branchId);
-        $this->selectedBranchId = $branchId;
-        $this->step             = 1;
+        $this->branch             = Branch::findOrFail($branchId);
+        $this->selectedBranchId   = $branchId;
+        $this->searchQuery        = '';
+        $this->selectedCategoryId = null;
+        $this->step               = 1;
+    }
+
+    public function selectCategory(?int $categoryId): void
+    {
+        $this->selectedCategoryId = $categoryId;
+        $this->searchQuery        = '';
     }
 
     public function selectService(int $serviceId): void
@@ -515,18 +528,42 @@ class BookingWizard extends Component
 
     public function render()
     {
-        // Services from selected branch (or client fallback)
+        // All active services for the selected branch/client
         $services = ($this->selectedBranchId
-            ? Branch::find($this->selectedBranchId)?->activeServices()->with('staffMembers')->get() ?? collect()
-            : $this->client->activeServices()->with('staffMembers')->get());
+            ? Branch::find($this->selectedBranchId)?->activeServices()->with(['staffMembers', 'category'])->get() ?? collect()
+            : $this->client->activeServices()->with(['staffMembers', 'category'])->get());
 
         // If staff is locked, only show services that staff member can perform
         if ($this->staffLocked && $this->selectedStaffId) {
             $services = $services->filter(function ($service) {
-                if ($service->staffMembers->isEmpty()) return true; // available to all
+                if ($service->staffMembers->isEmpty()) return true;
                 return $service->staffMembers->pluck('id')->contains($this->selectedStaffId);
             })->values();
         }
+
+        // Filter by category
+        if ($this->selectedCategoryId) {
+            $services = $services->where('service_category_id', $this->selectedCategoryId)->values();
+        }
+
+        // Filter by search query
+        if ($this->searchQuery !== '') {
+            $q = mb_strtolower(trim($this->searchQuery));
+            $services = $services->filter(
+                fn($s) => str_contains(mb_strtolower($s->name), $q)
+            )->values();
+        }
+
+        // Categories that have at least one active service for this branch/client
+        $allServices = ($this->selectedBranchId
+            ? Branch::find($this->selectedBranchId)?->activeServices()->get() ?? collect()
+            : $this->client->activeServices()->get());
+
+        $categoryIds = $allServices->pluck('service_category_id')->filter()->unique();
+        $categories  = ServiceCategory::whereIn('id', $categoryIds)
+            ->orderBy('order')
+            ->orderBy('name')
+            ->get();
 
         $selectedService = $this->selectedServiceId ? Service::find($this->selectedServiceId) : null;
         $windowSlots     = $this->step === 3 ? $this->availableSlotsForWindow() : [];
@@ -534,7 +571,6 @@ class BookingWizard extends Component
         $weekDays        = collect(range(0, 6))->map(fn($d) => Carbon::parse($this->weekStart)->addDays($d));
         $windowDays      = collect([Carbon::parse($this->windowDay)]);
 
-        // Staff members filtered by the selected service
         $staffMembers = $this->selectedServiceId
             ? $this->staffForService($this->selectedServiceId)
             : ($this->selectedBranchId
@@ -545,6 +581,7 @@ class BookingWizard extends Component
 
         return view('livewire.portal.booking-wizard', [
             'services'        => $services,
+            'categories'      => $categories,
             'selectedService' => $selectedService,
             'windowSlots'     => $windowSlots,
             'weekActivity'    => $weekActivity,
