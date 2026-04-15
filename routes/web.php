@@ -138,19 +138,18 @@ Route::middleware(['auth', 'verified', 'tenant'])->group(function () {
     });
 });
 
-// Temporary — will be replaced in Task 4
 Route::middleware(['auth', 'verified', 'tenant'])->group(function () {
-    Route::get('/profesionales', fn() => redirect('/'))
+    Route::get('/profesionales', \App\Livewire\Professionals\ProfessionalList::class)
+        ->middleware('permission:manage_employees')
         ->name('professionals.index');
-    Route::get('/servicios', fn() => redirect('/'))
+
+    Route::get('/servicios', \App\Livewire\Services\ServiceCategoryList::class)
+        ->middleware('permission:manage_services')
         ->name('services.index');
 });
 
 Route::middleware(['auth', 'verified', 'tenant', 'admin-only'])->group(function () {
     Route::get('/negocios', ClientList::class)->name('clients.index');
-    Route::get('/negocios/{client}/servicios', function (App\Models\Client $client) {
-        return view('clients.show', ['client' => $client]);
-    })->name('clients.services');
     Route::get('/usuarios', UserList::class)->name('users.index');
     Route::get('/roles', \App\Livewire\Roles\RoleList::class)->name('roles.index');
     Route::get('/clientes', CustomerList::class)->name('customers.index');

@@ -1,0 +1,193 @@
+<?php
+
+namespace App\Livewire\Professionals;
+
+use App\Models\Branch;
+use App\Models\Client;
+use App\Models\Service;
+use App\Models\StaffMember;
+use Illuminate\Support\Facades\Storage;
+use Livewire\Component;
+use Livewire\WithFileUploads;
+
+class ProfessionalList extends Component
+{
+    use WithFileUploads;
+
+    public ?int $filterClientId = null;
+
+    public bool   $showForm    = false;
+    public ?int   $editingId   = null;
+    public bool   $showConfirm = false;
+    public ?int   $confirmId   = null;
+
+    public string  $name        = '';
+    public string  $color       = '#6366f1';
+    public string  $phoneCode   = '+57';
+    public string  $phoneNumber = '';
+    public ?int    $clientId    = null;
+    public ?int    $branchId    = null;
+    public $photo               = null;
+    public ?string $existingPhoto = null;
+    public array   $selectedServiceIds = [];
+
+    const PHONE_CODES = ['+1','+52','+53','+54','+55','+56','+57','+58',
+                          '+591','+593','+595','+598','+51','+502','+503',
+                          '+504','+505','+506','+507','+34','+44','+49','+33','+39'];
+
+    protected function rules(): array
+    {
+        return [
+            'name'                 => 'required|string|max:120',
+            'color'                => 'required|string|size:7',
+            'phoneCode'            => 'nullable|string|max:6',
+            'phoneNumber'          => 'nullable|string|max:25',
+            'clientId'             => 'required|exists:clients,id',
+            'branchId'             => 'nullable|exists:branches,id',
+            'photo'                => 'nullable|image|mimes:jpg,jpeg,png,gif,webp|max:2048',
+            'selectedServiceIds'   => 'array',
+            'selectedServiceIds.*' => 'exists:services,id',
+        ];
+    }
+
+    public function openCreate(): void
+    {
+        $this->authorize('manage-clients');
+        $this->reset(['name', 'color', 'phoneCode', 'phoneNumber', 'clientId', 'branchId',
+                       'editingId', 'photo', 'existingPhoto', 'selectedServiceIds']);
+        $this->color     = '#6366f1';
+        $this->phoneCode = '+57';
+        $this->showForm  = true;
+    }
+
+    public function openEdit(int $id): void
+    {
+        $this->authorize('manage-clients');
+        $staff = StaffMember::with('services')->findOrFail($id);
+
+        $this->editingId     = $id;
+        $this->name          = $staff->name;
+        $this->color         = $staff->color;
+        $this->clientId      = $staff->client_id;
+        $this->branchId      = $staff->branch_id;
+        $this->existingPhoto = $staff->avatar_path;
+        $this->photo         = null;
+
+        $phone = $staff->phone ?? '';
+        $this->phoneCode   = '+57';
+        $this->phoneNumber = $phone;
+        foreach (self::PHONE_CODES as $code) {
+            if (str_starts_with($phone, $code)) {
+                $this->phoneCode   = $code;
+                $this->phoneNumber = substr($phone, strlen($code));
+                break;
+            }
+        }
+
+        $this->selectedServiceIds = $staff->services->pluck('id')->map(fn($id) => (string) $id)->toArray();
+        $this->showForm = true;
+    }
+
+    public function save(): void
+    {
+        $this->authorize('manage-clients');
+        $this->validate();
+
+        $fullPhone = $this->phoneNumber
+            ? trim($this->phoneCode . $this->phoneNumber)
+            : null;
+
+        $avatarPath = $this->existingPhoto;
+        if ($this->photo) {
+            if ($this->existingPhoto) {
+                Storage::disk('uploads')->delete($this->existingPhoto);
+            }
+            $avatarPath = $this->photo->store('staff', 'uploads');
+        }
+
+        $data = [
+            'name'        => $this->name,
+            'color'       => $this->color,
+            'phone'       => $fullPhone,
+            'avatar_path' => $avatarPath,
+            'client_id'   => $this->clientId,
+            'branch_id'   => $this->branchId,
+        ];
+
+        $serviceIds = array_map('intval', $this->selectedServiceIds);
+        $msg = $this->editingId ? 'Profesional actualizado' : 'Profesional creado';
+
+        if ($this->editingId) {
+            $staff = StaffMember::findOrFail($this->editingId);
+            $staff->update($data);
+            $staff->services()->sync($serviceIds);
+        } else {
+            $staff = StaffMember::create($data);
+            $staff->services()->sync($serviceIds);
+        }
+
+        $this->reset(['name', 'color', 'phoneCode', 'phoneNumber', 'clientId', 'branchId',
+                       'editingId', 'showForm', 'photo', 'existingPhoto', 'selectedServiceIds']);
+        $this->dispatch('toast', message: $msg, type: 'success');
+    }
+
+    public function toggleActive(int $id): void
+    {
+        $this->authorize('manage-clients');
+        $staff = StaffMember::findOrFail($id);
+        $staff->update(['active' => !$staff->active]);
+    }
+
+    public function askDelete(int $id): void
+    {
+        $this->confirmId   = $id;
+        $this->showConfirm = true;
+    }
+
+    public function delete(): void
+    {
+        $this->authorize('manage-clients');
+        if ($this->confirmId) {
+            StaffMember::findOrFail($this->confirmId)->delete();
+            $this->showConfirm = false;
+            $this->confirmId   = null;
+        }
+    }
+
+    public function getBranchesForSelectedClientProperty(): \Illuminate\Database\Eloquent\Collection
+    {
+        if (!$this->clientId) return collect();
+        return Branch::where('client_id', $this->clientId)->where('active', true)->orderBy('name')->get();
+    }
+
+    public function getServicesForSelectedClientProperty(): \Illuminate\Database\Eloquent\Collection
+    {
+        if (!$this->clientId) return collect();
+        return Service::where('client_id', $this->clientId)->where('active', true)->orderBy('name')->get();
+    }
+
+    public function render()
+    {
+        $user     = auth()->user();
+        $tenantId = $user->tenant_id;
+
+        $clientIds = $user->isSuperAdmin()
+            ? null
+            : Client::where('tenant_id', $tenantId)->where('active', true)->pluck('id');
+
+        $query = StaffMember::with(['client', 'branch', 'services'])
+            ->when($clientIds, fn($q) => $q->whereIn('client_id', $clientIds))
+            ->when($this->filterClientId, fn($q) => $q->where('client_id', $this->filterClientId))
+            ->orderBy('name');
+
+        $clients = Client::when($tenantId, fn($q) => $q->where('tenant_id', $tenantId))
+            ->where('active', true)
+            ->orderBy('name')
+            ->get();
+
+        return view('livewire.professionals.professional-list', [
+            'professionals' => $query->get(),
+            'clients'       => $clients,
+        ]);
+    }
+}
