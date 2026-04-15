@@ -18,6 +18,8 @@ class BranchList extends Component
     public string $address   = '';
     public string $phoneCode   = '+57';
     public string $phoneNumber = '';
+    public string $waPhoneNumberId = '';
+    public string $waAccessToken   = '';
 
     // Schedule inline per branch
     public ?int $scheduleOpenFor = null;   // branch id whose schedule is open
@@ -32,17 +34,19 @@ class BranchList extends Component
     const DAY_NAMES = ['Domingo','Lunes','Martes','Miércoles','Jueves','Viernes','Sábado'];
 
     protected array $rules = [
-        'name'        => 'required|string|max:120',
-        'address'     => 'nullable|string|max:255',
-        'phoneCode'   => 'nullable|string|max:6',
-        'phoneNumber' => 'nullable|string|max:25',
+        'name'             => 'required|string|max:120',
+        'address'          => 'nullable|string|max:255',
+        'phoneCode'        => 'nullable|string|max:6',
+        'phoneNumber'      => 'nullable|string|max:25',
+        'waPhoneNumberId'  => 'nullable|string|max:50',
+        'waAccessToken'    => 'nullable|string|max:500',
     ];
 
     const PHONE_CODES = ['+1','+52','+53','+54','+55','+56','+57','+58','+591','+593','+595','+598','+51','+502','+503','+504','+505','+506','+507','+34','+44','+49','+33','+39'];
 
     public function openCreate(): void
     {
-        $this->reset(['name', 'address', 'phoneNumber', 'editingId']);
+        $this->reset(['name', 'address', 'phoneNumber', 'editingId', 'waPhoneNumberId', 'waAccessToken']);
         $this->phoneCode = '+57';
         $this->showForm  = true;
     }
@@ -65,6 +69,9 @@ class BranchList extends Component
             }
         }
 
+        $this->waPhoneNumberId = $branch->phone_number_id ?? '';
+        $this->waAccessToken   = $branch->wa_access_token ?? '';
+
         $this->showForm = true;
     }
 
@@ -77,9 +84,11 @@ class BranchList extends Component
             : null;
 
         $data = [
-            'name'    => $this->name,
-            'address' => $this->address ?: null,
-            'phone'   => $fullPhone,
+            'name'             => $this->name,
+            'address'          => $this->address ?: null,
+            'phone'            => $fullPhone,
+            'phone_number_id'  => $this->waPhoneNumberId ?: null,
+            'wa_access_token'  => $this->waAccessToken ?: null,
         ];
 
         if ($this->editingId) {
@@ -88,7 +97,7 @@ class BranchList extends Component
             $this->client->branches()->create(array_merge($data, ['active' => true]));
         }
 
-        $this->reset(['name', 'address', 'phoneNumber', 'editingId', 'showForm']);
+        $this->reset(['name', 'address', 'phoneNumber', 'editingId', 'showForm', 'waPhoneNumberId', 'waAccessToken']);
         $this->phoneCode = '+57';
         $this->saved = true;
     }

@@ -11,7 +11,11 @@ use Illuminate\Support\Str;
 class Branch extends Model
 {
     use HasFactory;
-    protected $fillable = ['client_id', 'name', 'address', 'phone', 'active', 'is_main', 'portal_token', 'booking_advance_minutes'];
+    protected $fillable = [
+        'client_id', 'name', 'address', 'phone', 'active', 'is_main',
+        'portal_token', 'booking_advance_minutes',
+        'phone_number_id', 'wa_access_token',
+    ];
 
     protected $casts = [
         'active'  => 'boolean',
