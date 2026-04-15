@@ -25,8 +25,8 @@ new class extends Component
 @endphp
 
 <header class="hidden md:flex items-center bg-gray-900 h-14 shrink-0 z-30 px-4 gap-0"
-        x-data="{ userOpen: false, negociosOpen: false, negociosPos: { top:0, left:0 }, configOpen: false, configPos: { top:0, left:0 } }"
-        @click.outside="userOpen = false; negociosOpen = false; configOpen = false">
+        x-data="{ userOpen: false, negociosOpen: false, negociosPos: { top:0, left:0 }, configOpen: false, configPos: { top:0, left:0 }, reportesOpen: false, reportesPos: { top:0, left:0 } }"
+        @click.outside="userOpen = false; negociosOpen = false; configOpen = false; reportesOpen = false">
 
     {{-- ── Logo ──────────────────────────────────────────── --}}
     <a href="{{ route('dashboard') }}" wire:navigate
@@ -104,12 +104,102 @@ new class extends Component
                 </svg>
                 Agenda
             </a>
-            <a href="{{ route('reports.dashboard') }}" wire:navigate class="{{ $lnk }} {{ request()->routeIs('reports.dashboard') || request()->routeIs('reports.negocios') || request()->routeIs('reports.servicios') || request()->routeIs('reports.empleados') || request()->routeIs('reports.cobros') ? $on : $off }}">
-                <svg class="w-4 h-4 shrink-0 opacity-70" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/>
-                </svg>
-                Reportes
-            </a>
+            {{-- Dropdown Reportes --}}
+            @if(auth()->user()->hasPermission('view_reports'))
+            <div class="relative flex items-stretch h-full">
+                <button
+                    @click="
+                        if (!reportesOpen) {
+                            const r = $el.getBoundingClientRect();
+                            reportesPos = { top: r.bottom + 4, left: r.left };
+                        }
+                        reportesOpen = !reportesOpen
+                    "
+                    class="{{ $lnk }} {{ request()->routeIs('reports.*') ? $on : $off }}">
+                    <svg class="w-4 h-4 shrink-0 opacity-70" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/>
+                    </svg>
+                    Reportes
+                    <svg class="w-3 h-3 opacity-60 transition-transform duration-150 shrink-0" :class="reportesOpen ? 'rotate-180' : ''" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M19 9l-7 7-7-7"/>
+                    </svg>
+                </button>
+
+                <template x-teleport="body">
+                    <div x-show="reportesOpen"
+                         x-transition:enter="transition ease-out duration-150"
+                         x-transition:enter-start="opacity-0 -translate-y-1 scale-[0.97]"
+                         x-transition:enter-end="opacity-100 translate-y-0 scale-100"
+                         x-transition:leave="transition ease-in duration-100"
+                         x-transition:leave-start="opacity-100"
+                         x-transition:leave-end="opacity-0 scale-95"
+                         @click.outside="reportesOpen = false"
+                         :style="`position:fixed; top:${reportesPos.top}px; left:${reportesPos.left}px; z-index:9999;`"
+                         class="w-60 bg-gray-900 rounded-2xl shadow-2xl shadow-black/60 border border-gray-700/60 p-2 overflow-hidden">
+
+                        <a href="{{ route('reports.negocios') }}" wire:navigate @click="reportesOpen = false"
+                           class="flex items-center gap-3 px-3 py-2.5 rounded-xl transition-colors group
+                               {{ request()->routeIs('reports.negocios') ? 'bg-indigo-600/20 text-white' : 'text-gray-300 hover:text-white hover:bg-white/[0.07]' }}">
+                            <div class="w-8 h-8 rounded-lg bg-gray-800 flex items-center justify-center shrink-0 group-hover:bg-gray-700 transition-colors
+                                {{ request()->routeIs('reports.negocios') ? '!bg-indigo-600/30' : '' }}">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-2 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"/>
+                                </svg>
+                            </div>
+                            <div class="min-w-0">
+                                <div class="text-sm font-semibold leading-tight">Negocios</div>
+                                <div class="text-xs text-gray-500 mt-0.5 leading-tight">Actividad por negocio</div>
+                            </div>
+                        </a>
+
+                        <a href="{{ route('reports.servicios') }}" wire:navigate @click="reportesOpen = false"
+                           class="flex items-center gap-3 px-3 py-2.5 rounded-xl transition-colors group
+                               {{ request()->routeIs('reports.servicios') ? 'bg-indigo-600/20 text-white' : 'text-gray-300 hover:text-white hover:bg-white/[0.07]' }}">
+                            <div class="w-8 h-8 rounded-lg bg-gray-800 flex items-center justify-center shrink-0 group-hover:bg-gray-700 transition-colors
+                                {{ request()->routeIs('reports.servicios') ? '!bg-indigo-600/30' : '' }}">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/>
+                                </svg>
+                            </div>
+                            <div class="min-w-0">
+                                <div class="text-sm font-semibold leading-tight">Servicios</div>
+                                <div class="text-xs text-gray-500 mt-0.5 leading-tight">Rendimiento por servicio</div>
+                            </div>
+                        </a>
+
+                        <a href="{{ route('reports.empleados') }}" wire:navigate @click="reportesOpen = false"
+                           class="flex items-center gap-3 px-3 py-2.5 rounded-xl transition-colors group
+                               {{ request()->routeIs('reports.empleados') ? 'bg-indigo-600/20 text-white' : 'text-gray-300 hover:text-white hover:bg-white/[0.07]' }}">
+                            <div class="w-8 h-8 rounded-lg bg-gray-800 flex items-center justify-center shrink-0 group-hover:bg-gray-700 transition-colors
+                                {{ request()->routeIs('reports.empleados') ? '!bg-indigo-600/30' : '' }}">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/>
+                                </svg>
+                            </div>
+                            <div class="min-w-0">
+                                <div class="text-sm font-semibold leading-tight">Profesionales</div>
+                                <div class="text-xs text-gray-500 mt-0.5 leading-tight">Actividad del equipo</div>
+                            </div>
+                        </a>
+
+                        <a href="{{ route('reports.cobros') }}" wire:navigate @click="reportesOpen = false"
+                           class="flex items-center gap-3 px-3 py-2.5 rounded-xl transition-colors group
+                               {{ request()->routeIs('reports.cobros') ? 'bg-indigo-600/20 text-white' : 'text-gray-300 hover:text-white hover:bg-white/[0.07]' }}">
+                            <div class="w-8 h-8 rounded-lg bg-gray-800 flex items-center justify-center shrink-0 group-hover:bg-gray-700 transition-colors
+                                {{ request()->routeIs('reports.cobros') ? '!bg-indigo-600/30' : '' }}">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                                </svg>
+                            </div>
+                            <div class="min-w-0">
+                                <div class="text-sm font-semibold leading-tight">Cobros</div>
+                                <div class="text-xs text-gray-500 mt-0.5 leading-tight">Pagos y facturación</div>
+                            </div>
+                        </a>
+                    </div>
+                </template>
+            </div>
+            @endif
             {{-- Dropdown Negocios --}}
             @if(auth()->user()->hasPermission('manage_businesses') || auth()->user()->hasPermission('manage_employees') || auth()->user()->hasPermission('manage_services'))
             <div class="relative flex items-stretch h-full">
