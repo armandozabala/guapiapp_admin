@@ -1,6 +1,8 @@
 <?php
+
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -27,10 +29,14 @@ class Role extends Model
     /**
      * Returns system roles plus the tenant's own custom roles.
      */
-    public static function forTenant(int $tenantId): \Illuminate\Database\Eloquent\Collection
+    public static function forTenant(?int $tenantId): Collection
     {
-        return static::where(function ($q) use ($tenantId) {
-            $q->whereNull('tenant_id')->orWhere('tenant_id', $tenantId);
-        })->orderByDesc('is_system')->orderBy('name')->get();
+        $query = static::whereNull('tenant_id');
+
+        if ($tenantId !== null) {
+            $query->orWhere('tenant_id', $tenantId);
+        }
+
+        return $query->orderByDesc('is_system')->orderBy('name')->get();
     }
 }
