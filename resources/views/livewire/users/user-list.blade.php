@@ -4,7 +4,7 @@
     <div class="flex flex-wrap justify-between items-center gap-3 mb-6">
         <div>
             <h1 class="text-xl font-bold text-gray-900">Usuarios</h1>
-            <p class="text-sm text-gray-500 mt-0.5">Gestiona administradores y agentes</p>
+            <p class="text-sm text-gray-500 mt-0.5">Gestiona administradores y recepcionistas</p>
         </div>
         <button wire:click="openCreate"
             class="flex items-center gap-2 bg-indigo-600 text-white px-4 py-2 rounded-lg hover:bg-indigo-700 transition text-sm font-medium">
@@ -19,8 +19,6 @@
     <div class="space-y-3">
         @foreach($users as $user)
             <div class="bg-white border border-gray-200 rounded-xl p-4 hover:shadow-sm transition">
-
-                {{-- Fila superior: avatar + info --}}
                 <div class="flex items-start gap-3">
                     {{-- Avatar --}}
                     <div class="w-10 h-10 rounded-full shrink-0 overflow-hidden flex items-center justify-center font-semibold text-sm text-white
@@ -39,71 +37,54 @@
                             @elseif($user->isAdmin())
                                 <span class="text-xs font-medium px-2 py-0.5 rounded-full bg-purple-100 text-purple-700">Admin</span>
                             @else
-                                <span class="text-xs font-medium px-2 py-0.5 rounded-full bg-blue-100 text-blue-700">Agente</span>
+                                <span class="text-xs font-medium px-2 py-0.5 rounded-full bg-blue-100 text-blue-700">
+                                    {{ $user->assignedRole?->name ?? 'Sin rol' }}
+                                </span>
                             @endif
                         </div>
                         <div class="text-xs text-gray-500 mt-0.5 truncate">{{ $user->email }}</div>
-                        @if($isSuperAdmin && $user->tenant)
-                            <div class="text-xs text-gray-400 mt-0.5">{{ $user->tenant->name }}</div>
-                        @elseif($user->role === 'agent')
+
+                        {{-- Scope display --}}
+                        @if(!$user->isSuperAdmin())
+                            @php
+                                $scopeItems = collect();
+                                foreach($user->scopeAssignments as $a) {
+                                    if($a->client) $scopeItems->push($a->client->name);
+                                    elseif($a->branch) $scopeItems->push($a->branch->name . ' (suc.)');
+                                }
+                            @endphp
                             <div class="text-xs text-gray-400 mt-0.5 truncate">
-                                {{ $user->clients->pluck('name')->join(', ') ?: 'Sin negocios asignados' }}
+                                {{ $scopeItems->join(', ') ?: 'Acceso completo al tenant' }}
                             </div>
                         @endif
                     </div>
                 </div>
 
-                {{-- Fila inferior: botones --}}
-                <div class="mt-3 pt-3 border-t border-gray-100">
-                    {{-- Mobile: badge arriba, botones abajo en dos columnas --}}
-                    <div class="flex items-center justify-between sm:hidden mb-2">
-                        <span class="inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1 rounded-full
-                            {{ $user->active ? 'bg-green-100 text-green-700' : 'bg-gray-100 text-gray-500' }}">
-                            <span class="w-1.5 h-1.5 rounded-full {{ $user->active ? 'bg-green-500' : 'bg-gray-400' }}"></span>
-                            {{ $user->active ? 'Activo' : 'Inactivo' }}
-                        </span>
-                        <button wire:click="askDelete({{ $user->id }})"
-                            class="text-xs px-3 py-1.5 border border-red-200 text-red-600 rounded-lg hover:bg-red-50 transition font-medium">
-                            Eliminar
-                        </button>
-                    </div>
-                    <div class="grid grid-cols-2 gap-2 sm:hidden">
-                        <button wire:click="openEdit({{ $user->id }})"
-                            class="text-xs px-3 py-2 border border-gray-200 rounded-lg hover:bg-gray-50 text-gray-700 transition font-medium text-center">
-                            Editar
-                        </button>
-                        <button wire:click="toggleActive({{ $user->id }})"
-                            class="text-xs px-3 py-2 border border-gray-200 rounded-lg hover:bg-gray-50 text-gray-700 transition font-medium text-center">
-                            {{ $user->active ? 'Desactivar' : 'Activar' }}
-                        </button>
-                    </div>
-
-                    {{-- Desktop: fila única --}}
-                    <div class="hidden sm:flex items-center gap-2 flex-wrap">
-                        <span class="inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1 rounded-full
-                            {{ $user->active ? 'bg-green-100 text-green-700' : 'bg-gray-100 text-gray-500' }}">
-                            <span class="w-1.5 h-1.5 rounded-full {{ $user->active ? 'bg-green-500' : 'bg-gray-400' }}"></span>
-                            {{ $user->active ? 'Activo' : 'Inactivo' }}
-                        </span>
-                        <button wire:click="openEdit({{ $user->id }})"
-                            class="inline-flex items-center gap-1 text-xs px-3 py-1.5 border border-gray-200 rounded-lg hover:bg-gray-50 text-gray-700 transition font-medium">
-                            Editar
-                        </button>
-                        <button wire:click="toggleActive({{ $user->id }})"
-                            class="text-xs px-3 py-1.5 border border-gray-200 rounded-lg hover:bg-gray-50 text-gray-700 transition font-medium">
-                            {{ $user->active ? 'Desactivar' : 'Activar' }}
-                        </button>
-                        <button wire:click="askDelete({{ $user->id }})"
-                            class="inline-flex items-center gap-1 text-xs px-3 py-1.5 border border-red-200 text-red-600 rounded-lg hover:bg-red-50 transition font-medium ml-auto">
-                            Eliminar
-                        </button>
-                    </div>
+                {{-- Botones --}}
+                <div class="mt-3 pt-3 border-t border-gray-100 flex items-center gap-2 flex-wrap">
+                    <span class="inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1 rounded-full
+                        {{ $user->active ? 'bg-green-100 text-green-700' : 'bg-gray-100 text-gray-500' }}">
+                        <span class="w-1.5 h-1.5 rounded-full {{ $user->active ? 'bg-green-500' : 'bg-gray-400' }}"></span>
+                        {{ $user->active ? 'Activo' : 'Inactivo' }}
+                    </span>
+                    <button wire:click="openEdit({{ $user->id }})"
+                        class="inline-flex items-center gap-1 text-xs px-3 py-1.5 border border-gray-200 rounded-lg hover:bg-gray-50 text-gray-700 transition font-medium">
+                        Editar
+                    </button>
+                    <button wire:click="toggleActive({{ $user->id }})"
+                        class="text-xs px-3 py-1.5 border border-gray-200 rounded-lg hover:bg-gray-50 text-gray-700 transition font-medium">
+                        {{ $user->active ? 'Desactivar' : 'Activar' }}
+                    </button>
+                    <button wire:click="askDelete({{ $user->id }})"
+                        class="inline-flex items-center gap-1 text-xs px-3 py-1.5 border border-red-200 text-red-600 rounded-lg hover:bg-red-50 transition font-medium ml-auto">
+                        Eliminar
+                    </button>
                 </div>
             </div>
         @endforeach
     </div>
 
-    {{-- ── Modal formulario ───────────────────────────────── --}}
+    {{-- Modal formulario --}}
     @if($showForm)
         <div class="fixed inset-0 z-50 flex items-center justify-center p-4"
              x-data
@@ -111,36 +92,32 @@
              x-transition:enter-start="opacity-0"
              x-transition:enter-end="opacity-100">
 
-            {{-- Backdrop --}}
             <div class="absolute inset-0 bg-black/40" wire:click="$set('showForm', false)"></div>
 
-            {{-- Dialog --}}
-            <div class="relative w-full max-w-lg bg-white rounded-2xl shadow-2xl flex flex-col max-h-[90vh]"
+            <div class="relative w-full max-w-2xl bg-white rounded-2xl shadow-2xl flex flex-col max-h-[90vh]"
                  x-transition:enter="transition ease-out duration-200"
                  x-transition:enter-start="opacity-0 scale-95"
                  x-transition:enter-end="opacity-100 scale-100">
 
                 {{-- Header --}}
-                <div class="flex items-center justify-between px-4 py-3 sm:px-6 sm:py-4 border-b shrink-0">
+                <div class="flex items-center justify-between px-6 py-4 border-b shrink-0">
                     <div>
-                        <h2 class="text-base sm:text-lg font-semibold text-gray-900">
+                        <h2 class="text-lg font-semibold text-gray-900">
                             {{ $editingId ? 'Editar usuario' : 'Nuevo usuario' }}
                         </h2>
-                        <p class="text-xs sm:text-sm text-gray-500 mt-0.5">
-                            {{ $editingId ? 'Modifica los datos del usuario' : 'Crea un nuevo administrador o agente' }}
+                        <p class="text-sm text-gray-500 mt-0.5">
+                            {{ $editingId ? 'Modifica los datos del usuario' : 'Crea un nuevo usuario' }}
                         </p>
                     </div>
-                    <button wire:click="$set('showForm', false)"
-                        class="p-2 text-gray-400 hover:text-gray-600 hover:bg-gray-100 rounded-lg transition">
+                    <button wire:click="$set('showForm', false)" class="p-2 text-gray-400 hover:text-gray-600 rounded-lg">
                         <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
                         </svg>
                     </button>
                 </div>
 
-                {{-- Form --}}
-                <div class="overflow-y-auto px-4 py-4 sm:px-6 sm:py-6">
-                    <form wire:submit="save" class="space-y-4 sm:space-y-5">
+                <div class="overflow-y-auto px-6 py-6">
+                    <form wire:submit="save" class="space-y-5">
 
                         {{-- Avatar --}}
                         <div>
@@ -152,58 +129,55 @@
                                     @elseif($existingAvatar)
                                         <img src="{{ asset('uploads/' . $existingAvatar) }}" class="w-full h-full object-cover">
                                     @else
-                                        <span class="text-indigo-600 text-xl font-bold">
-                                            {{ $name ? strtoupper(substr($name, 0, 1)) : '?' }}
-                                        </span>
+                                        <span class="text-indigo-600 text-xl font-bold">{{ $name ? strtoupper(substr($name, 0, 1)) : '?' }}</span>
                                     @endif
                                 </div>
-                                <div class="space-y-1">
-                                    <label class="cursor-pointer inline-flex items-center gap-2 text-sm font-medium text-gray-600 border border-gray-300 rounded-lg px-3 py-2 hover:bg-gray-50 transition">
-                                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/>
-                                        </svg>
-                                        {{ $existingAvatar ? 'Cambiar foto' : 'Subir foto' }}
-                                        <input wire:model="avatar" type="file" accept="image/*" class="hidden">
-                                    </label>
-                                    <p class="text-xs text-gray-400">PNG, JPG · máx 2MB</p>
-                                    @error('avatar') <p class="text-red-500 text-xs">{{ $message }}</p> @enderror
-                                </div>
+                                <label class="cursor-pointer inline-flex items-center gap-2 text-sm font-medium text-gray-600 border border-gray-300 rounded-lg px-3 py-2 hover:bg-gray-50 transition">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/>
+                                    </svg>
+                                    {{ $existingAvatar ? 'Cambiar foto' : 'Subir foto' }}
+                                    <input wire:model="avatar" type="file" accept="image/*" class="hidden">
+                                </label>
                             </div>
                         </div>
 
+                        {{-- Nombre + Rol --}}
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                             <div>
                                 <label class="block text-sm font-medium text-gray-700 mb-1.5">
                                     Nombre <span class="text-red-500">*</span>
                                 </label>
                                 <input wire:model="name" type="text" placeholder="Nombre completo"
-                                    class="w-full border border-gray-300 rounded-lg px-3 py-2.5 text-sm focus:ring-2 focus:ring-red-500 focus:border-transparent transition">
+                                    class="w-full border border-gray-300 rounded-lg px-3 py-2.5 text-sm focus:ring-2 focus:ring-indigo-500 focus:border-transparent">
                                 @error('name') <p class="text-red-500 text-xs mt-1">{{ $message }}</p> @enderror
                             </div>
                             <div>
                                 <label class="block text-sm font-medium text-gray-700 mb-1.5">
                                     Rol <span class="text-red-500">*</span>
                                 </label>
-                                <select wire:model="role"
-                                    class="w-full border border-gray-300 rounded-lg px-3 py-2.5 text-sm focus:ring-2 focus:ring-red-500 focus:border-transparent transition bg-white">
-                                    <option value="agent">Agente</option>
-                                    <option value="admin">Administrador</option>
-                                    @if($isSuperAdmin)
-                                        <option value="superadmin">Super Admin</option>
-                                    @endif
+                                <select wire:model.live="roleId"
+                                    class="w-full border border-gray-300 rounded-lg px-3 py-2.5 text-sm focus:ring-2 focus:ring-indigo-500 bg-white">
+                                    <option value="">Selecciona un rol</option>
+                                    @foreach($roles as $role)
+                                        <option value="{{ $role->id }}">{{ $role->name }}</option>
+                                    @endforeach
                                 </select>
+                                @error('roleId') <p class="text-red-500 text-xs mt-1">{{ $message }}</p> @enderror
                             </div>
                         </div>
 
+                        {{-- Email --}}
                         <div>
                             <label class="block text-sm font-medium text-gray-700 mb-1.5">
                                 Email <span class="text-red-500">*</span>
                             </label>
                             <input wire:model="email" type="email" placeholder="correo@ejemplo.com"
-                                class="w-full border border-gray-300 rounded-lg px-3 py-2.5 text-sm focus:ring-2 focus:ring-red-500 focus:border-transparent transition">
+                                class="w-full border border-gray-300 rounded-lg px-3 py-2.5 text-sm focus:ring-2 focus:ring-indigo-500">
                             @error('email') <p class="text-red-500 text-xs mt-1">{{ $message }}</p> @enderror
                         </div>
 
+                        {{-- Contraseña --}}
                         <div>
                             <label class="block text-sm font-medium text-gray-700 mb-1.5">
                                 Contraseña
@@ -214,35 +188,92 @@
                                 @endif
                             </label>
                             <input wire:model="password" type="password" placeholder="Mínimo 8 caracteres"
-                                class="w-full border border-gray-300 rounded-lg px-3 py-2.5 text-sm focus:ring-2 focus:ring-red-500 focus:border-transparent transition">
+                                class="w-full border border-gray-300 rounded-lg px-3 py-2.5 text-sm focus:ring-2 focus:ring-indigo-500">
                             @error('password') <p class="text-red-500 text-xs mt-1">{{ $message }}</p> @enderror
                         </div>
 
-                        @if($role === 'agent')
-                            <div>
-                                <label class="block text-sm font-medium text-gray-700 mb-2">Negocios asignados</label>
-                                <div class="space-y-2 border border-gray-200 rounded-lg p-3 bg-gray-50">
-                                    @foreach($clients as $client)
+                        {{-- Alcance (scope) --}}
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">
+                                Alcance — Negocios y sucursales
+                                <span class="text-gray-400 font-normal text-xs">(dejar vacío = acceso completo al tenant)</span>
+                            </label>
+                            <div class="space-y-3 border border-gray-200 rounded-lg p-3 bg-gray-50 max-h-52 overflow-y-auto">
+                                @foreach($clients as $client)
+                                    @if($client->branches->count() <= 1)
                                         <label class="flex items-center gap-3 text-sm cursor-pointer">
-                                            <input type="checkbox"
-                                                wire:model="selectedClients"
-                                                value="{{ $client->id }}"
-                                                class="w-4 h-4 rounded border-gray-300 text-red-600 focus:ring-red-500">
-                                            <span class="text-gray-700">{{ $client->name }}</span>
+                                            <input type="checkbox" wire:model="scopeClientIds" value="{{ $client->id }}"
+                                                class="w-4 h-4 rounded border-gray-300 text-indigo-600 focus:ring-indigo-500">
+                                            <span class="font-medium text-gray-700">{{ $client->name }}</span>
                                         </label>
-                                    @endforeach
-                                    @if($clients->isEmpty())
-                                        <p class="text-xs text-gray-400">No hay negocios activos</p>
+                                    @else
+                                        <div>
+                                            <p class="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-1">{{ $client->name }}</p>
+                                            <div class="pl-3 space-y-1">
+                                                @foreach($client->branches as $branch)
+                                                    <label class="flex items-center gap-3 text-sm cursor-pointer">
+                                                        <input type="checkbox" wire:model="scopeBranchIds" value="{{ $branch->id }}"
+                                                            class="w-4 h-4 rounded border-gray-300 text-indigo-600 focus:ring-indigo-500">
+                                                        <span class="text-gray-700">{{ $branch->name }}{{ $branch->is_main ? ' (principal)' : '' }}</span>
+                                                    </label>
+                                                @endforeach
+                                            </div>
+                                        </div>
                                     @endif
+                                @endforeach
+                                @if($clients->isEmpty())
+                                    <p class="text-xs text-gray-400">No hay negocios activos</p>
+                                @endif
+                            </div>
+                        </div>
+
+                        {{-- Permisos personalizados --}}
+                        @if($currentRole)
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">
+                                    Permisos personalizados
+                                    <span class="text-gray-400 font-normal text-xs">(ajustes sobre los permisos base del rol)</span>
+                                </label>
+                                <div class="space-y-3 border border-gray-200 rounded-lg p-3 bg-gray-50">
+                                    @foreach($allPermissions as $group => $perms)
+                                        <div>
+                                            <p class="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-1">{{ $group }}</p>
+                                            <div class="pl-2 space-y-1">
+                                                @foreach($perms as $perm)
+                                                    @php
+                                                        $key         = $perm->key;
+                                                        $roleDefault = in_array($key, $currentRole->default_permissions ?? []);
+                                                        $overrideVal = $permissionOverrides[$key] ?? null;
+                                                        $effective   = $overrideVal !== null ? $overrideVal : $roleDefault;
+                                                        $isOverridden = $overrideVal !== null && (bool)$overrideVal !== $roleDefault;
+                                                    @endphp
+                                                    <label class="flex items-center gap-3 text-sm cursor-pointer">
+                                                        <input type="checkbox"
+                                                            wire:model="permissionOverrides.{{ $key }}"
+                                                            @checked($effective)
+                                                            class="w-4 h-4 rounded border-gray-300 text-indigo-600 focus:ring-indigo-500">
+                                                        <span class="{{ $isOverridden ? 'font-semibold text-indigo-700' : 'text-gray-700' }}">
+                                                            {{ $perm->description }}
+                                                            @if(!$roleDefault)
+                                                                <span class="text-xs text-gray-400">(no incluido en el rol)</span>
+                                                            @endif
+                                                            @if($isOverridden)
+                                                                <span class="text-xs text-indigo-500">(ajustado)</span>
+                                                            @endif
+                                                        </span>
+                                                    </label>
+                                                @endforeach
+                                            </div>
+                                        </div>
+                                    @endforeach
                                 </div>
                             </div>
                         @endif
 
                         <div class="flex gap-3 pt-2">
                             <button type="submit"
-                                class="flex-1 bg-red-600 text-white px-4 py-2.5 rounded-lg hover:bg-red-700 transition text-sm font-medium"
-                                wire:loading.attr="disabled"
-                                wire:loading.class="opacity-70">
+                                class="flex-1 bg-indigo-600 text-white px-4 py-2.5 rounded-lg hover:bg-indigo-700 transition text-sm font-medium"
+                                wire:loading.attr="disabled" wire:loading.class="opacity-70">
                                 <span wire:loading.remove>{{ $editingId ? 'Guardar cambios' : 'Crear usuario' }}</span>
                                 <span wire:loading>Guardando...</span>
                             </button>
