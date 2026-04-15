@@ -48,7 +48,7 @@ class Service extends Model
             return $this->duration_minutes . ' min';
         }
         $hours = intdiv($this->duration_minutes, 60);
-        $mins  = $this->duration_minutes % 60;
+        $mins = $this->duration_minutes % 60;
         return $mins > 0 ? "{$hours}h {$mins}min" : "{$hours}h";
     }
 }

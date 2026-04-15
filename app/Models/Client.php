@@ -99,6 +99,11 @@ class Client extends Model
         return $this->hasMany(Branch::class)->orderBy('is_main', 'desc')->orderBy('name');
     }
 
+    public function serviceCategories(): HasMany
+    {
+        return $this->hasMany(ServiceCategory::class)->orderBy('order');
+    }
+
     public function activeBranches(): HasMany
     {
         return $this->hasMany(Branch::class)->where('active', true)->orderBy('is_main', 'desc')->orderBy('name');
