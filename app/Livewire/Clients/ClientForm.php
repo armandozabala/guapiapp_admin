@@ -2,7 +2,9 @@
 
 namespace App\Livewire\Clients;
 
+use App\Models\Branch;
 use App\Models\Client;
+use Illuminate\Support\Str;
 use Livewire\Component;
 use Livewire\WithFileUploads;
 
@@ -69,13 +71,30 @@ class ClientForm extends Component
         ];
 
         if ($this->clientId) {
-            Client::findOrFail($this->clientId)->update($data);
+            $client = Client::findOrFail($this->clientId);
+            $client->update($data);
+
+            // Keep main branch name in sync with the negocio name
+            $client->branches()->where('is_main', true)->update(['name' => $validated['name']]);
+
             $message = 'Negocio actualizado correctamente';
         } else {
-            Client::create([
+            $client = Client::create([
                 ...$data,
                 'tenant_id' => auth()->user()->tenant_id,
             ]);
+
+            // Create the sede principal automatically
+            Branch::create([
+                'client_id'               => $client->id,
+                'name'                    => $client->name,
+                'address'                 => $client->address,
+                'is_main'                 => true,
+                'active'                  => true,
+                'portal_token'            => (string) Str::uuid(),
+                'booking_advance_minutes' => 60,
+            ]);
+
             $message = 'Negocio creado correctamente';
         }
 
