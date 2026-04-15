@@ -33,10 +33,18 @@ class RoleList extends Component
         $this->showForm = true;
     }
 
+    private function authorizeRoleAccess(Role $role): void
+    {
+        if (!$role->is_system && $role->tenant_id !== auth()->user()->tenant_id) {
+            abort(403);
+        }
+    }
+
     public function openEdit(int $id): void
     {
         $this->authorize('manage-users');
         $role = Role::findOrFail($id);
+        $this->authorizeRoleAccess($role);
         $this->editingId     = $id;
         $this->name          = $role->name;
         $this->selectedPerms = $role->default_permissions ?? [];
@@ -52,6 +60,7 @@ class RoleList extends Component
 
         if ($this->editingId) {
             $role = Role::findOrFail($this->editingId);
+            $this->authorizeRoleAccess($role);
             $data = ['default_permissions' => $this->selectedPerms];
             if (!$role->is_system) {
                 $data['name'] = $this->name;
@@ -75,6 +84,7 @@ class RoleList extends Component
     {
         $this->authorize('manage-users');
         $role = Role::findOrFail($id);
+        $this->authorizeRoleAccess($role);
         if ($role->is_system) return;
         $this->confirmId   = $id;
         $this->showConfirm = true;
@@ -85,6 +95,7 @@ class RoleList extends Component
         $this->authorize('manage-users');
         if ($this->confirmId) {
             $role = Role::findOrFail($this->confirmId);
+            $this->authorizeRoleAccess($role);
             if (!$role->is_system) {
                 $role->delete();
             }

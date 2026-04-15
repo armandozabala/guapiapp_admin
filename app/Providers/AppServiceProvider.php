@@ -23,9 +23,10 @@ class AppServiceProvider extends ServiceProvider
         Gate::define('access-client', function (User $user, Client $client) {
             if ($user->isSuperAdmin()) return true;
 
-            // Admin with no scope assignments keeps tenant-wide access (migration compat)
-            if ($user->isAdmin() && !$user->scopeAssignments()->exists()) {
-                // Legacy: admin with no tenant_id can access any client
+            $assignments = $user->loadMissing('scopeAssignments')->scopeAssignments;
+
+            if ($user->isAdmin() && $assignments->isEmpty()) {
+                // Legacy admin with no tenant_id can access any client
                 if (is_null($user->tenant_id)) return true;
                 return $client->tenant_id === $user->tenant_id;
             }

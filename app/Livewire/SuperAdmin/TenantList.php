@@ -112,7 +112,7 @@ class TenantList extends Component
     public function render()
     {
         $tenants = Tenant::withCount([
-            'users as users_count' => fn ($q) => $q->whereIn('role', ['admin', 'agent']),
+            'users as users_count' => fn ($q) => $q->whereIn('role', ['admin', 'recepcionista']),
             'clients as clients_count',
         ])->orderBy('name')->paginate(20);
 

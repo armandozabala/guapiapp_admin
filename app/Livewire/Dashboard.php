@@ -56,7 +56,7 @@ class Dashboard extends Component
             ->get();
 
         $totalTenants = $user->isSuperAdmin() ? Tenant::withoutGlobalScopes()->count() : 0;
-        $totalUsers   = $user->isSuperAdmin() ? User::withoutGlobalScopes()->whereIn('role', ['admin', 'agent'])->count() : 0;
+        $totalUsers   = $user->isSuperAdmin() ? User::withoutGlobalScopes()->whereIn('role', ['admin', 'recepcionista'])->count() : 0;
 
         $pendingWaRequests = $user->isSuperAdmin()
             ? WhatsAppProvisionRequest::with(['client', 'tenant', 'requestedBy'])

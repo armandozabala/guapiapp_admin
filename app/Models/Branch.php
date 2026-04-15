@@ -18,8 +18,9 @@ class Branch extends Model
     ];
 
     protected $casts = [
-        'active'  => 'boolean',
-        'is_main' => 'boolean',
+        'active'          => 'boolean',
+        'is_main'         => 'boolean',
+        'wa_access_token' => 'encrypted',
     ];
 
     protected static function booted(): void

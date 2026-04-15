@@ -102,9 +102,7 @@ class User extends Authenticatable implements MustVerifyEmail
     {
         if ($this->isSuperAdmin()) return true;
 
-        $overrides = $this->relationLoaded('permissionOverrides')
-            ? $this->permissionOverrides
-            : $this->permissionOverrides()->get();
+        $overrides = $this->loadMissing('permissionOverrides')->permissionOverrides;
 
         $override = $overrides->firstWhere('permission_key', $key);
         if ($override !== null) return $override->granted;
@@ -126,9 +124,7 @@ class User extends Authenticatable implements MustVerifyEmail
             return Client::where('active', true)->pluck('id');
         }
 
-        $assignments = $this->relationLoaded('scopeAssignments')
-            ? $this->scopeAssignments
-            : $this->scopeAssignments()->get();
+        $assignments = $this->loadMissing('scopeAssignments')->scopeAssignments;
 
         if ($this->isAdmin() && $assignments->isEmpty()) {
             return Client::where('tenant_id', $this->tenant_id)
@@ -162,9 +158,7 @@ class User extends Authenticatable implements MustVerifyEmail
             return Branch::where('active', true)->pluck('id');
         }
 
-        $assignments = $this->relationLoaded('scopeAssignments')
-            ? $this->scopeAssignments
-            : $this->scopeAssignments()->get();
+        $assignments = $this->loadMissing('scopeAssignments')->scopeAssignments;
 
         if ($this->isAdmin() && $assignments->isEmpty()) {
             $clientIds = Client::where('tenant_id', $this->tenant_id)
