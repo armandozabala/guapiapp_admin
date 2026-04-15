@@ -2,9 +2,12 @@
 
 namespace App\Livewire\Clients;
 
+use App\Mail\WhatsAppRequestedMail;
 use App\Models\Branch;
 use App\Models\Client;
 use App\Models\ClientSchedule;
+use App\Models\WhatsAppProvisionRequest;
+use Illuminate\Support\Facades\Mail;
 use Livewire\Component;
 
 class BranchList extends Component
@@ -18,11 +21,15 @@ class BranchList extends Component
     public string $address   = '';
     public string $phoneCode   = '+57';
     public string $phoneNumber = '';
-    public string $waPhoneNumberId = '';
-    public string $waAccessToken   = '';
+
+    // WhatsApp request modal
+    public bool   $showWaModal      = false;
+    public ?int   $waRequestBranchId = null;
+    public string $waRequestCode    = '+57';
+    public string $waRequestNumber  = '';
 
     // Schedule inline per branch
-    public ?int $scheduleOpenFor = null;   // branch id whose schedule is open
+    public ?int $scheduleOpenFor = null;
     public array $scheduleDays   = [];
 
     // Confirm delete
@@ -34,12 +41,10 @@ class BranchList extends Component
     const DAY_NAMES = ['Domingo','Lunes','Martes','Miércoles','Jueves','Viernes','Sábado'];
 
     protected array $rules = [
-        'name'             => 'required|string|max:120',
-        'address'          => 'nullable|string|max:255',
-        'phoneCode'        => 'nullable|string|max:6',
-        'phoneNumber'      => 'nullable|string|max:25',
-        'waPhoneNumberId'  => 'nullable|string|max:50',
-        'waAccessToken'    => 'nullable|string|max:500',
+        'name'        => 'required|string|max:120',
+        'address'     => 'nullable|string|max:255',
+        'phoneCode'   => 'nullable|string|max:6',
+        'phoneNumber' => 'nullable|string|max:25',
     ];
 
     const PHONE_CODES = ['+1','+52','+53','+54','+55','+56','+57','+58','+591','+593','+595','+598','+51','+502','+503','+504','+505','+506','+507','+34','+44','+49','+33','+39'];
