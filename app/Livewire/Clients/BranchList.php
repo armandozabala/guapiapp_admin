@@ -263,10 +263,17 @@ class BranchList extends Component
             ->get()
             ->keyBy('branch_id');
 
+        // Solicitud WA activa del cliente/sede principal (branch_id = null)
+        $clientWaRequest = WhatsAppProvisionRequest::where('client_id', $this->client->id)
+            ->whereNull('branch_id')
+            ->whereIn('status', ['pending', 'processing'])
+            ->first();
+
         return view('livewire.clients.branch-list', [
             'branches'         => $this->client->branches()->get(),
             'activeWaRequests' => $activeWaRequests,
-            'dayNames' => self::DAY_NAMES,
+            'clientWaRequest'  => $clientWaRequest,
+            'dayNames'         => self::DAY_NAMES,
         ]);
     }
 }
