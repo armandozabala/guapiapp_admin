@@ -888,19 +888,36 @@ class CalendarView extends Component
         $query->where('client_id', $this->filterClientId);
 
         if ($this->filterBranchId) {
-            // Include appointments explicitly assigned to this branch, AND appointments
-            // with no branch set (legacy/unassigned) that belong to staff of this branch.
-            $branchStaffIds = StaffMember::where('branch_id', $this->filterBranchId)->pluck('id');
-            $query->where(function ($q) use ($branchStaffIds) {
-                $q->where('branch_id', $this->filterBranchId)
-                  ->orWhere(function ($q2) use ($branchStaffIds) {
-                      $q2->whereNull('branch_id')
-                         ->where(function ($q3) use ($branchStaffIds) {
-                             $q3->whereNull('staff_member_id')
-                                ->orWhereIn('staff_member_id', $branchStaffIds);
-                         });
-                  });
-            });
+            $isMain = $branches->firstWhere('id', $this->filterBranchId)?->is_main ?? false;
+
+            if ($isMain) {
+                // Sede principal: citas de esta sede + citas sin sede asignada (staff sin branch o sin staff)
+                $mainBranchStaffIds = StaffMember::where('client_id', $this->filterClientId)
+                    ->where(function ($q) {
+                        $q->where('branch_id', $this->filterBranchId)->orWhereNull('branch_id');
+                    })->pluck('id');
+
+                $query->where(function ($q) use ($mainBranchStaffIds) {
+                    $q->where('branch_id', $this->filterBranchId)
+                      ->orWhere(function ($q2) use ($mainBranchStaffIds) {
+                          $q2->whereNull('branch_id')
+                             ->where(function ($q3) use ($mainBranchStaffIds) {
+                                 $q3->whereNull('staff_member_id')
+                                    ->orWhereIn('staff_member_id', $mainBranchStaffIds);
+                             });
+                      });
+                });
+            } else {
+                // Sucursal específica: solo citas de esta sucursal o su staff
+                $branchStaffIds = StaffMember::where('branch_id', $this->filterBranchId)->pluck('id');
+                $query->where(function ($q) use ($branchStaffIds) {
+                    $q->where('branch_id', $this->filterBranchId)
+                      ->orWhere(function ($q2) use ($branchStaffIds) {
+                          $q2->whereNull('branch_id')
+                             ->whereIn('staff_member_id', $branchStaffIds);
+                      });
+                });
+            }
         }
 
         if ($this->filterStaffId) {
@@ -945,9 +962,23 @@ class CalendarView extends Component
             }
         }
 
+        // Determine if the selected branch is the sede principal
+        $selectedBranchIsMain = $this->filterBranchId
+            && $branches->firstWhere('id', $this->filterBranchId)?->is_main;
+
         $staffMembers = $this->filterClientId
             ? StaffMember::where('client_id', $this->filterClientId)
-                ->when($this->filterBranchId, fn($q) => $q->where('branch_id', $this->filterBranchId))
+                ->when($this->filterBranchId, function ($q) use ($selectedBranchIsMain) {
+                    if ($selectedBranchIsMain) {
+                        // Sede principal: include staff assigned to main branch OR with no branch (unassigned)
+                        $q->where(function ($q2) {
+                            $q2->where('branch_id', $this->filterBranchId)
+                               ->orWhereNull('branch_id');
+                        });
+                    } else {
+                        $q->where('branch_id', $this->filterBranchId);
+                    }
+                })
                 ->where('active', true)->orderBy('name')->get()
             : collect();
 

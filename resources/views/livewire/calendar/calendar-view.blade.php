@@ -343,7 +343,7 @@
                 {{-- Sede principal primero --}}
                 @if($mainBranch)
                 <div class="px-3 pt-1.5 pb-0.5">
-                    <span class="text-[9px] font-bold uppercase tracking-widest text-indigo-400">Negocio</span>
+                    <span class="text-[9px] font-bold uppercase tracking-widest text-indigo-400">Sede principal</span>
                 </div>
                 <button wire:click="$set('filterBranchId', {{ $mainBranch->id }})" @click="openBranch = false"
                     class="w-full text-left px-3 py-2 text-xs flex items-center gap-2 transition
