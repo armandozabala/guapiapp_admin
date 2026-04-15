@@ -198,7 +198,7 @@
                                 <span class="text-gray-400 font-normal">(opcional)</span>
                             </label>
                             <div class="flex flex-wrap gap-1.5">
-                                @foreach(['✂️','💅','💆','💇','🧴','🧖','🌸','🏋️','🧘','🦷','👁️','🐾','🎨','📸','🧹','🚗','🍽️','☕','🎓','💻','🎵','⚽','💊','🏠','🌿','💎'] as $e)
+                                @foreach(['✂️','💇','💈','💅','💆','🧖','💄','🪒','🧴','💋','🪞','🛁','🧼','🫧','🪮','🌸','🌺','🌿','💎','✨'] as $e)
                                 <button type="button" wire:click="$set('categoryEmoji', '{{ $categoryEmoji === $e ? '' : $e }}')"
                                     class="w-9 h-9 flex items-center justify-center rounded-lg text-lg border-2 transition-all
                                         {{ $categoryEmoji === $e ? 'border-indigo-400 bg-indigo-50 shadow-sm' : 'border-gray-100 bg-gray-50 hover:border-gray-200 hover:bg-white' }}">
