@@ -291,8 +291,8 @@
             </div>
         </div>
 
-        {{-- Dropdown de sucursales (solo si el negocio tiene más de una) --}}
-        @if($filterClientId && $branches->count() > 1)
+        {{-- Dropdown de sucursales (siempre que haya un negocio seleccionado) --}}
+        @if($filterClientId && $branches->isNotEmpty())
         <div x-data="{ openBranch: false }" class="px-3 pb-4 relative">
             <span class="block text-[10px] font-bold uppercase tracking-widest text-gray-400 mb-2 px-1">Sucursal</span>
             <button @click="openBranch = !openBranch"
