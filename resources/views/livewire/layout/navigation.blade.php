@@ -127,43 +127,55 @@ new class extends Component
 
                 <div x-show="negociosOpen"
                      x-transition:enter="transition ease-out duration-150"
-                     x-transition:enter-start="opacity-0 -translate-y-2 scale-95"
+                     x-transition:enter-start="opacity-0 -translate-y-1 scale-[0.97]"
                      x-transition:enter-end="opacity-100 translate-y-0 scale-100"
                      x-transition:leave="transition ease-in duration-100"
                      x-transition:leave-start="opacity-100"
                      x-transition:leave-end="opacity-0 scale-95"
                      @click.outside="negociosOpen = false"
-                     class="absolute left-0 top-[calc(100%+1px)] w-56 bg-white rounded-xl shadow-xl shadow-black/10 z-50 border border-gray-200 py-1.5 overflow-hidden">
+                     class="absolute left-0 top-full w-60 bg-gray-900 rounded-2xl shadow-2xl shadow-black/60 z-50 border border-gray-700/60 p-2 overflow-hidden">
 
                     @if(auth()->user()->hasPermission('manage_businesses'))
                     <a href="{{ route('clients.index') }}" wire:navigate @click="negociosOpen = false"
-                       class="flex items-start gap-3 px-4 py-2.5 hover:bg-gray-50 transition-colors group">
-                        <span class="text-lg mt-0.5">🏢</span>
-                        <div>
-                            <div class="text-sm font-semibold text-gray-800 group-hover:text-indigo-600 transition-colors">Negocios</div>
-                            <div class="text-xs text-gray-400 mt-0.5">Info y sucursales</div>
+                       class="flex items-center gap-3 px-3 py-2.5 rounded-xl transition-colors group
+                           {{ request()->routeIs('clients.*') ? 'bg-indigo-600/20 text-white' : 'text-gray-300 hover:text-white hover:bg-white/[0.07]' }}">
+                        <div class="w-8 h-8 rounded-lg bg-gray-800 flex items-center justify-center shrink-0 text-base group-hover:bg-gray-700 transition-colors
+                            {{ request()->routeIs('clients.*') ? '!bg-indigo-600/30' : '' }}">
+                            🏢
+                        </div>
+                        <div class="min-w-0">
+                            <div class="text-sm font-semibold leading-tight">Negocios</div>
+                            <div class="text-xs text-gray-500 mt-0.5 leading-tight">Info y sucursales</div>
                         </div>
                     </a>
                     @endif
 
                     @if(auth()->user()->hasPermission('manage_employees'))
                     <a href="{{ route('professionals.index') }}" wire:navigate @click="negociosOpen = false"
-                       class="flex items-start gap-3 px-4 py-2.5 hover:bg-gray-50 transition-colors group">
-                        <span class="text-lg mt-0.5">👤</span>
-                        <div>
-                            <div class="text-sm font-semibold text-gray-800 group-hover:text-indigo-600 transition-colors">Profesionales</div>
-                            <div class="text-xs text-gray-400 mt-0.5">Gestionar equipo</div>
+                       class="flex items-center gap-3 px-3 py-2.5 rounded-xl transition-colors group
+                           {{ request()->routeIs('professionals.*') ? 'bg-indigo-600/20 text-white' : 'text-gray-300 hover:text-white hover:bg-white/[0.07]' }}">
+                        <div class="w-8 h-8 rounded-lg bg-gray-800 flex items-center justify-center shrink-0 text-base group-hover:bg-gray-700 transition-colors
+                            {{ request()->routeIs('professionals.*') ? '!bg-indigo-600/30' : '' }}">
+                            👤
+                        </div>
+                        <div class="min-w-0">
+                            <div class="text-sm font-semibold leading-tight">Profesionales</div>
+                            <div class="text-xs text-gray-500 mt-0.5 leading-tight">Gestionar equipo</div>
                         </div>
                     </a>
                     @endif
 
                     @if(auth()->user()->hasPermission('manage_services'))
                     <a href="{{ route('services.index') }}" wire:navigate @click="negociosOpen = false"
-                       class="flex items-start gap-3 px-4 py-2.5 hover:bg-gray-50 transition-colors group">
-                        <span class="text-lg mt-0.5">✂️</span>
-                        <div>
-                            <div class="text-sm font-semibold text-gray-800 group-hover:text-indigo-600 transition-colors">Servicios</div>
-                            <div class="text-xs text-gray-400 mt-0.5">Catálogo y categorías</div>
+                       class="flex items-center gap-3 px-3 py-2.5 rounded-xl transition-colors group
+                           {{ request()->routeIs('services.*') ? 'bg-indigo-600/20 text-white' : 'text-gray-300 hover:text-white hover:bg-white/[0.07]' }}">
+                        <div class="w-8 h-8 rounded-lg bg-gray-800 flex items-center justify-center shrink-0 text-base group-hover:bg-gray-700 transition-colors
+                            {{ request()->routeIs('services.*') ? '!bg-indigo-600/30' : '' }}">
+                            ✂️
+                        </div>
+                        <div class="min-w-0">
+                            <div class="text-sm font-semibold leading-tight">Servicios</div>
+                            <div class="text-xs text-gray-500 mt-0.5 leading-tight">Catálogo y categorías</div>
                         </div>
                     </a>
                     @endif
