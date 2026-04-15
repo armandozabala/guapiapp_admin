@@ -342,46 +342,69 @@
 
                     </form>
 
-                    {{-- ── TAB: Horario (fuera del form, tiene su propio submit) ── --}}
+                    {{-- ── TAB: Horario ── --}}
                     <div x-show="tab === 'horario'" class="px-6 py-5">
-                        <p class="text-sm text-gray-500 mb-4">Días y horas en que este profesional está disponible para citas.</p>
-                        <div class="space-y-2">
-                            @foreach([0=>'Domingo',1=>'Lunes',2=>'Martes',3=>'Miércoles',4=>'Jueves',5=>'Viernes',6=>'Sábado'] as $i => $dayName)
-                            <div class="flex items-center gap-3 py-2 border-b border-gray-50 last:border-0">
-                                {{-- Toggle --}}
-                                <label class="flex items-center cursor-pointer gap-2 w-32 shrink-0">
+                        <p class="text-xs text-gray-400 mb-4">Activá los días disponibles y definí el horario de atención.</p>
+
+                        <div class="rounded-xl border border-gray-200 overflow-hidden">
+                            @foreach([0=>'Dom',1=>'Lun',2=>'Mar',3=>'Mié',4=>'Jue',5=>'Vie',6=>'Sáb'] as $i => $dayShort)
+                            @php $isActive = $scheduleDays[$i]['active'] ?? false; @endphp
+                            <div class="flex items-center gap-3 px-4 py-3 transition
+                                {{ $isActive ? 'bg-green-50' : 'bg-white' }}
+                                {{ $i < 6 ? 'border-b border-gray-100' : '' }}">
+
+                                {{-- Toggle verde cuando activo --}}
+                                <label class="cursor-pointer shrink-0">
                                     <div class="relative">
                                         <input type="checkbox" wire:model.live="scheduleDays.{{ $i }}.active" class="sr-only peer">
-                                        <div class="w-9 h-5 bg-gray-200 rounded-full peer-checked:bg-indigo-500 transition"></div>
-                                        <div class="absolute top-0.5 left-0.5 w-4 h-4 bg-white rounded-full shadow transition peer-checked:translate-x-4"></div>
+                                        <div class="w-9 h-5 rounded-full transition-colors
+                                            {{ $isActive ? 'bg-green-500' : 'bg-gray-200' }}"></div>
+                                        <div class="absolute top-0.5 left-0.5 w-4 h-4 bg-white rounded-full shadow-sm transition-transform
+                                            {{ $isActive ? 'translate-x-4' : '' }}"></div>
                                     </div>
-                                    <span class="text-sm {{ ($scheduleDays[$i]['active'] ?? false) ? 'text-gray-900 font-medium' : 'text-gray-400' }}">
-                                        {{ $dayName }}
-                                    </span>
                                 </label>
 
-                                @if($scheduleDays[$i]['active'] ?? false)
-                                <div class="flex items-center gap-2 flex-1">
-                                    <input wire:model="scheduleDays.{{ $i }}.opens_at" type="time"
-                                        class="border border-gray-200 rounded-lg px-2.5 py-1.5 text-sm focus:ring-2 focus:ring-indigo-400 outline-none bg-white w-28">
-                                    <span class="text-gray-400 text-xs shrink-0">→</span>
-                                    <input wire:model="scheduleDays.{{ $i }}.closes_at" type="time"
-                                        class="border border-gray-200 rounded-lg px-2.5 py-1.5 text-sm focus:ring-2 focus:ring-indigo-400 outline-none bg-white w-28">
+                                {{-- Nombre del día --}}
+                                <span class="text-sm w-8 shrink-0 font-medium
+                                    {{ $isActive ? 'text-green-700' : 'text-gray-400' }}">
+                                    {{ $dayShort }}
+                                </span>
+
+                                {{-- Horas o estado --}}
+                                @if($isActive)
+                                <div class="flex items-center gap-2 flex-1 justify-end">
+                                    <div class="flex items-center gap-1.5 bg-white rounded-lg border border-green-200 px-2 py-1.5 shadow-sm">
+                                        <svg class="w-3.5 h-3.5 text-green-500 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                                        </svg>
+                                        <input wire:model="scheduleDays.{{ $i }}.opens_at" type="time"
+                                            class="text-sm text-gray-700 font-medium outline-none bg-transparent w-[4.5rem]">
+                                    </div>
+                                    <span class="text-gray-300 text-sm font-light">—</span>
+                                    <div class="flex items-center gap-1.5 bg-white rounded-lg border border-green-200 px-2 py-1.5 shadow-sm">
+                                        <svg class="w-3.5 h-3.5 text-green-500 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                                        </svg>
+                                        <input wire:model="scheduleDays.{{ $i }}.closes_at" type="time"
+                                            class="text-sm text-gray-700 font-medium outline-none bg-transparent w-[4.5rem]">
+                                    </div>
                                 </div>
                                 @else
-                                <span class="text-xs text-gray-300 italic">No disponible</span>
+                                <span class="flex-1 text-right text-xs text-gray-300">No disponible</span>
                                 @endif
                             </div>
                             @endforeach
                         </div>
-                        <div class="mt-4">
-                            <button wire:click="saveSchedule" type="button"
-                                class="w-full bg-indigo-600 text-white py-2.5 rounded-lg text-sm font-medium hover:bg-indigo-700 transition"
-                                wire:loading.attr="disabled" wire:loading.class="opacity-70">
-                                <span wire:loading.remove wire:target="saveSchedule">Guardar horario</span>
-                                <span wire:loading wire:target="saveSchedule">Guardando...</span>
-                            </button>
-                        </div>
+
+                        <button wire:click="saveSchedule" type="button"
+                            class="mt-4 w-full bg-green-600 text-white py-2.5 rounded-xl text-sm font-semibold hover:bg-green-700 transition flex items-center justify-center gap-2"
+                            wire:loading.attr="disabled" wire:loading.class="opacity-70">
+                            <svg wire:loading.remove wire:target="saveSchedule" class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
+                            </svg>
+                            <span wire:loading.remove wire:target="saveSchedule">Guardar horario</span>
+                            <span wire:loading wire:target="saveSchedule">Guardando...</span>
+                        </button>
                     </div>
                 </div>
 
