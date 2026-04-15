@@ -205,6 +205,18 @@ class BookingWizard extends Component
         $this->windowDay = $new->format('Y-m-d');
     }
 
+    /** Jump to the first available day of a given month/year. */
+    public function jumpToMonth(int $year, int $month): void
+    {
+        $target = Carbon::create($year, $month, 1);
+        // If target month is in the past, jump to today
+        if ($target->copy()->endOfMonth()->isPast()) {
+            $target = now();
+        }
+        $this->weekStart = $target->copy()->startOfWeek()->format('Y-m-d');
+        $this->windowDay = $target->format('Y-m-d');
+    }
+
     public function backToStep(int $step): void
     {
         $this->step = $step;
