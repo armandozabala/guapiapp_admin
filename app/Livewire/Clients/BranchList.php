@@ -51,7 +51,7 @@ class BranchList extends Component
 
     public function openCreate(): void
     {
-        $this->reset(['name', 'address', 'phoneNumber', 'editingId', 'waPhoneNumberId', 'waAccessToken']);
+        $this->reset(['name', 'address', 'phoneNumber', 'editingId']);
         $this->phoneCode = '+57';
         $this->showForm  = true;
     }
@@ -74,9 +74,6 @@ class BranchList extends Component
             }
         }
 
-        $this->waPhoneNumberId = $branch->phone_number_id ?? '';
-        $this->waAccessToken   = $branch->wa_access_token ?? '';
-
         $this->showForm = true;
     }
 
@@ -89,11 +86,9 @@ class BranchList extends Component
             : null;
 
         $data = [
-            'name'             => $this->name,
-            'address'          => $this->address ?: null,
-            'phone'            => $fullPhone,
-            'phone_number_id'  => $this->waPhoneNumberId ?: null,
-            'wa_access_token'  => $this->waAccessToken ?: null,
+            'name'    => $this->name,
+            'address' => $this->address ?: null,
+            'phone'   => $fullPhone,
         ];
 
         if ($this->editingId) {
@@ -102,9 +97,80 @@ class BranchList extends Component
             $this->client->branches()->create(array_merge($data, ['active' => true]));
         }
 
-        $this->reset(['name', 'address', 'phoneNumber', 'editingId', 'showForm', 'waPhoneNumberId', 'waAccessToken']);
+        $this->reset(['name', 'address', 'phoneNumber', 'editingId', 'showForm']);
         $this->phoneCode = '+57';
         $this->saved = true;
+    }
+
+    // ── WhatsApp provision ────────────────────────────────────────────────────
+
+    public function openWaRequest(int $branchId): void
+    {
+        $this->waRequestBranchId = $branchId;
+        $this->waRequestCode     = '+57';
+        $this->waRequestNumber   = '';
+        $this->showWaModal       = true;
+    }
+
+    public function cancelWaRequest(): void
+    {
+        $this->showWaModal       = false;
+        $this->waRequestBranchId = null;
+        $this->waRequestCode     = '+57';
+        $this->waRequestNumber   = '';
+    }
+
+    public function submitWaRequest(): void
+    {
+        $this->validate([
+            'waRequestCode'   => 'required|string|regex:/^\+[0-9]{1,4}$/|max:6',
+            'waRequestNumber' => 'required|string|regex:/^[0-9\s\-]{6,15}$/|max:20',
+        ], [
+            'waRequestCode.regex'   => 'Formato inválido. Ej: +57',
+            'waRequestNumber.regex' => 'Solo números, sin código de país.',
+        ]);
+
+        $user   = auth()->user();
+        $branch = $this->client->branches()->findOrFail($this->waRequestBranchId);
+
+        // Evitar solicitudes duplicadas activas
+        $exists = WhatsAppProvisionRequest::where('branch_id', $branch->id)
+            ->whereIn('status', ['pending', 'processing'])
+            ->exists();
+
+        if ($exists) {
+            $this->addError('waRequestNumber', 'Ya hay una solicitud activa para esta sucursal.');
+            return;
+        }
+
+        $req = WhatsAppProvisionRequest::create([
+            'client_id'       => $this->client->id,
+            'branch_id'       => $branch->id,
+            'tenant_id'       => $user->tenant_id,
+            'requested_by'    => $user->id,
+            'requested_phone' => trim($this->waRequestCode) . trim($this->waRequestNumber),
+            'status'          => 'pending',
+        ]);
+
+        try {
+            $notifyEmail = config('guapi.superadmin_notify_email', 'superadmin@admin.com');
+            $req->load(['client', 'branch', 'tenant', 'requestedBy']);
+            Mail::to($notifyEmail)->send(new WhatsAppRequestedMail($req));
+        } catch (\Throwable) {
+            // No bloquear si el mail falla
+        }
+
+        $this->cancelWaRequest();
+        $this->dispatch('toast', message: 'Solicitud enviada — el equipo de Guapi la procesará pronto', type: 'success');
+    }
+
+    public function disconnectWa(int $branchId): void
+    {
+        $this->client->branches()->findOrFail($branchId)->update([
+            'phone_number_id' => null,
+            'wa_access_token' => null,
+        ]);
+        $this->dispatch('toast', message: 'WhatsApp desconectado de la sucursal', type: 'warning');
     }
 
     public function toggleActive(int $id): void
@@ -187,8 +253,17 @@ class BranchList extends Component
 
     public function render()
     {
+        $branchIds = $this->client->branches()->pluck('id');
+
+        // Solicitudes WA activas por sucursal (pending/processing)
+        $activeWaRequests = WhatsAppProvisionRequest::whereIn('branch_id', $branchIds)
+            ->whereIn('status', ['pending', 'processing'])
+            ->get()
+            ->keyBy('branch_id');
+
         return view('livewire.clients.branch-list', [
-            'branches' => $this->client->branches()->get(),
+            'branches'         => $this->client->branches()->get(),
+            'activeWaRequests' => $activeWaRequests,
             'dayNames' => self::DAY_NAMES,
         ]);
     }

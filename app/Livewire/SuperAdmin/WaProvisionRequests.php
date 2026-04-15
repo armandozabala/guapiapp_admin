@@ -3,6 +3,7 @@
 namespace App\Livewire\SuperAdmin;
 
 use App\Mail\WhatsAppReadyMail;
+use App\Models\Branch;
 use App\Models\Client;
 use App\Models\Tenant;
 use App\Models\WhatsAppProvisionRequest;
@@ -73,13 +74,20 @@ class WaProvisionRequests extends Component
     {
         $this->validate();
 
-        $req = WhatsAppProvisionRequest::with(['client', 'requestedBy'])->findOrFail($this->completingId);
+        $req = WhatsAppProvisionRequest::with(['client', 'branch', 'requestedBy'])->findOrFail($this->completingId);
 
-        // Guardar en el cliente
-        $req->client->update([
-            'phone_number_id' => trim($this->phone_number_id),
-            'wa_access_token' => trim($this->wa_access_token),
-        ]);
+        // Guardar en la sucursal (si es solicitud de branch) o en el cliente
+        if ($req->branch_id && $req->branch) {
+            $req->branch->update([
+                'phone_number_id' => trim($this->phone_number_id),
+                'wa_access_token' => trim($this->wa_access_token),
+            ]);
+        } else {
+            $req->client->update([
+                'phone_number_id' => trim($this->phone_number_id),
+                'wa_access_token' => trim($this->wa_access_token),
+            ]);
+        }
 
         // Marcar como completado
         $req->update([
@@ -148,7 +156,7 @@ class WaProvisionRequests extends Component
 
     public function render()
     {
-        $query = WhatsAppProvisionRequest::with(['client', 'tenant', 'requestedBy'])
+        $query = WhatsAppProvisionRequest::with(['client', 'branch', 'tenant', 'requestedBy'])
             ->when($this->filterStatus, fn ($q) => $q->where('status', $this->filterStatus))
             ->latest();
 
