@@ -262,7 +262,7 @@
                  x-transition:enter-start="opacity-0 scale-95"
                  x-transition:enter-end="opacity-100 scale-100"
                  class="absolute left-3 right-3 mt-1 bg-white border border-gray-200 rounded-xl shadow-lg z-50 py-1.5">
-                <button wire:click="$set('filterClientId', null)" @click="openNeg = false"
+                <button wire:click="selectClient(null)" @click="openNeg = false"
                     class="w-full text-left px-3 py-2 text-xs flex items-center gap-2 transition
                         {{ !$filterClientId ? 'bg-gray-50 text-gray-900 font-semibold' : 'text-gray-500 hover:bg-gray-50' }}">
                     <span class="w-2 h-2 rounded-full shrink-0 bg-gray-300"></span>
@@ -274,7 +274,7 @@
                     @endif
                 </button>
                 @foreach($clients as $client)
-                <button wire:click="$set('filterClientId', {{ $client->id }})" @click="openNeg = false"
+                <button wire:click="selectClient({{ $client->id }})" @click="openNeg = false"
                     class="w-full text-left px-3 py-2 text-xs flex items-center gap-2 transition
                         {{ (int)$filterClientId === $client->id ? 'bg-gray-50 text-gray-900 font-semibold' : 'text-gray-600 hover:bg-gray-50' }}">
                     <span class="w-2 h-2 rounded-full shrink-0" style="background-color: {{ $clientColor[$client->id] ?? '#6366f1' }}"></span>

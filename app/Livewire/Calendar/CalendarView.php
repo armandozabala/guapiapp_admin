@@ -244,9 +244,25 @@ class CalendarView extends Component
         $this->advanceSaved   = false;
     }
 
+    /**
+     * Select a negocio and automatically pre-select its sede principal.
+     * Called from the negocio dropdown in the sidebar.
+     */
+    public function selectClient(?int $clientId): void
+    {
+        $this->filterClientId = $clientId;
+        $this->filterBranchId = $clientId
+            ? Branch::where('client_id', $clientId)->where('is_main', true)->value('id')
+            : null;
+        $this->filterStaffId     = null;
+        $this->currentDate       = now()->format('Y-m-d');
+        $this->calAdvanceMinutes = $clientId ? $this->resolveAdvanceMinutes() : null;
+        $this->advanceSaved      = false;
+    }
+
     public function updatedFilterClientId(): void
     {
-        // Auto-select the sede principal when a negocio is chosen
+        // Auto-select the sede principal when filterClientId changes via other means
         $this->filterBranchId = $this->filterClientId
             ? Branch::where('client_id', $this->filterClientId)
                 ->where('is_main', true)
