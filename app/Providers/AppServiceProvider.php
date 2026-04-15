@@ -10,27 +10,27 @@ use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
 {
-    /**
-     * Register any application services.
-     */
-    public function register(): void
-    {
-        //
-    }
+    public function register(): void {}
 
-    /**
-     * Bootstrap any application services.
-     */
     public function boot(): void
     {
         Carbon::setLocale('es');
 
-        Gate::define('manage-clients', fn(User $user) => $user->isAdmin());
-        Gate::define('manage-users', fn(User $user) => $user->isAdmin());
+        Gate::define('manage-clients', fn(User $user) => $user->hasPermission('manage_businesses'));
+        Gate::define('manage-users',   fn(User $user) => $user->hasPermission('manage_users'));
+        Gate::define('view-whatsapp',  fn(User $user) => $user->hasPermission('view_whatsapp'));
 
         Gate::define('access-client', function (User $user, Client $client) {
-            if ($user->isAdmin()) return true;
-            return $user->clients()->where('clients.id', $client->id)->exists();
+            if ($user->isSuperAdmin()) return true;
+
+            // Admin with no scope assignments keeps tenant-wide access (migration compat)
+            if ($user->isAdmin() && !$user->scopeAssignments()->exists()) {
+                // Legacy: admin with no tenant_id can access any client
+                if (is_null($user->tenant_id)) return true;
+                return $client->tenant_id === $user->tenant_id;
+            }
+
+            return $user->getScopedClientIds()->contains($client->id);
         });
     }
 }
