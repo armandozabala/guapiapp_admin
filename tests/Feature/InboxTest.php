@@ -6,7 +6,9 @@ use App\Livewire\Inbox\InboxPanel;
 use App\Models\Client;
 use App\Models\Contact;
 use App\Models\Conversation;
+use App\Models\Tenant;
 use App\Models\User;
+use App\Models\UserScopeAssignment;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
 use Tests\TestCase;
@@ -17,9 +19,10 @@ class InboxTest extends TestCase
 
     public function test_admin_sees_all_clients_in_inbox(): void
     {
-        $admin = User::factory()->create(['role' => 'admin']);
-        $client1 = Client::factory()->create(['active' => true]);
-        $client2 = Client::factory()->create(['active' => true]);
+        $tenant = Tenant::factory()->create();
+        $admin = User::factory()->create(['role' => 'admin', 'tenant_id' => $tenant->id]);
+        $client1 = Client::factory()->create(['active' => true, 'tenant_id' => $tenant->id]);
+        $client2 = Client::factory()->create(['active' => true, 'tenant_id' => $tenant->id]);
         $contact1 = Contact::factory()->create(['client_id' => $client1->id]);
         $contact2 = Contact::factory()->create(['client_id' => $client2->id]);
         Conversation::factory()->create(['client_id' => $client1->id, 'contact_id' => $contact1->id]);
@@ -33,10 +36,11 @@ class InboxTest extends TestCase
 
     public function test_agent_only_sees_assigned_clients(): void
     {
-        $agent = User::factory()->create(['role' => 'agent']);
-        $assignedClient = Client::factory()->create(['active' => true]);
-        $otherClient = Client::factory()->create(['active' => true]);
-        $agent->clients()->attach($assignedClient);
+        $tenant = Tenant::factory()->create();
+        $agent = User::factory()->create(['role' => 'recepcionista', 'tenant_id' => $tenant->id]);
+        $assignedClient = Client::factory()->create(['active' => true, 'tenant_id' => $tenant->id]);
+        $otherClient = Client::factory()->create(['active' => true, 'tenant_id' => $tenant->id]);
+        UserScopeAssignment::create(['user_id' => $agent->id, 'client_id' => $assignedClient->id]);
 
         $contact = Contact::factory()->create(['client_id' => $assignedClient->id]);
         Conversation::factory()->create([

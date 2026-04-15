@@ -8,6 +8,7 @@ use App\Models\Contact;
 use App\Models\Conversation;
 use App\Models\Message;
 use App\Models\User;
+use App\Models\UserScopeAssignment;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
 use Livewire\Livewire;
@@ -21,7 +22,7 @@ class ConversationSlideTest extends TestCase
     {
         $client = Client::factory()->create();
         if ($user->isAgent()) {
-            $user->clients()->attach($client);
+            UserScopeAssignment::create(['user_id' => $user->id, 'client_id' => $client->id]);
         }
         $contact = Contact::factory()->create(['client_id' => $client->id]);
         return Conversation::factory()->create([
@@ -82,8 +83,9 @@ class ConversationSlideTest extends TestCase
 
     public function test_agent_cannot_access_unassigned_conversation(): void
     {
-        $agent = User::factory()->create(['role' => 'agent']);
-        $unassignedClient = Client::factory()->create();
+        $tenant = \App\Models\Tenant::factory()->create();
+        $agent = User::factory()->create(['role' => 'recepcionista', 'tenant_id' => $tenant->id]);
+        $unassignedClient = Client::factory()->create(['tenant_id' => $tenant->id]);
         $contact = Contact::factory()->create(['client_id' => $unassignedClient->id]);
         $conversation = Conversation::factory()->create([
             'client_id' => $unassignedClient->id,
@@ -92,7 +94,6 @@ class ConversationSlideTest extends TestCase
 
         Livewire::actingAs($agent)
             ->test(ConversationSlide::class, ['conversationId' => $conversation->id])
-            ->call('resolveConversation')
             ->assertForbidden();
     }
 }
