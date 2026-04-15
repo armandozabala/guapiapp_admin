@@ -17,9 +17,10 @@ return Application::configure(basePath: dirname(__DIR__))
             'webhook/whatsapp/*',
         ]);
         $middleware->alias([
-            'tenant'     => \App\Http\Middleware\TenantMiddleware::class,
-            'superadmin' => \App\Http\Middleware\SuperAdminOnly::class,
-            'admin-only' => \App\Http\Middleware\AdminOnly::class,
+            'tenant'      => \App\Http\Middleware\TenantMiddleware::class,
+            'superadmin'  => \App\Http\Middleware\SuperAdminOnly::class,
+            'admin-only'  => \App\Http\Middleware\AdminOnly::class,
+            'permission'  => \App\Http\Middleware\PermissionMiddleware::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

@@ -7,11 +7,11 @@ use Illuminate\Http\Request;
 
 class AdminOnly
 {
-    public function handle(Request $request, Closure $next)
+    public function handle(Request $request, Closure $next): mixed
     {
         $user = $request->user();
 
-        if (! ($user?->isAdmin() || $user?->isSuperAdmin())) {
+        if (!$user || !($user->isAdmin() || $user->isSuperAdmin())) {
             abort(403);
         }
 
