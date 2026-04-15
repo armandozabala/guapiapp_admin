@@ -78,6 +78,21 @@
                         class="text-xs px-3 py-1.5 border border-gray-200 rounded-lg hover:bg-gray-50 text-gray-700 transition font-medium">
                         {{ $professional->active ? 'Desactivar' : 'Activar' }}
                     </button>
+
+                    {{-- Link de reserva del profesional --}}
+                    @if($professional->portal_token && $professional->client?->portal_token)
+                    <a href="{{ route('portal.booking.staff', [$professional->client->portal_token, $professional->portal_token]) }}"
+                       target="_blank"
+                       class="inline-flex items-center gap-1.5 text-xs px-3 py-1.5 border border-indigo-200 text-indigo-600 rounded-lg hover:bg-indigo-50 transition font-medium"
+                       title="Abrir portal de reservas de este profesional">
+                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/>
+                        </svg>
+                        Reservar
+                    </a>
+                    @endif
+
                     <button wire:click="askDelete({{ $professional->id }})"
                         class="text-xs px-3 py-1.5 border border-red-200 text-red-600 rounded-lg hover:bg-red-50 transition font-medium ml-auto">
                         Eliminar
