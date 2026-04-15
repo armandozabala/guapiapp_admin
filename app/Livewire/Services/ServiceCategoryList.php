@@ -30,7 +30,8 @@ class ServiceCategoryList extends Component
     public ?int   $serviceClientId    = null;
     public ?int   $serviceBranchId    = null;
     public ?int   $serviceCategoryId  = null;
-    public array  $selectedStaffIds   = [];
+    // Note: staff-service assignment is managed exclusively from the Professional's profile
+    // to avoid duplication. Services here are read-only regarding staff assignment.
 
     // Accordion open state
     public array $openCategories = [];
@@ -59,8 +60,6 @@ class ServiceCategoryList extends Component
             'serviceClientId'    => 'required|exists:clients,id',
             'serviceBranchId'    => 'nullable|exists:branches,id',
             'serviceCategoryId'  => 'nullable|exists:service_categories,id',
-            'selectedStaffIds'   => 'array',
-            'selectedStaffIds.*' => 'exists:staff_members,id',
         ];
     }
 
@@ -128,8 +127,7 @@ class ServiceCategoryList extends Component
     public function openCreateService(?int $categoryId = null): void
     {
         $this->authorize('manage-services');
-        $this->reset(['serviceName', 'serviceDuration', 'servicePrice', 'serviceBranchId',
-                       'selectedStaffIds', 'editingServiceId']);
+        $this->reset(['serviceName', 'serviceDuration', 'servicePrice', 'serviceBranchId', 'editingServiceId']);
         $this->serviceCategoryId = $categoryId;
         $this->serviceClientId   = $this->filterClientId
             ?? ServiceCategory::find($categoryId)?->client_id;
@@ -139,7 +137,7 @@ class ServiceCategoryList extends Component
     public function openEditService(int $id): void
     {
         $this->authorize('manage-services');
-        $service = Service::with('staffMembers')->findOrFail($id);
+        $service = Service::findOrFail($id);
         $allowed = $this->allowedClientIds();
         if (!empty($allowed)) {
             abort_unless(in_array($service->client_id, $allowed), 403);
@@ -151,7 +149,6 @@ class ServiceCategoryList extends Component
         $this->serviceClientId   = $service->client_id;
         $this->serviceBranchId   = $service->branch_id;
         $this->serviceCategoryId = $service->service_category_id;
-        $this->selectedStaffIds  = $service->staffMembers->pluck('id')->map(fn($id) => (string) $id)->toArray();
         $this->showServiceForm   = true;
     }
 
@@ -160,9 +157,8 @@ class ServiceCategoryList extends Component
         $this->authorize('manage-services');
         $this->validate($this->serviceRules());
 
-        $price    = $this->servicePrice !== '' ? $this->servicePrice : null;
-        $staffIds = array_map('intval', $this->selectedStaffIds);
-        $msg      = $this->editingServiceId ? 'Servicio actualizado' : 'Servicio creado';
+        $price = $this->servicePrice !== '' ? $this->servicePrice : null;
+        $msg   = $this->editingServiceId ? 'Servicio actualizado' : 'Servicio creado';
 
         $data = [
             'name'                => $this->serviceName,
@@ -176,14 +172,13 @@ class ServiceCategoryList extends Component
         if ($this->editingServiceId) {
             $service = Service::findOrFail($this->editingServiceId);
             $service->update($data);
-            $service->staffMembers()->sync($staffIds);
+            // Staff assignment is managed from the Professional's profile only
         } else {
-            $service = Service::create($data);
-            $service->staffMembers()->sync($staffIds);
+            Service::create($data);
         }
 
         $this->reset(['serviceName', 'serviceDuration', 'servicePrice', 'serviceBranchId',
-                       'serviceClientId', 'serviceCategoryId', 'selectedStaffIds',
+                       'serviceClientId', 'serviceCategoryId',
                        'editingServiceId', 'showServiceForm']);
         $this->dispatch('toast', message: $msg, type: 'success');
     }

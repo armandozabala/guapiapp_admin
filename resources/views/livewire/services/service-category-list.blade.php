@@ -71,10 +71,20 @@
                 <div class="flex items-center gap-3 px-5 py-3 bg-white border-b border-gray-50 last:border-b-0 hover:bg-gray-50 transition">
                     <div class="flex-1 min-w-0">
                         <div class="text-sm font-medium text-gray-800">{{ $service->name }}</div>
-                        <div class="text-xs text-gray-400 mt-0.5">
-                            {{ $service->duration_label }}
-                            @if($service->price !== null) · ${{ number_format((float)$service->price, 0, ',', '.') }} @endif
-                            @if($service->staffMembers->isNotEmpty()) · {{ $service->staffMembers->pluck('name')->join(', ') }} @endif
+                        <div class="flex items-center gap-2 flex-wrap mt-0.5">
+                            <span class="text-xs text-gray-400">{{ $service->duration_label }}</span>
+                            @if($service->price !== null)
+                                <span class="text-xs font-semibold text-indigo-600">${{ number_format((float)$service->price, 0, ',', '.') }}</span>
+                            @endif
+                            @if($service->staffMembers->isNotEmpty())
+                                <span class="inline-flex items-center gap-1 text-xs px-2 py-0.5 rounded-full bg-blue-50 text-blue-600 font-medium"
+                                      title="{{ $service->staffMembers->pluck('name')->join(', ') }}">
+                                    <svg class="w-2.5 h-2.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/>
+                                    </svg>
+                                    {{ $service->staffMembers->count() }} {{ $service->staffMembers->count() === 1 ? 'profesional' : 'profesionales' }}
+                                </span>
+                            @endif
                         </div>
                     </div>
                     <span class="text-xs px-2 py-0.5 rounded-full {{ $service->active ? 'bg-green-100 text-green-700' : 'bg-gray-100 text-gray-500' }}">
@@ -334,23 +344,16 @@
                             </select>
                         </div>
                         @endif
-                        @if($serviceClientId && $this->clientStaff->isNotEmpty())
-                        <div>
-                            <label class="block text-sm font-medium text-gray-700 mb-2">Profesionales asignados</label>
-                            <div class="space-y-1.5 border border-gray-200 rounded-lg p-3 bg-gray-50 max-h-36 overflow-y-auto">
-                                @foreach($this->clientStaff as $staff)
-                                    <label class="flex items-center gap-3 text-sm cursor-pointer">
-                                        <input type="checkbox"
-                                            wire:model="selectedStaffIds"
-                                            value="{{ $staff->id }}"
-                                            class="w-4 h-4 rounded border-gray-300 text-indigo-600 focus:ring-indigo-500">
-                                        <div class="w-5 h-5 rounded-full shrink-0" style="background-color: {{ $staff->color }}"></div>
-                                        <span class="text-gray-700">{{ $staff->name }}</span>
-                                    </label>
-                                @endforeach
-                            </div>
+                        {{-- Nota informativa: asignación de profesionales gestionada desde Profesionales --}}
+                        <div class="flex items-start gap-2.5 p-3 bg-blue-50 border border-blue-100 rounded-lg">
+                            <svg class="w-4 h-4 text-blue-400 shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                            </svg>
+                            <p class="text-xs text-blue-600 leading-relaxed">
+                                La asignación de profesionales a este servicio se gestiona desde la sección
+                                <strong>Profesionales</strong>, en el perfil de cada uno.
+                            </p>
                         </div>
-                        @endif
                         <div class="flex gap-3 pt-2">
                             <button type="submit"
                                 class="flex-1 bg-indigo-600 text-white px-4 py-2.5 rounded-lg hover:bg-indigo-700 transition text-sm font-medium"
