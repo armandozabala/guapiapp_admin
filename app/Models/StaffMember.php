@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
@@ -10,6 +11,8 @@ use Illuminate\Support\Str;
 
 class StaffMember extends Model
 {
+    use HasFactory;
+
     protected $fillable = ['client_id', 'branch_id', 'name', 'color', 'phone', 'avatar_path', 'bio', 'active', 'portal_token'];
 
     protected static function booted(): void
@@ -46,5 +49,10 @@ class StaffMember extends Model
     public function services(): BelongsToMany
     {
         return $this->belongsToMany(Service::class);
+    }
+
+    public function schedules(): HasMany
+    {
+        return $this->hasMany(StaffSchedule::class)->orderBy('day_of_week');
     }
 }

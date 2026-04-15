@@ -6,6 +6,7 @@ use App\Models\Branch;
 use App\Models\Client;
 use App\Models\Service;
 use App\Models\StaffMember;
+use App\Models\StaffSchedule;
 use Illuminate\Support\Facades\Storage;
 use Livewire\Component;
 use Livewire\WithFileUploads;
@@ -31,6 +32,11 @@ class ProfessionalList extends Component
     public $photo               = null;
     public ?string $existingPhoto = null;
     public array   $selectedServiceIds = [];
+
+    // Schedule per day (0=Dom ... 6=Sáb)
+    public array $scheduleDays = [];
+
+    const DAY_NAMES = ['Domingo','Lunes','Martes','Miércoles','Jueves','Viernes','Sábado'];
 
     const PHONE_CODES = ['+1','+52','+53','+54','+55','+56','+57','+58',
                           '+591','+593','+595','+598','+51','+502','+503',
@@ -59,6 +65,15 @@ class ProfessionalList extends Component
                        'editingId', 'photo', 'existingPhoto', 'selectedServiceIds']);
         $this->color     = '#6366f1';
         $this->phoneCode = '+57';
+        // Default schedule (Mon-Fri active, 8am-6pm)
+        $this->scheduleDays = [];
+        for ($i = 0; $i <= 6; $i++) {
+            $this->scheduleDays[$i] = [
+                'active'    => in_array($i, [1, 2, 3, 4, 5]), // Mon-Fri
+                'opens_at'  => '08:00',
+                'closes_at' => '18:00',
+            ];
+        }
         $this->showForm  = true;
     }
 
@@ -101,7 +116,45 @@ class ProfessionalList extends Component
         }
 
         $this->selectedServiceIds = $staff->services->pluck('id')->map(fn($id) => (string) $id)->toArray();
+
+        // Load schedule
+        $schedules = $staff->schedules->keyBy('day_of_week');
+        $this->scheduleDays = [];
+        for ($i = 0; $i <= 6; $i++) {
+            $s = $schedules->get($i);
+            $this->scheduleDays[$i] = [
+                'active'    => $s?->active ?? false,
+                'opens_at'  => substr($s?->opens_at ?? '08:00', 0, 5),
+                'closes_at' => substr($s?->closes_at ?? '18:00', 0, 5),
+            ];
+        }
+
         $this->showForm = true;
+    }
+
+    public function saveSchedule(): void
+    {
+        $this->authorize('manage-employees');
+
+        if (!$this->editingId) return;
+
+        $this->validate([
+            'scheduleDays.*.opens_at'  => 'required|date_format:H:i',
+            'scheduleDays.*.closes_at' => 'required|date_format:H:i',
+        ]);
+
+        for ($i = 0; $i <= 6; $i++) {
+            StaffSchedule::updateOrCreate(
+                ['staff_member_id' => $this->editingId, 'day_of_week' => $i],
+                [
+                    'active'     => $this->scheduleDays[$i]['active'] ?? false,
+                    'opens_at'   => $this->scheduleDays[$i]['opens_at'],
+                    'closes_at'  => $this->scheduleDays[$i]['closes_at'],
+                ]
+            );
+        }
+
+        $this->dispatch('toast', message: 'Horario guardado', type: 'success');
     }
 
     public function save(): void

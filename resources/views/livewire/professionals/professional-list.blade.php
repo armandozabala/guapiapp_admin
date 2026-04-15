@@ -171,6 +171,11 @@
                             <span class="ml-1.5 inline-flex items-center justify-center w-4 h-4 text-[10px] font-bold bg-indigo-100 text-indigo-600 rounded-full">{{ count($selectedServiceIds) }}</span>
                         @endif
                     </button>
+                    <button type="button" @click="tab = 'horario'"
+                        class="px-4 py-2.5 text-sm font-medium border-b-2 transition-colors -mb-px"
+                        :class="tab === 'horario' ? 'border-indigo-500 text-indigo-600' : 'border-transparent text-gray-500 hover:text-gray-700'">
+                        Horario
+                    </button>
                 </div>
 
                 {{-- Form (todos los campos están en el DOM, los tabs solo controlan visibilidad) --}}
@@ -336,10 +341,52 @@
                         </div>
 
                     </form>
+
+                    {{-- ── TAB: Horario (fuera del form, tiene su propio submit) ── --}}
+                    <div x-show="tab === 'horario'" class="px-6 py-5">
+                        <p class="text-sm text-gray-500 mb-4">Días y horas en que este profesional está disponible para citas.</p>
+                        <div class="space-y-2">
+                            @foreach([0=>'Domingo',1=>'Lunes',2=>'Martes',3=>'Miércoles',4=>'Jueves',5=>'Viernes',6=>'Sábado'] as $i => $dayName)
+                            <div class="flex items-center gap-3 py-2 border-b border-gray-50 last:border-0">
+                                {{-- Toggle --}}
+                                <label class="flex items-center cursor-pointer gap-2 w-32 shrink-0">
+                                    <div class="relative">
+                                        <input type="checkbox" wire:model.live="scheduleDays.{{ $i }}.active" class="sr-only peer">
+                                        <div class="w-9 h-5 bg-gray-200 rounded-full peer-checked:bg-indigo-500 transition"></div>
+                                        <div class="absolute top-0.5 left-0.5 w-4 h-4 bg-white rounded-full shadow transition peer-checked:translate-x-4"></div>
+                                    </div>
+                                    <span class="text-sm {{ ($scheduleDays[$i]['active'] ?? false) ? 'text-gray-900 font-medium' : 'text-gray-400' }}">
+                                        {{ $dayName }}
+                                    </span>
+                                </label>
+
+                                @if($scheduleDays[$i]['active'] ?? false)
+                                <div class="flex items-center gap-2 flex-1">
+                                    <input wire:model="scheduleDays.{{ $i }}.opens_at" type="time"
+                                        class="border border-gray-200 rounded-lg px-2.5 py-1.5 text-sm focus:ring-2 focus:ring-indigo-400 outline-none bg-white w-28">
+                                    <span class="text-gray-400 text-xs shrink-0">→</span>
+                                    <input wire:model="scheduleDays.{{ $i }}.closes_at" type="time"
+                                        class="border border-gray-200 rounded-lg px-2.5 py-1.5 text-sm focus:ring-2 focus:ring-indigo-400 outline-none bg-white w-28">
+                                </div>
+                                @else
+                                <span class="text-xs text-gray-300 italic">No disponible</span>
+                                @endif
+                            </div>
+                            @endforeach
+                        </div>
+                        <div class="mt-4">
+                            <button wire:click="saveSchedule" type="button"
+                                class="w-full bg-indigo-600 text-white py-2.5 rounded-lg text-sm font-medium hover:bg-indigo-700 transition"
+                                wire:loading.attr="disabled" wire:loading.class="opacity-70">
+                                <span wire:loading.remove wire:target="saveSchedule">Guardar horario</span>
+                                <span wire:loading wire:target="saveSchedule">Guardando...</span>
+                            </button>
+                        </div>
+                    </div>
                 </div>
 
-                {{-- Footer --}}
-                <div class="px-6 py-4 border-t border-gray-100 shrink-0 flex gap-3">
+                {{-- Footer (visible en todos los tabs excepto Horario) --}}
+                <div x-show="tab !== 'horario'" class="px-6 py-4 border-t border-gray-100 shrink-0 flex gap-3">
                     <button type="submit" form="prof-form-modal"
                         class="flex-1 bg-indigo-600 text-white px-4 py-2.5 rounded-lg hover:bg-indigo-700 transition text-sm font-medium"
                         wire:loading.attr="disabled" wire:loading.class="opacity-70">
