@@ -406,11 +406,28 @@
             </button>
 
             {{-- Clickable month/year label --}}
-            <div class="flex-1 mx-2">
+            @php
+                $nowYear  = now()->year;
+                $nowMonth = now()->month;
+                $selYear  = $selectedDay->year;
+                $selMonth = $selectedDay->month;
+            @endphp
+            <div class="flex-1 mx-2"
+                 x-data="{
+                    viewYear: {{ $selYear }},
+                    months: ['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic'],
+                    fullMonths: ['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'],
+                    nowYear: {{ $nowYear }},
+                    nowMonth: {{ $nowMonth }},
+                    selYear: {{ $selYear }},
+                    selMonth: {{ $selMonth }},
+                    isPast(y,m){ return y < this.nowYear || (y === this.nowYear && m < this.nowMonth); },
+                    isTooFar(y,m){ const d = (y - this.nowYear)*12 + (m - this.nowMonth); return d > 18; }
+                 }">
                 <button type="button" x-ref="monthBtn"
                     @click="
                         const r = $refs.monthBtn.getBoundingClientRect();
-                        pos = { top: r.bottom + 8, left: r.left + r.width/2, width: Math.max(220, r.width) };
+                        pos = { top: r.bottom + 10, left: r.left + r.width/2, width: 300 };
                         open = !open
                     "
                     class="w-full text-center group flex flex-col items-center">
@@ -425,50 +442,81 @@
                     <span class="text-sm text-slate-400 capitalize mt-0.5">{{ $selectedDay->isoFormat('dddd D') }}</span>
                 </button>
 
-                {{-- Dropdown teleportado al body para evitar overflow-hidden --}}
+                {{-- Picker teleportado al body --}}
                 <template x-teleport="body">
                     <div x-show="open"
-                         x-transition:enter="transition ease-out duration-150"
-                         x-transition:enter-start="opacity-0 scale-95"
-                         x-transition:enter-end="opacity-100 scale-100"
-                         x-transition:leave="transition ease-in duration-100"
-                         x-transition:leave-start="opacity-100"
-                         x-transition:leave-end="opacity-0 scale-95"
+                         x-transition:enter="transition ease-out duration-200"
+                         x-transition:enter-start="opacity-0 translate-y-2 scale-95"
+                         x-transition:enter-end="opacity-100 translate-y-0 scale-100"
+                         x-transition:leave="transition ease-in duration-150"
+                         x-transition:leave-start="opacity-100 translate-y-0 scale-100"
+                         x-transition:leave-end="opacity-0 translate-y-2 scale-95"
                          @click.outside="open = false"
-                         :style="`position:fixed; top:${pos.top}px; left:${pos.left}px; transform:translateX(-50%); z-index:9999; min-width:${pos.width}px; max-height:280px; overflow-y:auto;`"
-                         style="background:white; border-radius:16px; border:1px solid #e2e8f0; box-shadow:0 16px 48px rgba(0,0,0,0.18);">
+                         :style="`position:fixed; top:${pos.top}px; left:${pos.left}px; transform:translateX(-50%); z-index:9999; width:${pos.width}px;`"
+                         style="background:white; border-radius:20px; box-shadow:0 20px 60px rgba(79,70,229,0.2), 0 4px 20px rgba(0,0,0,0.12); overflow:hidden;">
 
-                        {{-- Header del año (agrupa los meses) --}}
-                        @php $prevYear = null; @endphp
-                        @foreach($monthOptions as $opt)
-                        @php
-                            $isCurrent = $opt['y'] === $selectedDay->year && $opt['m'] === $selectedDay->month;
-                            $showYear  = $opt['y'] !== $prevYear;
-                            $prevYear  = $opt['y'];
-                            $monthName = ucfirst(\Carbon\Carbon::create($opt['y'], $opt['m'], 1)->isoFormat('MMMM'));
-                        @endphp
+                        {{-- Year navigation --}}
+                        <div style="display:flex;align-items:center;justify-content:space-between;padding:16px 20px 12px;border-bottom:1px solid #f1f5f9">
+                            <button type="button"
+                                @click.stop="if(viewYear > nowYear) viewYear--"
+                                :style="viewYear <= nowYear ? 'opacity:.3;cursor:not-allowed' : 'cursor:pointer'"
+                                style="width:32px;height:32px;border-radius:10px;background:#f8fafc;border:1px solid #e2e8f0;display:flex;align-items:center;justify-content:center;transition:all .15s"
+                                onmouseover="if(parseFloat(this.style.opacity)!==0.3)this.style.background='#eef2ff'"
+                                onmouseout="this.style.background='#f8fafc'">
+                                <svg style="width:14px;height:14px;color:#64748b" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M15 19l-7-7 7-7"/>
+                                </svg>
+                            </button>
 
-                        @if($showYear)
-                        <div style="padding:10px 16px 4px; font-size:11px; font-weight:800; letter-spacing:.08em; text-transform:uppercase; color:#94a3b8; background:white; border-top:{{ $opt['y'] > now()->year || ($opt['y'] === now()->year && $opt['m'] > now()->month) ? '1px solid #f1f5f9' : 'none' }}">
-                            {{ $opt['y'] }}
+                            <span x-text="viewYear"
+                                  style="font-size:18px;font-weight:800;color:#0f172a;letter-spacing:-.02em"></span>
+
+                            <button type="button"
+                                @click.stop="if(viewYear < nowYear + 2) viewYear++"
+                                :style="viewYear >= nowYear + 2 ? 'opacity:.3;cursor:not-allowed' : 'cursor:pointer'"
+                                style="width:32px;height:32px;border-radius:10px;background:#f8fafc;border:1px solid #e2e8f0;display:flex;align-items:center;justify-content:center;transition:all .15s"
+                                onmouseover="if(parseFloat(this.style.opacity)!==0.3)this.style.background='#eef2ff'"
+                                onmouseout="this.style.background='#f8fafc'">
+                                <svg style="width:14px;height:14px;color:#64748b" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/>
+                                </svg>
+                            </button>
                         </div>
-                        @endif
 
-                        <button type="button"
-                            wire:click="jumpToMonth({{ $opt['y'] }}, {{ $opt['m'] }})"
-                            @click="open = false"
-                            style="width:100%; text-align:left; padding:10px 16px; font-size:14px; transition:all .12s; border:none; cursor:pointer; display:flex; align-items:center; justify-content:space-between; gap:8px;
-                                background:{{ $isCurrent ? '#4f46e5' : 'white' }};
-                                color:{{ $isCurrent ? 'white' : '#334155' }};
-                                font-weight:{{ $isCurrent ? '700' : '500' }}"
-                            onmouseover="if(!{{ $isCurrent ? 'true' : 'false' }}){this.style.background='#eef2ff';this.style.color='#4338ca'}"
-                            onmouseout="if(!{{ $isCurrent ? 'true' : 'false' }}){this.style.background='white';this.style.color='#334155'}">
-                            <span>{{ $monthName }}</span>
-                            @if($isCurrent)
-                            <span style="font-size:10px;font-weight:700;background:rgba(255,255,255,0.25);padding:2px 8px;border-radius:99px;">Actual</span>
-                            @endif
-                        </button>
-                        @endforeach
+                        {{-- Month grid 4×3 --}}
+                        <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px;padding:14px 14px 16px">
+                            <template x-for="(m, idx) in months" :key="idx">
+                                @php /* computed in Alpine */ @endphp
+                                <button type="button"
+                                    @click.stop="
+                                        const y = viewYear, mn = idx+1;
+                                        if(!isPast(y,mn) && !isTooFar(y,mn)){
+                                            $wire.jumpToMonth(y, mn);
+                                            open = false;
+                                        }
+                                    "
+                                    :disabled="isPast(viewYear, idx+1) || isTooFar(viewYear, idx+1)"
+                                    :style="`
+                                        padding:10px 4px;
+                                        border-radius:12px;
+                                        font-size:13px;
+                                        font-weight:${(viewYear===selYear && idx+1===selMonth) ? '700' : '600'};
+                                        text-align:center;
+                                        border:none;
+                                        transition:all .15s;
+                                        cursor:${(isPast(viewYear,idx+1)||isTooFar(viewYear,idx+1)) ? 'not-allowed' : 'pointer'};
+                                        opacity:${(isPast(viewYear,idx+1)||isTooFar(viewYear,idx+1)) ? '0.3' : '1'};
+                                        background:${(viewYear===selYear && idx+1===selMonth) ? '#4f46e5' : (viewYear===nowYear && idx+1===nowMonth ? '#eef2ff' : 'transparent')};
+                                        color:${(viewYear===selYear && idx+1===selMonth) ? 'white' : (viewYear===nowYear && idx+1===nowMonth ? '#4338ca' : '#374151')};
+                                        box-shadow:${(viewYear===selYear && idx+1===selMonth) ? '0 4px 12px rgba(79,70,229,0.35)' : 'none'};
+                                    `"
+                                    x-text="m"
+                                    @mouseover="if(!isPast(viewYear,idx+1)&&!isTooFar(viewYear,idx+1)&&!(viewYear===selYear&&idx+1===selMonth)){$el.style.background='#f1f5f9'}"
+                                    @mouseout="if(!(viewYear===selYear&&idx+1===selMonth)){$el.style.background=(viewYear===nowYear&&idx+1===nowMonth)?'#eef2ff':'transparent'}">
+                                </button>
+                            </template>
+                        </div>
+
                     </div>
                 </template>
             </div>
