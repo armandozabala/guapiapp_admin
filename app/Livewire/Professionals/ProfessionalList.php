@@ -121,6 +121,12 @@ class ProfessionalList extends Component
             $avatarPath = $this->photo->store('staff', 'uploads');
         }
 
+        // If no branch is explicitly chosen, assign to the sede principal of the negocio
+        $resolvedBranchId = $this->branchId
+            ?: Branch::where('client_id', $this->clientId)
+                ->where('is_main', true)
+                ->value('id');
+
         $data = [
             'name'        => $this->name,
             'color'       => $this->color,
@@ -128,7 +134,7 @@ class ProfessionalList extends Component
             'avatar_path' => $avatarPath,
             'bio'         => $this->bio ?: null,
             'client_id'   => $this->clientId,
-            'branch_id'   => $this->branchId,
+            'branch_id'   => $resolvedBranchId,
         ];
 
         $serviceIds = array_map('intval', $this->selectedServiceIds);

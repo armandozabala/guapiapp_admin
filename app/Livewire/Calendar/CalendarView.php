@@ -998,12 +998,13 @@ class CalendarView extends Component
             ? StaffMember::where('client_id', $this->filterClientId)
                 ->when($this->filterBranchId, function ($q) use ($selectedBranchIsMain) {
                     if ($selectedBranchIsMain) {
-                        // Sede principal: include staff assigned to main branch OR with no branch (unassigned)
+                        // Sede principal: staff assigned to main branch, OR legacy staff with no branch
                         $q->where(function ($q2) {
                             $q2->where('branch_id', $this->filterBranchId)
                                ->orWhereNull('branch_id');
                         });
                     } else {
+                        // Sucursal específica: only staff explicitly assigned
                         $q->where('branch_id', $this->filterBranchId);
                     }
                 })

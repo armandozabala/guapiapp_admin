@@ -264,16 +264,22 @@
                                     class="w-full border border-gray-300 rounded-lg px-3 py-2.5 text-sm bg-white focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition
                                         {{ !$clientId ? 'opacity-50 cursor-not-allowed' : '' }}"
                                     {{ !$clientId ? 'disabled' : '' }}>
-                                    <option value="">Sin sucursal específica</option>
+                                    <option value="">Sede principal (por defecto)</option>
                                     @if($clientId)
                                         @foreach($this->branchesForSelectedClient as $branch)
-                                            <option value="{{ $branch->id }}">{{ $branch->name }}</option>
+                                            <option value="{{ $branch->id }}">
+                                                {{ $branch->name }}{{ $branch->is_main ? ' (Principal)' : '' }}
+                                            </option>
                                         @endforeach
                                     @endif
                                 </select>
-                                @if(!$clientId)
-                                    <p class="text-xs text-gray-400 mt-1">Seleccioná primero un negocio</p>
-                                @endif
+                                <p class="text-xs text-gray-400 mt-1">
+                                    @if(!$clientId)
+                                        Seleccioná primero un negocio
+                                    @else
+                                        Sin selección → se asigna a la sede principal
+                                    @endif
+                                </p>
                             </div>
                         </div>
 
