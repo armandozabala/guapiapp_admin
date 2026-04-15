@@ -20,6 +20,11 @@ class DatabaseSeeder extends Seeder
 
     public function run(): void
     {
+        $this->call([
+            PermissionSeeder::class,
+            RoleSeeder::class,
+        ]);
+
         // Tenant demo
         $tenant = Tenant::create([
             'name'   => 'Demo Organización',
