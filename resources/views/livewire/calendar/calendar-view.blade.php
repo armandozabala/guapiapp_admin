@@ -2271,12 +2271,12 @@
                             </svg>
                         </div>
                         <div>
-                            <h3 class="font-semibold text-gray-900">Compartir agenda</h3>
+                            <h3 class="font-semibold text-gray-900">Compartir agenda personal</h3>
                             <p class="text-xs text-gray-500 mt-0.5">
                                 @if($filterStaffId)
-                                    Enlace personal del empleado seleccionado
+                                    Agenda personal del profesional seleccionado
                                 @else
-                                    Enlace del negocio y sus empleados
+                                    Agenda del negocio y de cada profesional
                                 @endif
                             </p>
                         </div>
@@ -2293,7 +2293,6 @@
                 <div class="px-6 py-5 space-y-5 max-h-[70vh] overflow-y-auto">
 
                     @if(!$filterClientId)
-                        {{-- Modo "todos" → dropdown para seleccionar --}}
                         <div>
                             <label class="block text-xs font-semibold text-gray-500 uppercase tracking-wider mb-1.5">Seleccionar negocio</label>
                             <select wire:model.live="shareClientId"
@@ -2314,14 +2313,13 @@
                     @if($sharedClient)
                         @php
                             $allStaffMembers  = $sharedClient->staffMembers()->where('active', true)->orderBy('name')->get();
-                            // shareStaffId tiene prioridad (abierto desde columna de empleado), luego filterStaffId
                             $activeShareStaff = $shareStaffId ?? $filterStaffId;
                             $selectedStaff    = $activeShareStaff ? $allStaffMembers->firstWhere('id', $activeShareStaff) : null;
                             $showAllStaff     = !$selectedStaff;
                         @endphp
 
                         @if($selectedStaff)
-                            {{-- ── Empleado específico seleccionado ── --}}
+                            {{-- ── Profesional específico ── --}}
                             @php
                                 $staffUrl   = route('portal.staff.agenda', $selectedStaff->portal_token);
                                 $smInitials = collect(explode(' ', $selectedStaff->name))->take(2)->map(fn($w) => strtoupper(substr($w, 0, 1)))->implode('');
@@ -2354,8 +2352,7 @@
                                         class="shrink-0 flex items-center gap-1.5 px-3 py-2 rounded-lg border text-xs font-medium transition"
                                         :class="copied ? 'border-green-300 bg-green-50 text-green-700' : 'border-gray-300 bg-white text-gray-700 hover:bg-gray-50'">
                                         <svg x-show="!copied" class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                                d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/>
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/>
                                         </svg>
                                         <svg x-show="copied" class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
@@ -2366,10 +2363,10 @@
                             </div>
 
                         @else
-                            {{-- ── "Todos" → link del negocio + todos los empleados ── --}}
+                            {{-- ── Agenda del negocio + todos los profesionales ── --}}
                             @php $portalUrl = route('portal.agenda', $sharedClient->portal_token); @endphp
 
-                            {{-- Link del negocio --}}
+                            {{-- Agenda del negocio --}}
                             <div>
                                 <div class="flex items-center gap-2 mb-2">
                                     <span class="text-xs font-semibold text-gray-500 uppercase tracking-wider">Agenda del negocio</span>
@@ -2401,8 +2398,7 @@
                                         class="shrink-0 flex items-center gap-1.5 px-3 py-2 rounded-lg border text-xs font-medium transition"
                                         :class="copied ? 'border-green-300 bg-green-50 text-green-700' : 'border-gray-300 bg-white text-gray-700 hover:bg-gray-50'">
                                         <svg x-show="!copied" class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                                d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/>
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/>
                                         </svg>
                                         <svg x-show="copied" class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
@@ -2412,11 +2408,11 @@
                                 </div>
                             </div>
 
-                            {{-- Links por empleado --}}
+                            {{-- Agenda personal de cada profesional --}}
                             @if($allStaffMembers->count())
                                 <div>
                                     <div class="flex items-center gap-2 mb-2">
-                                        <span class="text-xs font-semibold text-gray-500 uppercase tracking-wider">Agenda por empleado</span>
+                                        <span class="text-xs font-semibold text-gray-500 uppercase tracking-wider">Agenda personal por profesional</span>
                                         <div class="flex-1 h-px bg-gray-100"></div>
                                     </div>
                                     <div class="space-y-2">
@@ -2433,7 +2429,7 @@
                                                     </div>
                                                     <div class="min-w-0 flex-1">
                                                         <div class="text-sm font-semibold text-gray-900">{{ $sm->name }}</div>
-                                                        <div class="text-xs text-gray-400">Agenda personal · solo lectura</div>
+                                                        <div class="text-xs text-gray-400">Agenda personal · solo sus citas</div>
                                                     </div>
                                                     <a href="{{ $staffUrl }}" target="_blank"
                                                        class="shrink-0 text-xs text-blue-600 hover:text-blue-700 flex items-center gap-1 font-medium">
@@ -2453,8 +2449,7 @@
                                                         class="shrink-0 flex items-center gap-1.5 px-3 py-2 rounded-lg border text-xs font-medium transition"
                                                         :class="copied ? 'border-green-300 bg-green-50 text-green-700' : 'border-gray-300 bg-white text-gray-700 hover:bg-gray-50'">
                                                         <svg x-show="!copied" class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                                                d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/>
+                                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/>
                                                         </svg>
                                                         <svg x-show="copied" class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
@@ -2482,7 +2477,7 @@
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                 d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
                         </svg>
-                        El enlace es permanente y no requiere contraseña. Solo muestra las citas confirmadas del día actual en adelante.
+                        El enlace es permanente y no requiere contraseña. Muestra solo las citas del profesional.
                     </p>
                 </div>
             </div>
