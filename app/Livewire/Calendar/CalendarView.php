@@ -652,77 +652,36 @@ class CalendarView extends Component
             return;
         }
 
-        $to = ltrim($contact->phone, '+');
+        $to   = ltrim($contact->phone, '+');
+        $date = $appt->scheduled_at->locale('es')->isoFormat('dddd D [de] MMMM');
+        $time = $appt->scheduled_at->format('g:i A');
 
-        // Si el contacto nunca nos escribió, no hay ventana de 24hs activa.
-        // En ese caso usamos la plantilla aprobada en Meta en lugar de texto libre.
-        $hasInbound = \App\Models\Message::whereHas('conversation', function ($q) use ($client, $contact) {
-            $q->where('client_id', $client->id)->where('contact_id', $contact->id);
-        })->where('direction', 'inbound')->exists();
+        // Cuerpo legible que se guarda en el historial de la conversación
+        $body = "¡Hola! 👋 Te escribimos de {$client->name} recordamos que hoy tienes una cita con nosotros.\n\n💆 Servicio: {$service->name}\n🕐 Hora: {$date} {$time}\n\n¡Te esperamos! 😊";
 
         try {
-            if (!$hasInbound) {
-                // Contacto nuevo → plantilla de bienvenida
-                $body = "¡Hola! 👋 Bienvenido/a a {$client->name} Estamos aquí para ayudarte con todo lo que necesites. ¿En qué podemos ayudarte hoy? 😊";
-
-                $response = \Illuminate\Support\Facades\Http::withToken($client->wa_access_token)
-                    ->post("https://graph.facebook.com/v25.0/{$client->phone_number_id}/messages", [
-                        'messaging_product' => 'whatsapp',
-                        'to'                => $to,
-                        'type'              => 'template',
-                        'template'          => [
-                            'name'       => 'bienvenida_whatsapp',
-                            'language'   => ['code' => 'es'],
-                            'components' => [
-                                [
-                                    'type'       => 'body',
-                                    'parameters' => [
-                                        ['type' => 'text', 'text' => $client->name],
-                                    ],
+            $response = \Illuminate\Support\Facades\Http::withToken($client->wa_access_token)
+                ->post("https://graph.facebook.com/v25.0/{$client->phone_number_id}/messages", [
+                    'messaging_product' => 'whatsapp',
+                    'to'                => $to,
+                    'type'              => 'template',
+                    'template'          => [
+                        'name'       => 'recordatorios_negocios',
+                        'language'   => ['code' => 'es'],
+                        'components' => [
+                            [
+                                'type'       => 'body',
+                                'parameters' => [
+                                    ['type' => 'text', 'text' => $client->name],
+                                    ['type' => 'text', 'text' => $service->name],
+                                    ['type' => 'text', 'text' => $date],
+                                    ['type' => 'text', 'text' => $time],
                                 ],
                             ],
                         ],
-                    ])
-                    ->throw();
-
-                $waMessageId = $response->json('messages.0.id');
-
-                $this->waSuccess = "Mensaje de bienvenida enviado a {$contact->name}.";
-            } else {
-                // Contacto conocido → recordatorio de texto libre
-                $date = $appt->scheduled_at->locale('es')->isoFormat('dddd D [de] MMMM');
-                $time = $appt->scheduled_at->format('g:i A');
-
-                $lines = [
-                    "Hola {$contact->name} 👋",
-                    "",
-                    "Te recordamos tu cita en *{$client->name}*:",
-                    "📅 {$date} a las {$time} hs",
-                    "💆 {$service->name}",
-                ];
-
-                if ($client->address) {
-                    $lines[] = "📍 {$client->address}";
-                }
-
-                $lines[] = "";
-                $lines[] = "¡Te esperamos! 😊";
-
-                $body = implode("\n", $lines);
-
-                $response = \Illuminate\Support\Facades\Http::withToken($client->wa_access_token)
-                    ->post("https://graph.facebook.com/v25.0/{$client->phone_number_id}/messages", [
-                        'messaging_product' => 'whatsapp',
-                        'to'                => $to,
-                        'type'              => 'text',
-                        'text'              => ['body' => $body],
-                    ])
-                    ->throw();
-
-                $waMessageId = $response->json('messages.0.id');
-
-                $this->waSuccess = "Recordatorio enviado a {$contact->name}.";
-            }
+                    ],
+                ])
+                ->throw();
 
             // Guardar el mensaje en la conversación
             $conversation = \App\Models\Conversation::firstOrCreate(
@@ -734,7 +693,7 @@ class CalendarView extends Component
                 'conversation_id' => $conversation->id,
                 'direction'       => 'outbound',
                 'body'            => $body,
-                'wa_message_id'   => $waMessageId ?? null,
+                'wa_message_id'   => $response->json('messages.0.id'),
                 'type'            => 'text',
             ]);
 
@@ -742,6 +701,8 @@ class CalendarView extends Component
                 'last_message_at'   => now(),
                 'last_message_body' => $body,
             ]);
+
+            $this->waSuccess = "Recordatorio enviado a {$contact->name}.";
         } catch (\Throwable $e) {
             $responseBody = method_exists($e, 'response') ? $e->response?->body() : null;
             $this->waError = $responseBody
