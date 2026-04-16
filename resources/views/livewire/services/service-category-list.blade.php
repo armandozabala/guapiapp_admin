@@ -15,26 +15,129 @@
         </button>
     </div>
 
-    {{-- Filtro de negocio --}}
-    @if($clients->count() > 1)
-    <div class="mb-4 flex items-center gap-3">
-        <label class="text-sm text-gray-600 font-medium">Negocio:</label>
-        <select wire:model.live="filterClientId"
-            class="border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-indigo-500 bg-white">
-            <option value="">Todos</option>
-            @foreach($clients as $client)
-                <option value="{{ $client->id }}">{{ $client->name }}</option>
-            @endforeach
-        </select>
+    {{-- Filtros: negocio + sucursal --}}
+    <div class="mb-5 flex flex-wrap items-center gap-3">
+
+        {{-- Selector de negocio (solo si hay más de uno) --}}
+        @if($clients->count() > 1)
+        <div class="flex items-center gap-2">
+            <label class="text-sm text-gray-600 font-medium shrink-0">Negocio:</label>
+            <select wire:model.live="filterClientId"
+                class="border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-indigo-500 bg-white">
+                <option value="">Todos</option>
+                @foreach($clients as $client)
+                    <option value="{{ $client->id }}">{{ $client->name }}</option>
+                @endforeach
+            </select>
+        </div>
+        @endif
+
+        {{-- Selector de sucursal (aparece cuando hay negocio y tiene más de una sede) --}}
+        @if($filterClientId && $filterBranches->count() > 1)
+        @php
+            $mainFB  = $filterBranches->firstWhere('is_main', true);
+            $extraFB = $filterBranches->where('is_main', false)->values();
+        @endphp
+        <div x-data="{ openSede: false }" class="relative">
+            <button type="button" @click="openSede = !openSede"
+                class="flex items-center gap-2 border rounded-lg px-3 py-2 text-sm font-medium transition
+                    {{ $filterBranchId ? 'border-indigo-300 bg-indigo-50 text-indigo-800' : 'border-gray-300 bg-white text-gray-600 hover:bg-gray-50' }}">
+                <svg class="w-3.5 h-3.5 shrink-0 {{ $filterBranchId ? 'text-indigo-500' : 'text-gray-400' }}"
+                     fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                        d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"/>
+                </svg>
+                @if($filterBranchId)
+                    @php $activeFB = $filterBranches->firstWhere('id', $filterBranchId); @endphp
+                    <span>{{ $activeFB?->is_main ? 'Sede principal' : $activeFB?->name }}</span>
+                @else
+                    <span class="text-gray-500">Todas las sedes</span>
+                @endif
+                <svg class="w-3 h-3 text-gray-400 transition-transform" :class="openSede ? 'rotate-180' : ''"
+                     fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
+                </svg>
+            </button>
+
+            <div x-show="openSede" @click.outside="openSede = false"
+                 x-transition:enter="transition ease-out duration-100"
+                 x-transition:enter-start="opacity-0 scale-95"
+                 x-transition:enter-end="opacity-100 scale-100"
+                 class="absolute left-0 top-full mt-1 w-56 bg-white border border-gray-200 rounded-xl shadow-lg z-50 py-1.5">
+
+                {{-- Todas --}}
+                <button type="button" wire:click="$set('filterBranchId', null)" @click="openSede = false"
+                    class="w-full text-left px-3 py-2 text-sm flex items-center gap-2 transition
+                        {{ !$filterBranchId ? 'bg-gray-50 text-gray-900 font-semibold' : 'text-gray-500 hover:bg-gray-50' }}">
+                    <span class="flex-1">Todas las sedes</span>
+                    @if(!$filterBranchId)
+                        <svg class="w-3.5 h-3.5 text-indigo-600 shrink-0" fill="currentColor" viewBox="0 0 20 20">
+                            <path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd"/>
+                        </svg>
+                    @endif
+                </button>
+
+                {{-- Sede principal --}}
+                @if($mainFB)
+                <button type="button" wire:click="$set('filterBranchId', {{ $mainFB->id }})" @click="openSede = false"
+                    class="w-full text-left px-3 py-2 text-sm flex items-center gap-2 transition
+                        {{ (int)$filterBranchId === $mainFB->id ? 'bg-indigo-50 text-indigo-900 font-semibold' : 'text-gray-700 hover:bg-indigo-50' }}">
+                    <svg class="w-3.5 h-3.5 shrink-0 {{ (int)$filterBranchId === $mainFB->id ? 'text-indigo-500' : 'text-gray-400' }}"
+                         fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"/>
+                    </svg>
+                    <span class="flex-1 truncate">Sede principal</span>
+                    <span class="text-[10px] px-1.5 py-0.5 rounded-full bg-indigo-100 text-indigo-600 font-bold shrink-0">Principal</span>
+                    @if((int)$filterBranchId === $mainFB->id)
+                        <svg class="w-3.5 h-3.5 text-indigo-600 shrink-0" fill="currentColor" viewBox="0 0 20 20">
+                            <path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd"/>
+                        </svg>
+                    @endif
+                </button>
+                @endif
+
+                {{-- Sucursales adicionales --}}
+                @foreach($extraFB as $fb)
+                <button type="button" wire:click="$set('filterBranchId', {{ $fb->id }})" @click="openSede = false"
+                    class="w-full text-left px-3 py-2 text-sm flex items-center gap-2 transition
+                        {{ (int)$filterBranchId === $fb->id ? 'bg-gray-50 text-gray-900 font-semibold' : 'text-gray-600 hover:bg-gray-50' }}">
+                    <svg class="w-3.5 h-3.5 shrink-0 {{ (int)$filterBranchId === $fb->id ? 'text-gray-600' : 'text-gray-400' }}"
+                         fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75"
+                            d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z M15 11a3 3 0 11-6 0 3 3 0 016 0z"/>
+                    </svg>
+                    <span class="flex-1 truncate">{{ $fb->name }}</span>
+                    @if((int)$filterBranchId === $fb->id)
+                        <svg class="w-3.5 h-3.5 text-gray-600 shrink-0" fill="currentColor" viewBox="0 0 20 20">
+                            <path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd"/>
+                        </svg>
+                    @endif
+                </button>
+                @endforeach
+            </div>
+        </div>
+        @endif
+
+        {{-- Indicador: cuántos servicios hay para esta sede --}}
+        @if($filterBranchId)
+        @php $totalFiltered = $categories->sum(fn($c) => $c->services->count()) + $uncategorized->count(); @endphp
+        <span class="text-xs text-gray-400 font-medium">
+            {{ $totalFiltered }} {{ $totalFiltered === 1 ? 'servicio' : 'servicios' }} en esta sede
+        </span>
+        @endif
     </div>
-    @endif
 
     {{-- Acordeón de categorías --}}
     <div class="space-y-3">
 
         @forelse($categories as $category)
-        @php $isOpen = in_array($category->id, $openCategories); @endphp
-        <div class="border border-gray-200 rounded-xl overflow-hidden">
+        @php
+            $isOpen      = in_array($category->id, $openCategories);
+            $svcCount    = $category->services->count();
+            $hasNoSvcs   = $svcCount === 0 && $filterBranchId; // vacía por el filtro de sede
+        @endphp
+        <div class="border border-gray-200 rounded-xl overflow-hidden {{ $hasNoSvcs ? 'opacity-60' : '' }}">
 
             {{-- Category header --}}
             <div class="flex items-center gap-3 px-4 py-3 bg-white cursor-pointer hover:bg-gray-50 transition"
@@ -46,7 +149,11 @@
                 @endif
                 <div class="flex-1 min-w-0">
                     <span class="font-semibold text-gray-900 text-sm">{{ $category->name }}</span>
-                    <span class="text-xs text-gray-400 ml-2">{{ $category->services->count() }} servicio(s)</span>
+                    @if($hasNoSvcs)
+                        <span class="text-xs text-amber-500 ml-2 italic">Sin servicios en esta sede</span>
+                    @else
+                        <span class="text-xs text-gray-400 ml-2">{{ $svcCount }} {{ $svcCount === 1 ? 'servicio' : 'servicios' }}</span>
+                    @endif
                 </div>
                 <div class="flex items-center gap-1 shrink-0" wire:click.stop>
                     <button wire:click="openEditCategory({{ $category->id }})"
@@ -76,6 +183,23 @@
                             @if($service->price !== null)
                                 <span class="text-xs font-semibold text-indigo-600">${{ number_format((float)$service->price, 0, ',', '.') }}</span>
                             @endif
+                            {{-- Badge de sede: solo cuando no hay filtro activo (para identificar de qué sede es) --}}
+                            @if(!$filterBranchId)
+                                @if($service->branch)
+                                    <span class="inline-flex items-center gap-1 text-xs px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 border border-amber-100 font-medium"
+                                          title="Solo disponible en {{ $service->branch->name }}">
+                                        <svg class="w-2.5 h-2.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                                d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5"/>
+                                        </svg>
+                                        {{ $service->branch->name }}
+                                    </span>
+                                @else
+                                    <span class="text-xs px-2 py-0.5 rounded-full bg-gray-50 text-gray-400 border border-gray-100">
+                                        Todas las sedes
+                                    </span>
+                                @endif
+                            @endif
                             @if($service->staffMembers->isNotEmpty())
                                 <span class="inline-flex items-center gap-1 text-xs px-2 py-0.5 rounded-full bg-blue-50 text-blue-600 font-medium"
                                       title="{{ $service->staffMembers->pluck('name')->join(', ') }}">
@@ -100,7 +224,13 @@
                     </button>
                 </div>
                 @empty
-                <div class="px-5 py-4 text-xs text-gray-400 text-center">No hay servicios en esta categoría todavía</div>
+                <div class="px-5 py-4 text-xs text-gray-400 text-center">
+                    @if($filterBranchId)
+                        No hay servicios para esta sede en esta categoría
+                    @else
+                        No hay servicios en esta categoría todavía
+                    @endif
+                </div>
                 @endforelse
 
                 <div class="px-5 py-3 bg-gray-50 border-t border-gray-100">
@@ -109,7 +239,7 @@
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/>
                         </svg>
-                        Nuevo servicio
+                        Nuevo servicio{{ $filterBranchId ? ' en esta sede' : '' }}
                     </button>
                 </div>
             </div>

@@ -540,10 +540,20 @@ class BookingWizard extends Component
 
     public function render()
     {
-        // All active services for the selected branch/client
-        $services = ($this->selectedBranchId
-            ? Branch::find($this->selectedBranchId)?->activeServices()->with(['staffMembers', 'category'])->get() ?? collect()
-            : $this->client->activeServices()->with(['staffMembers', 'category'])->get());
+        // All active services for the selected branch/client.
+        // Services with branch_id = null are shared across all branches;
+        // services with a specific branch_id only appear for that branch.
+        $services = $this->selectedBranchId
+            ? Service::where('client_id', $this->client->id)
+                ->where('active', true)
+                ->where(function ($q) {
+                    $q->whereNull('branch_id')
+                      ->orWhere('branch_id', $this->selectedBranchId);
+                })
+                ->with(['staffMembers', 'category'])
+                ->orderBy('name')
+                ->get()
+            : $this->client->activeServices()->with(['staffMembers', 'category'])->get();
 
         // If staff is locked, only show services that staff member can perform
         if ($this->staffLocked && $this->selectedStaffId) {
@@ -567,9 +577,15 @@ class BookingWizard extends Component
         }
 
         // Categories that have at least one active service for this branch/client
-        $allServices = ($this->selectedBranchId
-            ? Branch::find($this->selectedBranchId)?->activeServices()->get() ?? collect()
-            : $this->client->activeServices()->get());
+        $allServices = $this->selectedBranchId
+            ? Service::where('client_id', $this->client->id)
+                ->where('active', true)
+                ->where(function ($q) {
+                    $q->whereNull('branch_id')
+                      ->orWhere('branch_id', $this->selectedBranchId);
+                })
+                ->get()
+            : $this->client->activeServices()->get();
 
         $categoryIds = $allServices->pluck('service_category_id')->filter()->unique();
         $categories  = ServiceCategory::whereIn('id', $categoryIds)

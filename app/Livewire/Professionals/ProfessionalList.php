@@ -15,7 +15,8 @@ class ProfessionalList extends Component
 {
     use WithFileUploads;
 
-    public ?int $filterClientId = null;
+    public ?int $filterClientId  = null;
+    public ?int $filterBranchId = null;
 
     public bool   $showForm    = false;
     public ?int   $editingId   = null;
@@ -238,10 +239,25 @@ class ProfessionalList extends Component
         return Client::where('tenant_id', $user->tenant_id)->pluck('id')->toArray();
     }
 
+    public function updatedFilterClientId(): void
+    {
+        $this->filterBranchId = null;
+    }
+
     public function getBranchesForSelectedClientProperty(): \Illuminate\Database\Eloquent\Collection
     {
         if (!$this->clientId) return collect();
         return Branch::where('client_id', $this->clientId)->where('active', true)->orderBy('name')->get();
+    }
+
+    public function getFilterBranchesProperty(): \Illuminate\Database\Eloquent\Collection
+    {
+        if (!$this->filterClientId) return new \Illuminate\Database\Eloquent\Collection();
+        return Branch::where('client_id', $this->filterClientId)
+            ->where('active', true)
+            ->orderByDesc('is_main')
+            ->orderBy('name')
+            ->get();
     }
 
     public function getServicesForSelectedClientProperty(): \Illuminate\Database\Eloquent\Collection
@@ -267,12 +283,14 @@ class ProfessionalList extends Component
         $professionals = StaffMember::with(['client', 'branch', 'services'])
             ->when(!$user->isSuperAdmin(), fn($q) => $q->whereIn('client_id', $clients->pluck('id')))
             ->when($this->filterClientId, fn($q) => $q->where('client_id', $this->filterClientId))
+            ->when($this->filterBranchId, fn($q) => $q->where('branch_id', $this->filterBranchId))
             ->orderBy('name')
             ->get();
 
         return view('livewire.professionals.professional-list', [
-            'professionals' => $professionals,
-            'clients'       => $clients,
+            'professionals'  => $professionals,
+            'clients'        => $clients,
+            'filterBranches' => $this->filterBranches,
         ]);
     }
 }

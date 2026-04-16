@@ -11,7 +11,8 @@ use Livewire\Component;
 
 class ServiceCategoryList extends Component
 {
-    public ?int $filterClientId = null;
+    public ?int $filterClientId  = null;
+    public ?int $filterBranchId = null;
 
     // Category form
     public bool   $showCategoryForm   = false;
@@ -74,6 +75,13 @@ class ServiceCategoryList extends Component
 
     // ── Category CRUD ──────────────────────────────────────
 
+    public function updatedFilterClientId(): void
+    {
+        $this->filterBranchId  = null;
+        $this->serviceClientId = $this->filterClientId;
+        $this->serviceBranchId = null;
+    }
+
     public function openCreateCategory(): void
     {
         $this->authorize('manage-services');
@@ -127,11 +135,13 @@ class ServiceCategoryList extends Component
     public function openCreateService(?int $categoryId = null): void
     {
         $this->authorize('manage-services');
-        $this->reset(['serviceName', 'serviceDuration', 'servicePrice', 'serviceBranchId', 'editingServiceId']);
+        $this->reset(['serviceName', 'serviceDuration', 'servicePrice', 'editingServiceId']);
         $this->serviceCategoryId = $categoryId;
         $this->serviceClientId   = $this->filterClientId
             ?? ServiceCategory::find($categoryId)?->client_id;
-        $this->showServiceForm   = true;
+        // Pre-fill branch from active filter so the service is created for the right sede
+        $this->serviceBranchId = $this->filterBranchId;
+        $this->showServiceForm  = true;
     }
 
     public function openEditService(int $id): void
@@ -218,8 +228,16 @@ class ServiceCategoryList extends Component
 
     public function getClientBranchesProperty(): \Illuminate\Database\Eloquent\Collection
     {
-        if (!$this->serviceClientId) return collect();
-        return Branch::where('client_id', $this->serviceClientId)->where('active', true)->orderBy('name')->get();
+        if (!$this->serviceClientId) return new \Illuminate\Database\Eloquent\Collection();
+        return Branch::where('client_id', $this->serviceClientId)->where('active', true)
+            ->orderByDesc('is_main')->orderBy('name')->get();
+    }
+
+    public function getFilterBranchesProperty(): \Illuminate\Database\Eloquent\Collection
+    {
+        if (!$this->filterClientId) return new \Illuminate\Database\Eloquent\Collection();
+        return Branch::where('client_id', $this->filterClientId)->where('active', true)
+            ->orderByDesc('is_main')->orderBy('name')->get();
     }
 
     public function getClientStaffProperty(): \Illuminate\Database\Eloquent\Collection
@@ -254,22 +272,41 @@ class ServiceCategoryList extends Component
             ? [$this->filterClientId]
             : ($tenantId ? $clients->pluck('id')->toArray() : null);
 
-        $categories = ServiceCategory::with(['services' => fn($q) => $q->with('staffMembers')->orderBy('name')])
+        $categories = ServiceCategory::with([
+            'services' => function ($q) use ($clientScope) {
+                $q->with(['staffMembers', 'branch'])
+                  ->when($clientScope, fn($q) => $q->whereIn('client_id', $clientScope))
+                  ->when($this->filterBranchId, function ($q) {
+                      $q->where(function ($inner) {
+                          $inner->whereNull('branch_id')
+                                ->orWhere('branch_id', $this->filterBranchId);
+                      });
+                  })
+                  ->orderBy('name');
+            },
+        ])
             ->when($clientScope, fn($q) => $q->whereIn('client_id', $clientScope))
             ->orderBy('order')
             ->orderBy('name')
             ->get();
 
-        $uncategorized = Service::with('staffMembers')
+        $uncategorized = Service::with(['staffMembers', 'branch'])
             ->whereNull('service_category_id')
             ->when($clientScope, fn($q) => $q->whereIn('client_id', $clientScope))
+            ->when($this->filterBranchId, function ($q) {
+                $q->where(function ($inner) {
+                    $inner->whereNull('branch_id')
+                          ->orWhere('branch_id', $this->filterBranchId);
+                });
+            })
             ->orderBy('name')
             ->get();
 
         return view('livewire.services.service-category-list', [
-            'categories'    => $categories,
-            'uncategorized' => $uncategorized,
-            'clients'       => $clients,
+            'categories'     => $categories,
+            'uncategorized'  => $uncategorized,
+            'clients'        => $clients,
+            'filterBranches' => $this->filterBranches,
         ]);
     }
 }
