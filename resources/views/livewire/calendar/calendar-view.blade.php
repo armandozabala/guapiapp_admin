@@ -1,7 +1,16 @@
 @php
     \Carbon\Carbon::setLocale('es');
-    $hourStart    = 8;   // 8am
-    $hourEnd      = 20;  // 8pm
+    // Dynamic hour range based on configured schedule
+    $activeSchedules = collect($scheduleByDow)->filter(fn($s) => $s && $s->active);
+    if ($activeSchedules->isNotEmpty()) {
+        $minOpen  = $activeSchedules->min(fn($s) => (int) explode(':', $s->opens_at)[0]);
+        $maxClose = $activeSchedules->max(fn($s) => (int) explode(':', $s->closes_at)[0]);
+        $hourStart = max(0, $minOpen);
+        $hourEnd   = min(24, $maxClose + 1); // +1 so the last slot (e.g. 20:00–21:00) is visible
+    } else {
+        $hourStart = 8;
+        $hourEnd   = 21;  // default: show until 9pm
+    }
     $hours        = range($hourStart, $hourEnd - 1);
     $pxPerHour    = $zoomLevel;
     $totalHeight  = count($hours) * $pxPerHour;

@@ -73,7 +73,7 @@ class ConversationSlide extends Component
         $conversation  = Conversation::with('client')->findOrFail($this->conversationId);
         $businessName  = $conversation->client->name ?? '';
 
-        $this->messageText = "¡Hola! 👋 Bienvenido/a a {$businessName}. Estamos aquí para ayudarte con todo lo que necesites. ¿En qué podemos ayudarte hoy? 😊";
+        $this->messageText = "¡Hola! 👋 Bienvenido/a a {$businessName} Estamos aquí para ayudarte con todo lo que necesites. ¿En qué podemos ayudarte hoy? 😊";
     }
 
     #[On('echo-private:conversation.{conversationId},MessageReceived')]

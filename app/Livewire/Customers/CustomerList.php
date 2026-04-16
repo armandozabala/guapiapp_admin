@@ -198,7 +198,7 @@ class CustomerList extends Component
                 'emoji'  => '🙌',
                 'title'  => 'Bienvenida',
                 'desc'   => 'Primer contacto con el negocio',
-                'body'   => '¡Hola! 👋 Bienvenido/a a {{nombre_negocio}}. Estamos aquí para ayudarte con todo lo que necesites. ¿En qué podemos ayudarte hoy? 😊',
+                'body'   => '¡Hola! 👋 Bienvenido/a a {{nombre_negocio}} Estamos aquí para ayudarte con todo lo que necesites. ¿En qué podemos ayudarte hoy? 😊',
             ],
             'sin_verte' => [
                 'emoji'  => '👋',

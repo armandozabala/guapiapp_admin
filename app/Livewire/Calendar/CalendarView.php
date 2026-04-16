@@ -663,7 +663,7 @@ class CalendarView extends Component
         try {
             if (!$hasInbound) {
                 // Contacto nuevo → plantilla de bienvenida
-                $body = "¡Hola! 👋 Bienvenido/a a {$client->name}. Estamos aquí para ayudarte con todo lo que necesites. ¿En qué podemos ayudarte hoy? 😊";
+                $body = "¡Hola! 👋 Bienvenido/a a {$client->name} Estamos aquí para ayudarte con todo lo que necesites. ¿En qué podemos ayudarte hoy? 😊";
 
                 $response = \Illuminate\Support\Facades\Http::withToken($client->wa_access_token)
                     ->post("https://graph.facebook.com/v25.0/{$client->phone_number_id}/messages", [
