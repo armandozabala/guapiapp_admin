@@ -209,13 +209,14 @@
                                     {{ $service->staffMembers->count() }} {{ $service->staffMembers->count() === 1 ? 'profesional' : 'profesionales' }}
                                 </span>
                             @else
-                                <span class="inline-flex items-center gap-1 text-xs px-2 py-0.5 rounded-full bg-amber-50 text-amber-600 border border-amber-100 font-medium"
-                                      title="Sin profesionales asignados: el servicio no mostrará profesional disponible en el portal. Asignalo desde Profesionales → pestaña Servicios">
+                                <a href="{{ route('professionals.index') }}" wire:navigate
+                                   title="Ir a Profesionales para asignar este servicio"
+                                   class="inline-flex items-center gap-1 text-xs px-2 py-0.5 rounded-full bg-amber-50 text-amber-600 border border-amber-100 font-medium hover:bg-amber-100 hover:border-amber-300 transition">
                                     <svg class="w-2.5 h-2.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/>
                                     </svg>
-                                    Sin profesional asignado
-                                </span>
+                                    Sin profesional asignado →
+                                </a>
                             @endif
                         </div>
                     </div>

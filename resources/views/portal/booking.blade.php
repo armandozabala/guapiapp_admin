@@ -71,6 +71,19 @@
         </p>
         @endif
 
+        {{-- Branch badge (solo cuando hay sucursal específica seleccionada) --}}
+        @if(!empty($branch))
+        <div style="display:inline-flex;align-items:center;gap:6px;background:rgba(255,255,255,0.15);border:1px solid rgba(255,255,255,0.25);border-radius:999px;padding:4px 12px;margin-bottom:8px">
+            <svg style="width:11px;height:11px;flex-shrink:0;color:rgba(199,210,254,0.85)" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                    d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"/>
+            </svg>
+            <span style="font-size:11px;font-weight:600;color:rgba(224,231,255,0.95)">
+                {{ $branch->is_main ? 'Sede principal' : $branch->name }}
+            </span>
+        </div>
+        @endif
+
         {{-- Address --}}
         @if($addr)
         <a href="https://maps.google.com/?q={{ urlencode($addr) }}"

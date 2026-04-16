@@ -568,6 +568,31 @@
                     <span class="hidden sm:inline">Nueva cita</span>
                 </button>
                 @if($filterClientId)
+                @php
+                    // Calcular URL del portal según sede o negocio seleccionado
+                    $calBookingUrl = null;
+                    if ($filterBranchId) {
+                        $calBranch = $branches->firstWhere('id', $filterBranchId);
+                        if ($calBranch?->portal_token) {
+                            $calBookingUrl = route('portal.booking.branch', $calBranch->portal_token);
+                        }
+                    } else {
+                        $calClient = $clients->firstWhere('id', $filterClientId);
+                        if ($calClient?->portal_token) {
+                            $calBookingUrl = route('portal.booking', $calClient->portal_token);
+                        }
+                    }
+                @endphp
+                @if($calBookingUrl)
+                <a href="{{ $calBookingUrl }}" target="_blank"
+                    title="{{ $filterBranchId ? 'Abrir portal de reservas de esta sede' : 'Abrir portal de reservas del negocio' }}"
+                    class="flex items-center gap-1.5 border border-indigo-200 text-indigo-600 bg-indigo-50 hover:bg-indigo-100 px-2.5 py-2 rounded-lg text-sm font-medium transition">
+                    <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/>
+                    </svg>
+                    <span class="hidden sm:inline">Reservas</span>
+                </a>
+                @endif
                 <button wire:click="openBlock"
                     class="flex items-center gap-1.5 bg-red-500 hover:bg-red-600 text-white px-2.5 py-2 rounded-lg text-sm font-semibold transition shadow-sm">
                     <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
