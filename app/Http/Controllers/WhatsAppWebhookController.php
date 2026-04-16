@@ -150,7 +150,7 @@ class WhatsAppWebhookController extends Controller
     {
         try {
             $meta = Http::withToken($accessToken)
-                ->get("https://graph.facebook.com/v20.0/{$mediaId}");
+                ->get("https://graph.facebook.com/v25.0/{$mediaId}");
 
             if (!$meta->successful()) {
                 logger()->warning("WA media meta fetch failed for {$mediaId}", ['status' => $meta->status()]);

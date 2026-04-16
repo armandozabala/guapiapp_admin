@@ -72,7 +72,7 @@ class SendAppointmentReminders extends Command
 
         try {
             Http::withToken($client->wa_access_token)
-                ->post("https://graph.facebook.com/v19.0/{$client->phone_number_id}/messages", [
+                ->post("https://graph.facebook.com/v25.0/{$client->phone_number_id}/messages", [
                     'messaging_product' => 'whatsapp',
                     'to'                => ltrim($contact->phone, '+'),
                     'type'              => 'text',
