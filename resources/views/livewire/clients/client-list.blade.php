@@ -83,7 +83,8 @@
                     Portal
                 </a>
 
-                {{-- Booking link: open in new tab --}}
+                {{-- Booking link --}}
+                @if($client->portal_token)
                 <a href="{{ route('portal.booking', $client->portal_token) }}" target="_blank"
                    class="inline-flex items-center gap-1 text-xs px-3 py-1.5 border border-emerald-200 text-emerald-600 rounded-lg hover:bg-emerald-50 transition font-medium">
                     <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -91,6 +92,7 @@
                     </svg>
                     Link reserva
                 </a>
+                @endif
 
                 @can('manage-clients')
                 <button wire:click="openEdit({{ $client->id }})"

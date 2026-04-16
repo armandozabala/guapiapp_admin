@@ -256,14 +256,19 @@ class BookingWizard extends Component
      */
     private function staffForService(int $serviceId): \Illuminate\Support\Collection
     {
+        $service = Service::with('staffMembers')->find($serviceId);
+
+        // If the service has no assigned professionals, return empty:
+        // no staff selection step will be shown and the appointment is created unassigned.
+        if (!$service || $service->staffMembers->isEmpty()) {
+            return collect();
+        }
+
+        // Only return the professionals explicitly assigned to this service
+        // (and that are active in the selected branch/client scope).
         $allStaff = $this->selectedBranchId
             ? Branch::find($this->selectedBranchId)?->activeStaffMembers()->get() ?? collect()
             : $this->client->activeStaffMembers()->get();
-
-        $service = Service::with('staffMembers')->find($serviceId);
-        if (!$service || $service->staffMembers->isEmpty()) {
-            return $allStaff;
-        }
 
         $assignedIds = $service->staffMembers->pluck('id');
         return $allStaff->filter(fn($s) => $assignedIds->contains($s->id))->values();
@@ -555,10 +560,12 @@ class BookingWizard extends Component
                 ->get()
             : $this->client->activeServices()->with(['staffMembers', 'category'])->get();
 
-        // If staff is locked, only show services that staff member can perform
+        // If staff is locked (booking via professional link), only show services
+        // explicitly assigned to that professional. Services with no assigned staff
+        // are excluded because we cannot guarantee this professional can do them.
         if ($this->staffLocked && $this->selectedStaffId) {
             $services = $services->filter(function ($service) {
-                if ($service->staffMembers->isEmpty()) return true;
+                if ($service->staffMembers->isEmpty()) return false;
                 return $service->staffMembers->pluck('id')->contains($this->selectedStaffId);
             })->values();
         }
