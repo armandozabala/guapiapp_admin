@@ -982,10 +982,86 @@
     @endphp
     <div class="flex-1 overflow-auto bg-white">
         @php
-            $staffColCount = $staffMembers->count() + ($hasUnassigned ? 1 : 0);
-            $minColWidth   = 140;
+            $staffColCount  = $staffMembers->count() + ($hasUnassigned ? 1 : 0);
+            $minColWidth    = 140;
+            $activeClient   = $clients->firstWhere('id', $filterClientId);
+            $staffDayHdr    = \Carbon\Carbon::parse($currentDate);
         @endphp
-        <div class="flex min-h-full" style="min-width: {{ 64 + $staffColCount * $minColWidth }}px">
+        <div class="flex flex-col min-h-full" style="min-width: {{ 64 + $staffColCount * $minColWidth }}px">
+
+            {{-- Sticky headers (date + staff columns) --}}
+            <div class="sticky top-0 z-30 bg-white shadow-sm shrink-0">
+                {{-- Fecha del día --}}
+                <div class="flex border-t border-gray-100">
+                    <div class="w-16 shrink-0 border-r border-gray-100 bg-white"></div>
+                    <div class="flex-1 py-2 px-3 flex items-center gap-2 {{ $staffDayHdr->isToday() ? 'bg-green-50' : 'bg-gray-50/60' }}">
+                        <span class="text-sm font-bold {{ $staffDayHdr->isToday() ? 'text-green-700' : 'text-gray-700' }} capitalize">
+                            {{ $staffDayHdr->isoFormat('dddd') }} {{ $staffDayHdr->format('j/m') }}
+                        </span>
+                        @if($staffDayHdr->isToday())
+                            <span class="text-xs bg-green-100 text-green-700 font-semibold px-2 py-0.5 rounded-full">Hoy</span>
+                        @endif
+                    </div>
+                </div>
+                {{-- Columnas por empleado --}}
+                <div class="flex border-t border-gray-100 bg-gray-50/40">
+                    <div class="w-16 shrink-0 border-r border-gray-100 bg-white"></div>
+                    @foreach($staffMembers as $staff)
+                    @php
+                        $sc = count($byStaff[$staff->id] ?? []);
+                        $staffBookingUrl = ($activeClient?->portal_token && $staff->portal_token)
+                            ? route('portal.booking.staff', [$activeClient->portal_token, $staff->portal_token])
+                            : null;
+                    @endphp
+                    <div class="shrink-0 w-[calc((100vw-4rem)/2)] sm:w-auto sm:shrink sm:flex-1 border-r border-gray-100 last:border-r-0 py-3 flex flex-col items-center gap-1.5"
+                         style="min-width: {{ $minColWidth }}px">
+                        @if($staff->avatar_path)
+                            <img src="{{ asset('uploads/' . $staff->avatar_path) }}"
+                                 alt="{{ $staff->name }}"
+                                 class="w-10 h-10 rounded-full object-cover ring-2 ring-white shadow-sm shrink-0">
+                        @else
+                            <div class="w-10 h-10 rounded-full flex items-center justify-center text-white text-sm font-bold ring-2 ring-white shadow-sm shrink-0"
+                                 style="background-color: {{ $staff->color }}">
+                                {{ strtoupper(mb_substr($staff->name, 0, 1)) }}
+                            </div>
+                        @endif
+                        <span class="text-xs font-semibold text-gray-800 truncate px-2 max-w-full leading-tight text-center">{{ $staff->name }}</span>
+                        <span class="text-[10px] font-medium {{ $sc > 0 ? 'text-indigo-500' : 'text-gray-300' }} leading-none">
+                            {{ $sc > 0 ? $sc . ' ' . ($sc === 1 ? 'cita' : 'citas') : 'libre' }}
+                        </span>
+                        @if($staffBookingUrl)
+                        <button wire:click="openShareForStaff({{ $staff->id }})"
+                            class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-medium bg-gray-100 text-gray-500 hover:bg-indigo-50 hover:text-indigo-600 transition mt-0.5"
+                            title="Compartir link de reserva">
+                            <svg class="w-3 h-3 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                    d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z"/>
+                            </svg>
+                            Compartir
+                        </button>
+                        @endif
+                    </div>
+                    @endforeach
+                    @if($hasUnassigned)
+                    @php $sc = count($byStaff[0]); @endphp
+                    <div class="shrink-0 w-[calc((100vw-4rem)/2)] sm:w-auto sm:shrink sm:flex-1 border-r border-gray-100 last:border-r-0 py-3 flex flex-col items-center gap-1.5"
+                         style="min-width: {{ $minColWidth }}px">
+                        <div class="w-10 h-10 rounded-full bg-gray-200 ring-2 ring-white shadow-sm flex items-center justify-center shrink-0">
+                            <svg class="w-5 h-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/>
+                            </svg>
+                        </div>
+                        <span class="text-xs font-semibold text-gray-400 truncate px-2 leading-tight text-center">Sin asignar</span>
+                        <span class="text-[10px] font-medium {{ $sc > 0 ? 'text-amber-500' : 'text-gray-300' }} leading-none">
+                            {{ $sc > 0 ? $sc . ' ' . ($sc === 1 ? 'cita' : 'citas') : 'libre' }}
+                        </span>
+                    </div>
+                    @endif
+                </div>
+            </div>
+
+            {{-- Body: hour labels + columnas --}}
+            <div class="flex flex-1">
 
             {{-- Hour labels --}}
             <div class="w-16 shrink-0 bg-white border-r border-gray-100 z-10 sticky left-0">
@@ -1013,7 +1089,7 @@
                     $sAppts    = collect($byStaff[$staff->id] ?? []);
                     $sLayout   = $computeColumnLayout($sAppts->all());
                 @endphp
-                <div class="flex-1 border-r border-gray-100 last:border-r-0 relative {{ $staffIsToday ? 'bg-green-50/20' : 'bg-white' }}"
+                <div class="shrink-0 w-[calc((100vw-4rem)/2)] sm:w-auto sm:shrink sm:flex-1 border-r border-gray-100 last:border-r-0 relative {{ $staffIsToday ? 'bg-green-50/20' : 'bg-white' }}"
                      style="min-height: {{ $totalHeight + 12 }}px; min-width: {{ $minColWidth }}px">
 
                     <div class="h-3"></div>
@@ -1115,7 +1191,7 @@
                     $sAppts  = collect($byStaff[0]);
                     $sLayout = $computeColumnLayout($sAppts->all());
                 @endphp
-                <div class="flex-1 border-r border-gray-100 last:border-r-0 relative bg-gray-50/30"
+                <div class="shrink-0 w-[calc((100vw-4rem)/2)] sm:w-auto sm:shrink sm:flex-1 border-r border-gray-100 last:border-r-0 relative bg-gray-50/30"
                      style="min-height: {{ $totalHeight + 12 }}px; min-width: {{ $minColWidth }}px">
                     <div class="h-3"></div>
                     @foreach($hours as $h)
@@ -1138,6 +1214,7 @@
                 </div>
             @endif
 
+            </div> {{-- close body row --}}
         </div>
     </div>
 

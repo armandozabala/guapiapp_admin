@@ -19,9 +19,9 @@
                 <span class="text-gray-700 font-semibold">Negocios</span>
             @endif
         </div>
-        <div class="flex items-center gap-2 flex-wrap">
+        <div class="w-full sm:w-auto flex items-center gap-2 flex-wrap">
             <select wire:model.live="period"
-                class="border border-gray-300 rounded-xl px-3 py-2 text-sm text-gray-700 focus:ring-2 focus:ring-indigo-500 outline-none">
+                class="w-full sm:w-auto border border-gray-300 rounded-xl px-3 py-2 text-sm text-gray-700 focus:ring-2 focus:ring-indigo-500 outline-none">
                 <option value="month">Este mes</option>
                 <option value="prev_month">Mes anterior</option>
                 <option value="3months">Últimos 3 meses</option>
@@ -31,15 +31,15 @@
     </div>
 
     {{-- ── Filtros en cascada ──────────────────────────────────── --}}
-    <div class="bg-gray-50 rounded-2xl border border-gray-200 p-4">
-        <div class="flex flex-wrap gap-4">
+    <div class="bg-gray-50 rounded-2xl border border-gray-200 p-3 sm:p-4">
+        <div class="flex flex-col sm:flex-row sm:flex-wrap gap-3 sm:gap-4">
             @if(!auth()->user()->isSuperAdmin() && $clients->count() <= 1)
                 {{-- Solo un negocio: no mostrar selector --}}
             @else
-                <div>
+                <div class="w-full sm:w-auto">
                     <label class="block text-xs font-semibold text-gray-500 mb-1.5">Negocio</label>
                     <select wire:model.live="clientId"
-                        class="border border-gray-300 rounded-xl px-3 py-2 text-sm text-gray-700 focus:ring-2 focus:ring-indigo-500 outline-none min-w-40">
+                        class="w-full sm:w-auto sm:min-w-40 border border-gray-300 rounded-xl px-3 py-2 text-sm text-gray-700 focus:ring-2 focus:ring-indigo-500 outline-none">
                         <option value="">Todos los negocios</option>
                         @foreach($clients as $c)
                             <option value="{{ $c->id }}">{{ $c->name }}</option>
@@ -49,11 +49,11 @@
             @endif
 
             @if($clientId && $branches->count() > 0)
-                <div class="flex items-center gap-2 self-end pb-0.5 text-gray-300">›</div>
-                <div>
+                <div class="hidden sm:flex items-center gap-2 self-end pb-0.5 text-gray-300">›</div>
+                <div class="w-full sm:w-auto">
                     <label class="block text-xs font-semibold text-gray-500 mb-1.5">Sucursal</label>
                     <select wire:model.live="branchId"
-                        class="border border-gray-300 rounded-xl px-3 py-2 text-sm text-gray-700 focus:ring-2 focus:ring-indigo-500 outline-none min-w-40">
+                        class="w-full sm:w-auto sm:min-w-40 border border-gray-300 rounded-xl px-3 py-2 text-sm text-gray-700 focus:ring-2 focus:ring-indigo-500 outline-none">
                         <option value="">Todas las sucursales</option>
                         @foreach($branches as $b)
                             <option value="{{ $b->id }}">{{ $b->name }}</option>
@@ -63,11 +63,11 @@
             @endif
 
             @if($clientId && $staffMembers->count() > 0)
-                <div class="flex items-center gap-2 self-end pb-0.5 text-gray-300">›</div>
-                <div>
+                <div class="hidden sm:flex items-center gap-2 self-end pb-0.5 text-gray-300">›</div>
+                <div class="w-full sm:w-auto">
                     <label class="block text-xs font-semibold text-gray-500 mb-1.5">Empleado</label>
                     <select wire:model.live="staffId"
-                        class="border border-gray-300 rounded-xl px-3 py-2 text-sm text-gray-700 focus:ring-2 focus:ring-indigo-500 outline-none min-w-40">
+                        class="w-full sm:w-auto sm:min-w-40 border border-gray-300 rounded-xl px-3 py-2 text-sm text-gray-700 focus:ring-2 focus:ring-indigo-500 outline-none">
                         <option value="">Todos los empleados</option>
                         @foreach($staffMembers as $s)
                             <option value="{{ $s->id }}">{{ $s->name }}</option>
