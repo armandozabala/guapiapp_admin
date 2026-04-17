@@ -1,13 +1,13 @@
-<div class="p-6 overflow-auto h-full">
+<div class="p-3 sm:p-6 overflow-auto h-full">
 
     {{-- Header --}}
-    <div class="flex flex-wrap justify-between items-center gap-3 mb-6">
-        <div>
-            <h1 class="text-xl font-bold text-gray-900">Profesionales</h1>
-            <p class="text-sm text-gray-500 mt-0.5">Gestiona el equipo de trabajo</p>
+    <div class="flex flex-wrap justify-between items-center gap-3 mb-4 sm:mb-6">
+        <div class="min-w-0">
+            <h1 class="text-lg sm:text-xl font-bold text-gray-900">Profesionales</h1>
+            <p class="text-xs sm:text-sm text-gray-500 mt-0.5">Gestiona el equipo de trabajo</p>
         </div>
         <button wire:click="openCreate"
-            class="flex items-center gap-2 bg-indigo-600 text-white px-4 py-2 rounded-lg hover:bg-indigo-700 transition text-sm font-medium">
+            class="flex items-center gap-2 bg-indigo-600 text-white px-3 sm:px-4 py-2 rounded-lg hover:bg-indigo-700 transition text-sm font-medium shrink-0">
             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/>
             </svg>
@@ -170,9 +170,9 @@
     @endif
 
     {{-- Lista --}}
-    <div class="space-y-3">
+    <div class="space-y-2.5 sm:space-y-3">
         @forelse($professionals as $professional)
-            <div class="bg-white border border-gray-200 rounded-xl p-4 hover:shadow-sm transition">
+            <div class="bg-white border border-gray-200 rounded-xl p-3 sm:p-4 hover:shadow-sm transition">
                 <div class="flex items-start gap-3">
                     <div class="w-10 h-10 rounded-full shrink-0 overflow-hidden flex items-center justify-center font-semibold text-sm text-white"
                          style="{{ $professional->avatar_path ? '' : 'background-color: '.$professional->color.';' }}">
@@ -184,15 +184,15 @@
                     </div>
 
                     <div class="flex-1 min-w-0">
-                        <div class="flex items-center gap-2 flex-wrap">
-                            <span class="font-semibold text-gray-900 text-sm">{{ $professional->name }}</span>
-                            <span class="inline-flex items-center gap-1 text-xs font-medium px-2 py-0.5 rounded-full
+                        <div class="flex items-start gap-2 flex-wrap">
+                            <span class="font-semibold text-gray-900 text-sm truncate flex-1 min-w-0">{{ $professional->name }}</span>
+                            <span class="inline-flex items-center gap-1 text-[10px] sm:text-xs font-medium px-2 py-0.5 rounded-full shrink-0
                                 {{ $professional->active ? 'bg-green-100 text-green-700' : 'bg-gray-100 text-gray-500' }}">
                                 <span class="w-1.5 h-1.5 rounded-full {{ $professional->active ? 'bg-green-500' : 'bg-gray-400' }}"></span>
                                 {{ $professional->active ? 'Activo' : 'Inactivo' }}
                             </span>
                         </div>
-                        <div class="text-xs text-gray-400 mt-0.5">
+                        <div class="text-xs text-gray-400 mt-0.5 truncate">
                             {{ $professional->client?->name }}
                             @if($professional->branch) · {{ $professional->branch->name }} @endif
                         </div>
@@ -209,33 +209,53 @@
                     </div>
                 </div>
 
-                <div class="mt-3 pt-3 border-t border-gray-100 flex items-center gap-2 flex-wrap">
+                <div class="mt-3 pt-3 border-t border-gray-100 flex items-center gap-1.5 sm:gap-2 flex-wrap">
                     <button wire:click="openEdit({{ $professional->id }})"
-                        class="text-xs px-3 py-1.5 border border-gray-200 rounded-lg hover:bg-gray-50 text-gray-700 transition font-medium">
-                        Editar
+                        class="flex items-center gap-1 text-xs px-2.5 sm:px-3 py-1.5 border border-gray-200 rounded-lg hover:bg-gray-50 text-gray-700 transition font-medium"
+                        title="Editar">
+                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/>
+                        </svg>
+                        <span>Editar</span>
                     </button>
                     <button wire:click="toggleActive({{ $professional->id }})"
-                        class="text-xs px-3 py-1.5 border border-gray-200 rounded-lg hover:bg-gray-50 text-gray-700 transition font-medium">
-                        {{ $professional->active ? 'Desactivar' : 'Activar' }}
+                        class="flex items-center gap-1 text-xs px-2.5 sm:px-3 py-1.5 border border-gray-200 rounded-lg hover:bg-gray-50 text-gray-700 transition font-medium"
+                        title="{{ $professional->active ? 'Desactivar' : 'Activar' }}">
+                        @if($professional->active)
+                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 9v6m4-6v6m7-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                            </svg>
+                            <span class="hidden sm:inline">Desactivar</span>
+                            <span class="sm:hidden">Pausar</span>
+                        @else
+                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                            </svg>
+                            <span>Activar</span>
+                        @endif
                     </button>
 
                     {{-- Link de reserva del profesional --}}
                     @if($professional->portal_token && $professional->client?->portal_token)
                     <a href="{{ route('portal.booking.staff', [$professional->client->portal_token, $professional->portal_token]) }}"
                        target="_blank"
-                       class="inline-flex items-center gap-1.5 text-xs px-3 py-1.5 border border-indigo-200 text-indigo-600 rounded-lg hover:bg-indigo-50 transition font-medium"
+                       class="inline-flex items-center gap-1 text-xs px-2.5 sm:px-3 py-1.5 border border-indigo-200 text-indigo-600 rounded-lg hover:bg-indigo-50 transition font-medium"
                        title="Abrir portal de reservas de este profesional">
                         <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                 d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/>
                         </svg>
-                        Reservar
+                        <span>Reservar</span>
                     </a>
                     @endif
 
                     <button wire:click="askDelete({{ $professional->id }})"
-                        class="text-xs px-3 py-1.5 border border-red-200 text-red-600 rounded-lg hover:bg-red-50 transition font-medium ml-auto">
-                        Eliminar
+                        class="flex items-center justify-center w-8 h-8 sm:w-auto sm:h-auto sm:px-3 sm:py-1.5 sm:gap-1 border border-red-200 text-red-600 rounded-lg hover:bg-red-50 transition font-medium sm:ml-auto text-xs"
+                        title="Eliminar">
+                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
+                        </svg>
+                        <span class="hidden sm:inline">Eliminar</span>
                     </button>
                 </div>
             </div>
@@ -266,10 +286,10 @@
                  x-transition:enter-end="opacity-100 scale-100">
 
                 {{-- Header con avatar --}}
-                <div class="flex items-center gap-4 px-6 py-5 border-b shrink-0">
+                <div class="flex items-center gap-3 sm:gap-4 px-4 sm:px-6 py-4 sm:py-5 border-b shrink-0">
                     {{-- Avatar con overlay de cámara --}}
                     <label class="relative cursor-pointer shrink-0 group">
-                        <div class="w-16 h-16 rounded-full overflow-hidden flex items-center justify-center font-bold text-2xl text-white ring-2 ring-gray-100 shadow-sm"
+                        <div class="w-12 h-12 sm:w-16 sm:h-16 rounded-full overflow-hidden flex items-center justify-center font-bold text-lg sm:text-2xl text-white ring-2 ring-gray-100 shadow-sm"
                              style="background-color: {{ $color ?: '#6366f1' }}">
                             @if($photo)
                                 <img src="{{ $photo->temporaryUrl() }}" class="w-full h-full object-cover">
@@ -290,13 +310,13 @@
 
                     {{-- Nombre + subtítulo --}}
                     <div class="flex-1 min-w-0">
-                        <h2 class="text-base font-semibold text-gray-900">
+                        <h2 class="text-sm sm:text-base font-semibold text-gray-900 truncate">
                             {{ $editingId ? 'Editar profesional' : 'Nuevo profesional' }}
                         </h2>
                         <p class="text-xs text-gray-400 mt-0.5 truncate">
                             {{ $name ?: ($editingId ? 'Sin nombre' : 'Agrega un nuevo integrante al equipo') }}
                         </p>
-                        <p class="text-[10px] text-gray-300 mt-1">Click en el avatar para cambiar foto · PNG, JPG · máx 2MB</p>
+                        <p class="hidden sm:block text-[10px] text-gray-300 mt-1">Click en el avatar para cambiar foto · PNG, JPG · máx 2MB</p>
                     </div>
 
                     <button wire:click="$set('showForm', false)" class="p-2 text-gray-400 hover:text-gray-600 hover:bg-gray-100 rounded-lg transition shrink-0">
@@ -307,19 +327,19 @@
                 </div>
 
                 {{-- Tabs --}}
-                <div class="flex gap-0 px-6 border-b border-gray-200 shrink-0">
+                <div class="flex gap-0 px-2 sm:px-6 border-b border-gray-200 shrink-0 overflow-x-auto [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
                     <button type="button" @click="tab = 'perfil'"
-                        class="px-4 py-2.5 text-sm font-medium border-b-2 transition-colors -mb-px"
+                        class="shrink-0 px-3 sm:px-4 py-2.5 text-sm font-medium border-b-2 transition-colors -mb-px"
                         :class="tab === 'perfil' ? 'border-indigo-500 text-indigo-600' : 'border-transparent text-gray-500 hover:text-gray-700'">
                         Perfil
                     </button>
                     <button type="button" @click="tab = 'asignacion'"
-                        class="px-4 py-2.5 text-sm font-medium border-b-2 transition-colors -mb-px"
+                        class="shrink-0 px-3 sm:px-4 py-2.5 text-sm font-medium border-b-2 transition-colors -mb-px"
                         :class="tab === 'asignacion' ? 'border-indigo-500 text-indigo-600' : 'border-transparent text-gray-500 hover:text-gray-700'">
                         Asignación
                     </button>
                     <button type="button" @click="tab = 'servicios'"
-                        class="px-4 py-2.5 text-sm font-medium border-b-2 transition-colors -mb-px"
+                        class="shrink-0 px-3 sm:px-4 py-2.5 text-sm font-medium border-b-2 transition-colors -mb-px"
                         :class="tab === 'servicios' ? 'border-indigo-500 text-indigo-600' : 'border-transparent text-gray-500 hover:text-gray-700'">
                         Servicios
                         @if(count($selectedServiceIds) > 0)
@@ -327,7 +347,7 @@
                         @endif
                     </button>
                     <button type="button" @click="tab = 'horario'"
-                        class="px-4 py-2.5 text-sm font-medium border-b-2 transition-colors -mb-px"
+                        class="shrink-0 px-3 sm:px-4 py-2.5 text-sm font-medium border-b-2 transition-colors -mb-px"
                         :class="tab === 'horario' ? 'border-indigo-500 text-indigo-600' : 'border-transparent text-gray-500 hover:text-gray-700'">
                         Horario
                     </button>
@@ -338,7 +358,7 @@
                     <form wire:submit="save" id="prof-form-modal">
 
                         {{-- ── TAB: Perfil ── --}}
-                        <div x-show="tab === 'perfil'" class="px-6 py-5 space-y-4">
+                        <div x-show="tab === 'perfil'" class="px-4 sm:px-6 py-4 sm:py-5 space-y-4">
 
                             {{-- Nombre --}}
                             <div>
@@ -403,7 +423,7 @@
                         </div>
 
                         {{-- ── TAB: Asignación ── --}}
-                        <div x-show="tab === 'asignacion'" class="px-6 py-5 space-y-4">
+                        <div x-show="tab === 'asignacion'" class="px-4 sm:px-6 py-4 sm:py-5 space-y-4">
                             <div>
                                 <label class="block text-sm font-medium text-gray-700 mb-1.5">
                                     Negocio <span class="text-red-500">*</span>
@@ -444,7 +464,7 @@
                         </div>
 
                         {{-- ── TAB: Servicios ── --}}
-                        <div x-show="tab === 'servicios'" class="px-6 py-5">
+                        <div x-show="tab === 'servicios'" class="px-4 sm:px-6 py-4 sm:py-5">
                             @if(!$clientId)
                                 <div class="text-center py-10 text-gray-400">
                                     <svg class="w-10 h-10 mx-auto mb-3 text-gray-200" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -615,14 +635,14 @@
                     </form>
 
                     {{-- ── TAB: Horario ── --}}
-                    <div x-show="tab === 'horario'" class="px-6 py-4">
+                    <div x-show="tab === 'horario'" class="px-4 sm:px-6 py-4">
                         <p class="text-xs font-semibold text-green-700 mb-3">Horario de atención</p>
                         <div class="space-y-1.5 mb-4">
                             @foreach([0=>'Domingo',1=>'Lunes',2=>'Martes',3=>'Miércoles',4=>'Jueves',5=>'Viernes',6=>'Sábado'] as $i => $dayName)
                             @php $isActive = $scheduleDays[$i]['active'] ?? false; @endphp
                             {{-- wire:key fuerza re-render completo de la fila cuando cambia el estado --}}
-                            <div class="flex items-center gap-3" wire:key="prof-sched-{{ $i }}-{{ $isActive ? '1' : '0' }}">
-                                <label class="flex items-center cursor-pointer gap-2 w-32 shrink-0">
+                            <div class="flex flex-wrap items-center gap-2 sm:gap-3" wire:key="prof-sched-{{ $i }}-{{ $isActive ? '1' : '0' }}">
+                                <label class="flex items-center cursor-pointer gap-2 w-28 sm:w-32 shrink-0">
                                     <div class="relative">
                                         <input type="checkbox" wire:model.live="scheduleDays.{{ $i }}.active" class="sr-only peer">
                                         <div class="w-8 h-4 bg-gray-200 rounded-full peer-checked:bg-green-500 transition"></div>
@@ -632,12 +652,12 @@
                                 </label>
 
                                 @if($isActive)
-                                <div class="flex items-center gap-1.5 text-sm">
+                                <div class="flex items-center gap-1.5 text-sm flex-1 sm:flex-initial">
                                     <input wire:model="scheduleDays.{{ $i }}.opens_at" type="time"
-                                        class="border border-gray-200 rounded-lg px-2 py-1 text-sm focus:ring-1 focus:ring-green-500 outline-none bg-white">
+                                        class="flex-1 sm:flex-initial border border-gray-200 rounded-lg px-2 py-1 text-sm focus:ring-1 focus:ring-green-500 outline-none bg-white">
                                     <span class="text-gray-400 text-xs">→</span>
                                     <input wire:model="scheduleDays.{{ $i }}.closes_at" type="time"
-                                        class="border border-gray-200 rounded-lg px-2 py-1 text-sm focus:ring-1 focus:ring-green-500 outline-none bg-white">
+                                        class="flex-1 sm:flex-initial border border-gray-200 rounded-lg px-2 py-1 text-sm focus:ring-1 focus:ring-green-500 outline-none bg-white">
                                 </div>
                                 @else
                                     <span class="text-xs text-gray-300 italic">No disponible</span>
@@ -662,7 +682,7 @@
                 </div>
 
                 {{-- Footer (visible en todos los tabs excepto Horario) --}}
-                <div x-show="tab !== 'horario'" class="px-6 py-4 border-t border-gray-100 shrink-0 flex gap-3">
+                <div x-show="tab !== 'horario'" class="px-4 sm:px-6 py-4 border-t border-gray-100 shrink-0 flex gap-3">
                     <button type="submit" form="prof-form-modal"
                         class="flex-1 bg-indigo-600 text-white px-4 py-2.5 rounded-lg hover:bg-indigo-700 transition text-sm font-medium"
                         wire:loading.attr="disabled" wire:loading.class="opacity-70">

@@ -990,7 +990,7 @@
         <div class="flex flex-col min-h-full" style="min-width: {{ 64 + $staffColCount * $minColWidth }}px">
 
             {{-- Sticky headers (date + staff columns) --}}
-            <div class="sticky top-0 z-30 bg-white shadow-sm shrink-0">
+            <div class="sticky top-0 z-[35] bg-white shadow-sm shrink-0">
                 {{-- Fecha del día --}}
                 <div class="flex border-t border-gray-100">
                     <div class="w-16 shrink-0 border-r border-gray-100 bg-white"></div>
@@ -1064,7 +1064,7 @@
             <div class="flex flex-1">
 
             {{-- Hour labels --}}
-            <div class="w-16 shrink-0 bg-white border-r border-gray-100 z-10 sticky left-0">
+            <div class="w-16 shrink-0 bg-white border-r border-gray-100 z-[33] sticky left-0">
                 <div class="h-3"></div>
                 @foreach($hours as $h)
                     @for($s = 0; $s < $slotsPerHr; $s++)
