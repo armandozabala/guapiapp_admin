@@ -203,15 +203,15 @@
         <div class="fixed inset-0 bg-black/50 z-40 flex items-center justify-center p-4" wire:click.self="cancelEdit">
             <div class="bg-white rounded-2xl shadow-2xl w-full max-w-md z-50">
 
-                <div class="flex items-center justify-between px-6 py-4 border-b border-gray-100">
-                    <div class="flex items-center gap-3">
-                        <div class="w-8 h-8 rounded-xl bg-green-100 flex items-center justify-center">
+                <div class="flex items-center justify-between px-4 sm:px-6 py-4 border-b border-gray-100">
+                    <div class="flex items-center gap-3 min-w-0">
+                        <div class="w-8 h-8 rounded-xl bg-green-100 flex items-center justify-center shrink-0">
                             <svg class="w-4 h-4 text-green-600" fill="currentColor" viewBox="0 0 24 24">
                                 <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413z"/>
                                 <path d="M12 0C5.373 0 0 5.373 0 12c0 2.126.558 4.121 1.533 5.851L.057 23.786a.5.5 0 00.616.637l6.059-1.527A11.94 11.94 0 0012 24c6.627 0 12-5.373 12-12S18.627 0 12 0zm0 22c-1.907 0-3.698-.51-5.24-1.397l-.373-.222-3.865.974.947-3.77-.239-.386A9.94 9.94 0 012 12C2 6.477 6.477 2 12 2s10 4.477 10 10-4.477 10-10 10z"/>
                             </svg>
                         </div>
-                        <h3 class="font-semibold text-gray-900">Credenciales de WhatsApp</h3>
+                        <h3 class="font-semibold text-gray-900 truncate">Credenciales de WhatsApp</h3>
                     </div>
                     <button wire:click="cancelEdit" class="p-1.5 text-gray-400 hover:text-gray-600 hover:bg-gray-100 rounded-lg transition">
                         <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -220,7 +220,20 @@
                     </button>
                 </div>
 
-                <div class="px-6 py-5 space-y-4">
+                <div class="px-4 sm:px-6 py-4 sm:py-5 space-y-4">
+                    @php $editReq = $requests->get($editClientId); @endphp
+                    @if($editReq?->requested_phone)
+                    <div class="flex items-center gap-2 px-3 py-2 rounded-xl bg-green-50 border border-green-100">
+                        <svg class="w-4 h-4 shrink-0 text-green-600" fill="currentColor" viewBox="0 0 24 24">
+                            <path d="M20 15.5c-1.25 0-2.45-.2-3.57-.57a1 1 0 00-1.02.24l-2.2 2.2a15.074 15.074 0 01-6.59-6.58l2.2-2.21a1 1 0 00.25-1.02A11.36 11.36 0 018.5 4a1 1 0 00-1-1H4a1 1 0 00-1 1 17 17 0 0017 17 1 1 0 001-1v-3.5a1 1 0 00-1-1z"/>
+                        </svg>
+                        <div class="flex-1 min-w-0">
+                            <p class="text-[10px] font-semibold uppercase tracking-wider text-green-700">Número registrado</p>
+                            <p class="text-sm font-semibold text-gray-800 truncate">{{ $editReq->requested_phone }}</p>
+                        </div>
+                    </div>
+                    @endif
+
                     <div>
                         <label class="block text-xs font-semibold text-gray-500 uppercase tracking-wider mb-1.5">
                             Phone Number ID <span class="text-red-500">*</span>
@@ -254,14 +267,14 @@
                     </div>
                 </div>
 
-                <div class="flex items-center justify-end gap-2 px-6 py-4 border-t border-gray-100">
+                <div class="flex items-center justify-end gap-2 px-4 sm:px-6 py-4 border-t border-gray-100">
                     <button wire:click="cancelEdit"
                         class="px-4 py-2.5 border border-gray-200 rounded-xl text-sm text-gray-600 hover:bg-gray-50 transition">
                         Cancelar
                     </button>
                     <button wire:click="saveEdit"
                         wire:loading.attr="disabled" wire:loading.class="opacity-70"
-                        class="px-6 py-2.5 bg-green-600 hover:bg-green-700 text-white rounded-xl text-sm font-semibold transition">
+                        class="flex-1 sm:flex-initial px-6 py-2.5 bg-green-600 hover:bg-green-700 text-white rounded-xl text-sm font-semibold transition">
                         <span wire:loading.remove wire:target="saveEdit">Guardar</span>
                         <span wire:loading wire:target="saveEdit">Guardando...</span>
                     </button>
