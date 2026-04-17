@@ -149,7 +149,7 @@
                  x-transition:enter-end="opacity-100 scale-100">
 
                 {{-- Header --}}
-                <div class="flex items-center justify-between px-6 py-4 border-b shrink-0">
+                <div class="flex items-center justify-between px-4 sm:px-6 py-4 border-b shrink-0">
                     <h2 class="text-base font-semibold text-gray-900">
                         {{ $editingId ? 'Editar negocio' : 'Nuevo negocio' }}
                     </h2>
@@ -163,16 +163,16 @@
 
                 {{-- Tabs (only when editing) --}}
                 @if($editingId)
-                <div class="flex border-b shrink-0 px-6 bg-gray-50">
+                <div class="flex border-b shrink-0 px-2 sm:px-6 bg-gray-50 overflow-x-auto [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
                     <button wire:click="setModalTab('info')"
-                        class="px-4 py-3 text-sm font-medium border-b-2 transition-colors
+                        class="shrink-0 px-3 sm:px-4 py-3 text-sm font-medium border-b-2 transition-colors
                             {{ $activeModalTab === 'info'
                                 ? 'border-indigo-500 text-indigo-600'
                                 : 'border-transparent text-gray-500 hover:text-gray-700' }}">
                         Info del negocio
                     </button>
                     <button wire:click="setModalTab('branches')"
-                        class="px-4 py-3 text-sm font-medium border-b-2 transition-colors
+                        class="shrink-0 px-3 sm:px-4 py-3 text-sm font-medium border-b-2 transition-colors
                             {{ $activeModalTab === 'branches'
                                 ? 'border-indigo-500 text-indigo-600'
                                 : 'border-transparent text-gray-500 hover:text-gray-700' }}">
@@ -184,7 +184,7 @@
                 {{-- Tab content --}}
                 <div class="overflow-y-auto flex-1">
                     @if($activeModalTab === 'info')
-                        <div class="p-6">
+                        <div class="p-4 sm:p-6">
                             <livewire:clients.client-form :clientId="$editingId" :key="'client-form-'.($editingId ?? 'new')" />
                         </div>
                     @elseif($activeModalTab === 'branches' && $editingId)

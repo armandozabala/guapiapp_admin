@@ -1,7 +1,7 @@
-<div class="p-5">
+<div class="p-3 sm:p-5">
 
     {{-- Header --}}
-    <div class="flex items-center justify-between mb-4">
+    <div class="flex items-center justify-between gap-2 mb-4">
         <div>
             <h3 class="font-semibold text-gray-900 text-sm">Sedes</h3>
             <p class="text-xs text-gray-400 mt-0.5">La sede principal es el negocio registrado. Podés agregar sedes adicionales.</p>
@@ -53,7 +53,8 @@
             {{ $editingId === $branch->id ? 'border-indigo-200 ring-1 ring-indigo-200' : 'border-gray-200' }}">
 
             {{-- Fila de la sucursal --}}
-            <div class="flex items-center gap-3 px-4 py-3 {{ !$branch->active ? 'opacity-60' : '' }}">
+            <div class="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3 px-3 sm:px-4 py-3 {{ !$branch->active ? 'opacity-60' : '' }}">
+              <div class="flex items-center gap-3 flex-1 min-w-0">
                 <div class="w-8 h-8 rounded-lg {{ $branch->is_main ? 'bg-indigo-100' : 'bg-gray-100' }} flex items-center justify-center shrink-0">
                     <svg class="w-4 h-4 {{ $branch->is_main ? 'text-indigo-600' : 'text-gray-500' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
@@ -100,8 +101,9 @@
                         <p class="text-xs text-gray-400 truncate mt-0.5">{{ $branch->address }}</p>
                     @endif
                 </div>
+              </div>
 
-                <div class="flex items-center gap-1 shrink-0">
+                <div class="flex items-center gap-1 shrink-0 flex-wrap sm:flex-nowrap sm:self-center justify-end">
                     {{-- Botón WhatsApp --}}
                     @if($branch->is_main)
                         {{-- Sede principal: WA viene del cliente, gestión en Ajustes --}}
@@ -216,8 +218,8 @@
                 <p class="text-xs font-semibold text-amber-700 mb-3">Horario de atención</p>
                 <div class="space-y-2 mb-3">
                     @foreach($dayNames as $i => $dayName)
-                    <div class="flex items-center gap-3">
-                        <label class="flex items-center cursor-pointer gap-2 w-28 shrink-0">
+                    <div class="flex flex-wrap items-center gap-2 sm:gap-3">
+                        <label class="flex items-center cursor-pointer gap-2 w-24 sm:w-28 shrink-0">
                             <div class="relative">
                                 <input type="checkbox" wire:model.live="scheduleDays.{{ $i }}.active" class="sr-only peer">
                                 <div class="w-8 h-4 bg-gray-200 rounded-full peer-checked:bg-green-500 transition"></div>
@@ -226,12 +228,12 @@
                             <span class="text-sm {{ ($scheduleDays[$i]['active'] ?? false) ? 'text-gray-900 font-medium' : 'text-gray-400' }}">{{ $dayName }}</span>
                         </label>
                         @if($scheduleDays[$i]['active'] ?? false)
-                        <div class="flex items-center gap-1.5 text-sm">
+                        <div class="flex items-center gap-1.5 text-sm flex-1 sm:flex-initial">
                             <input wire:model="scheduleDays.{{ $i }}.opens_at" type="time"
-                                class="border border-gray-200 rounded-lg px-2 py-1 text-sm focus:ring-1 focus:ring-green-500 outline-none bg-white">
+                                class="flex-1 sm:flex-initial border border-gray-200 rounded-lg px-2 py-1 text-sm focus:ring-1 focus:ring-green-500 outline-none bg-white">
                             <span class="text-gray-400 text-xs">→</span>
                             <input wire:model="scheduleDays.{{ $i }}.closes_at" type="time"
-                                class="border border-gray-200 rounded-lg px-2 py-1 text-sm focus:ring-1 focus:ring-green-500 outline-none bg-white">
+                                class="flex-1 sm:flex-initial border border-gray-200 rounded-lg px-2 py-1 text-sm focus:ring-1 focus:ring-green-500 outline-none bg-white">
                         </div>
                         @else
                             <span class="text-xs text-gray-300 italic">No disponible</span>
