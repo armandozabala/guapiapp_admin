@@ -10,8 +10,9 @@
         <div class="rounded-xl border transition-all
             {{ $ready ? 'border-green-200 bg-green-50' : ($active ? 'border-amber-200 bg-amber-50' : 'border-gray-200 bg-gray-50') }}">
 
-            <div class="flex items-center gap-3 px-4 py-3">
+            <div class="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3 px-3 sm:px-4 py-3">
 
+              <div class="flex items-start gap-3 flex-1 min-w-0">
                 {{-- Avatar --}}
                 <div class="w-9 h-9 rounded-lg flex items-center justify-center text-white text-sm font-bold shrink-0
                     {{ $ready ? 'bg-green-500' : ($active ? 'bg-amber-400' : 'bg-gray-400') }}">
@@ -20,36 +21,63 @@
 
                 {{-- Info --}}
                 <div class="flex-1 min-w-0">
-                    <div class="text-sm font-semibold text-gray-900 truncate">{{ $client->name }}</div>
-                    <div class="text-xs mt-0.5">
+                    <div class="flex items-center gap-2 flex-wrap">
+                        <span class="text-sm font-semibold text-gray-900 truncate">{{ $client->name }}</span>
                         @if($ready)
-                            <span class="flex items-center gap-1 text-green-600">
-                                <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
-                                </svg>
-                                WhatsApp activo · ID: <span class="font-mono">{{ $client->phone_number_id }}</span>
+                            <span class="inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-full bg-green-100 text-green-700 shrink-0">
+                                <span class="w-1.5 h-1.5 rounded-full bg-green-500"></span>
+                                Activo
                             </span>
                         @elseif($active)
-                            <span class="flex items-center gap-1 text-amber-600">
-                                <svg class="w-3 h-3 animate-spin" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
-                                </svg>
-                                {{ $req->statusLabel() }} · Número: {{ $req->requested_phone }}
+                            <span class="inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-full shrink-0
+                                {{ $req->status === 'processing' ? 'bg-blue-100 text-blue-700' : 'bg-amber-100 text-amber-700' }}">
+                                <span class="w-1.5 h-1.5 rounded-full animate-pulse
+                                    {{ $req->status === 'processing' ? 'bg-blue-500' : 'bg-amber-500' }}"></span>
+                                {{ $req->statusLabel() }}
                             </span>
                         @elseif($req && $req->status === 'rejected')
-                            <span class="text-red-500">Solicitud rechazada — podés enviar una nueva</span>
+                            <span class="inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-full bg-red-100 text-red-700 shrink-0">
+                                Rechazada
+                            </span>
+                        @endif
+                    </div>
+                    <div class="mt-1 space-y-0.5">
+                        @if($ready)
+                            @if($req?->requested_phone)
+                            <div class="flex items-center gap-1.5 text-xs text-gray-600">
+                                <svg class="w-3 h-3 shrink-0 text-gray-400" fill="currentColor" viewBox="0 0 24 24">
+                                    <path d="M20 15.5c-1.25 0-2.45-.2-3.57-.57a1 1 0 00-1.02.24l-2.2 2.2a15.074 15.074 0 01-6.59-6.58l2.2-2.21a1 1 0 00.25-1.02A11.36 11.36 0 018.5 4a1 1 0 00-1-1H4a1 1 0 00-1 1 17 17 0 0017 17 1 1 0 001-1v-3.5a1 1 0 00-1-1z"/>
+                                </svg>
+                                <span class="font-medium truncate">{{ $req->requested_phone }}</span>
+                            </div>
+                            @endif
+                            <div class="flex items-center gap-1.5 text-xs text-gray-500">
+                                <span class="text-[10px] font-semibold uppercase tracking-wide text-gray-400 shrink-0">ID</span>
+                                <span class="font-mono truncate text-[11px]">{{ $client->phone_number_id }}</span>
+                            </div>
+                        @elseif($active)
+                            @if($req?->requested_phone)
+                            <div class="flex items-center gap-1.5 text-xs text-gray-600">
+                                <svg class="w-3 h-3 shrink-0 text-gray-400" fill="currentColor" viewBox="0 0 24 24">
+                                    <path d="M20 15.5c-1.25 0-2.45-.2-3.57-.57a1 1 0 00-1.02.24l-2.2 2.2a15.074 15.074 0 01-6.59-6.58l2.2-2.21a1 1 0 00.25-1.02A11.36 11.36 0 018.5 4a1 1 0 00-1-1H4a1 1 0 00-1 1 17 17 0 0017 17 1 1 0 001-1v-3.5a1 1 0 00-1-1z"/>
+                                </svg>
+                                <span class="font-medium truncate">{{ $req->requested_phone }}</span>
+                            </div>
+                            @endif
+                        @elseif($req && $req->status === 'rejected')
+                            <span class="text-xs text-red-500">Podés enviar una nueva solicitud</span>
                         @else
-                            <span class="text-gray-400">Sin WhatsApp configurado</span>
+                            <span class="text-xs text-gray-400">Sin WhatsApp configurado</span>
                         @endif
                     </div>
                 </div>
+              </div>
 
                 {{-- Acciones --}}
-                <div class="flex items-center gap-1.5 shrink-0">
+                <div class="flex items-center gap-1.5 shrink-0 sm:self-center justify-end">
                     @if($ready)
-                        <span class="text-xs font-semibold px-2 py-1 rounded-full bg-green-100 text-green-700 mr-1">Activo</span>
                         <button wire:click="openEdit({{ $client->id }})"
-                            class="p-1.5 text-gray-400 hover:text-indigo-600 hover:bg-indigo-50 rounded-lg transition"
+                            class="flex items-center justify-center w-8 h-8 text-gray-500 hover:text-indigo-600 hover:bg-indigo-50 border border-gray-200 rounded-lg transition"
                             title="Editar credenciales">
                             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
@@ -57,24 +85,19 @@
                             </svg>
                         </button>
                         <button wire:click="confirmDisconnect({{ $client->id }}, '{{ addslashes($client->name) }}')"
-                            class="p-1.5 text-gray-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition"
+                            class="flex items-center justify-center w-8 h-8 text-gray-500 hover:text-red-600 hover:bg-red-50 border border-red-200 rounded-lg transition"
                             title="Desconectar WhatsApp">
                             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
                             </svg>
                         </button>
-                    @elseif($active)
-                        <span class="text-xs font-semibold px-2 py-1 rounded-full
-                            {{ $req->status === 'processing' ? 'bg-blue-100 text-blue-700' : 'bg-amber-100 text-amber-700' }}">
-                            {{ $req->statusLabel() }}
-                        </span>
-                    @else
+                    @elseif(!$active)
                         <button wire:click="openRequest({{ $client->id }})"
-                            class="text-xs px-3 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg font-medium transition">
+                            class="flex-1 sm:flex-initial text-xs px-3 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg font-medium transition">
                             Solicitar número
                         </button>
                         <button wire:click="openEdit({{ $client->id }})"
-                            class="p-1.5 text-gray-400 hover:text-gray-600 hover:bg-gray-100 rounded-lg transition"
+                            class="flex items-center justify-center w-8 h-8 text-gray-500 hover:text-gray-700 hover:bg-gray-100 border border-gray-200 rounded-lg transition"
                             title="Ingresar credenciales manualmente">
                             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
