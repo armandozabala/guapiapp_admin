@@ -4,6 +4,7 @@ namespace App\Livewire\Clients;
 
 use App\Models\Branch;
 use App\Models\Client;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Livewire\Component;
 use Livewire\WithFileUploads;
@@ -48,6 +49,19 @@ class ClientForm extends Component
             $this->existingLogo       = $client->logo_path;
             $this->color              = $client->color ?? '#6366f1';
         }
+    }
+
+    public function removeLogo(): void
+    {
+        $this->authorize('manage-clients');
+        if ($this->existingLogo) {
+            Storage::disk('uploads')->delete($this->existingLogo);
+            if ($this->clientId) {
+                Client::where('id', $this->clientId)->update(['logo_path' => null]);
+            }
+            $this->existingLogo = null;
+        }
+        $this->logo = null;
     }
 
     public function save(): void

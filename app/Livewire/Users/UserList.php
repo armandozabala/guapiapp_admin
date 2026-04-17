@@ -88,6 +88,19 @@ class UserList extends Component
         $this->showForm = true;
     }
 
+    public function removeAvatar(): void
+    {
+        $this->authorize('manage-users');
+        if ($this->existingAvatar) {
+            Storage::disk('uploads')->delete($this->existingAvatar);
+            if ($this->editingId) {
+                User::where('id', $this->editingId)->update(['avatar_path' => null]);
+            }
+            $this->existingAvatar = null;
+        }
+        $this->avatar = null;
+    }
+
     public function save(): void
     {
         $this->authorize('manage-users');
