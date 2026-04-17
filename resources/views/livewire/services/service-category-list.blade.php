@@ -16,19 +16,64 @@
     </div>
 
     {{-- Filtros: negocio + sucursal --}}
-    <div class="mb-5 flex flex-wrap items-center gap-3">
+    @php $activeClient = $clients->firstWhere('id', $filterClientId); @endphp
+    <div class="mb-5 flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-2 sm:gap-3">
 
         {{-- Selector de negocio (solo si hay más de uno) --}}
         @if($clients->count() > 1)
-        <div class="flex items-center gap-2">
-            <label class="text-sm text-gray-600 font-medium shrink-0">Negocio:</label>
-            <select wire:model.live="filterClientId"
-                class="border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-indigo-500 bg-white">
-                <option value="">Todos</option>
+        <div x-data="{ openNeg: false }" class="relative w-full sm:w-auto">
+            <button type="button" @click="openNeg = !openNeg"
+                class="w-full sm:w-auto flex items-center gap-2 border rounded-lg px-3 py-2.5 sm:py-2 text-sm font-medium transition
+                    {{ $filterClientId ? 'border-indigo-300 bg-indigo-50 text-indigo-800' : 'border-gray-300 bg-white text-gray-600 hover:bg-gray-50' }}">
+                <svg class="w-4 h-4 shrink-0 {{ $filterClientId ? 'text-indigo-500' : 'text-gray-400' }}"
+                     fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75"
+                        d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-2 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"/>
+                </svg>
+                <span class="flex-1 text-left truncate">
+                    {{ $filterClientId ? ($activeClient?->name ?? 'Negocio') : 'Todos los negocios' }}
+                </span>
+                <svg class="w-3 h-3 text-gray-400 transition-transform shrink-0" :class="openNeg ? 'rotate-180' : ''"
+                     fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
+                </svg>
+            </button>
+
+            <div x-show="openNeg" @click.outside="openNeg = false" x-cloak
+                 x-transition:enter="transition ease-out duration-100"
+                 x-transition:enter-start="opacity-0 scale-95"
+                 x-transition:enter-end="opacity-100 scale-100"
+                 class="absolute left-0 top-full mt-1 w-full sm:w-64 bg-white border border-gray-200 rounded-xl shadow-lg z-50 py-1.5 max-h-80 overflow-y-auto">
+
+                <button type="button" wire:click="$set('filterClientId', null)" @click="openNeg = false"
+                    class="w-full text-left px-3 py-2.5 text-sm flex items-center gap-2 transition
+                        {{ !$filterClientId ? 'bg-gray-50 text-gray-900 font-semibold' : 'text-gray-600 hover:bg-gray-50' }}">
+                    <span class="flex-1">Todos los negocios</span>
+                    @if(!$filterClientId)
+                        <svg class="w-3.5 h-3.5 shrink-0 text-indigo-600" fill="currentColor" viewBox="0 0 20 20">
+                            <path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd"/>
+                        </svg>
+                    @endif
+                </button>
+
                 @foreach($clients as $client)
-                    <option value="{{ $client->id }}">{{ $client->name }}</option>
+                <button type="button" wire:click="$set('filterClientId', {{ $client->id }})" @click="openNeg = false"
+                    class="w-full text-left px-3 py-2.5 text-sm flex items-center gap-2 transition
+                        {{ (int)$filterClientId === $client->id ? 'bg-indigo-50 text-indigo-900 font-semibold' : 'text-gray-700 hover:bg-indigo-50' }}">
+                    <svg class="w-3.5 h-3.5 shrink-0 {{ (int)$filterClientId === $client->id ? 'text-indigo-500' : 'text-gray-400' }}"
+                         fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75"
+                            d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-2 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"/>
+                    </svg>
+                    <span class="flex-1 truncate">{{ $client->name }}</span>
+                    @if((int)$filterClientId === $client->id)
+                        <svg class="w-3.5 h-3.5 shrink-0 text-indigo-600" fill="currentColor" viewBox="0 0 20 20">
+                            <path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd"/>
+                        </svg>
+                    @endif
+                </button>
                 @endforeach
-            </select>
+            </div>
         </div>
         @endif
 
@@ -38,36 +83,38 @@
             $mainFB  = $filterBranches->firstWhere('is_main', true);
             $extraFB = $filterBranches->where('is_main', false)->values();
         @endphp
-        <div x-data="{ openSede: false }" class="relative">
+        <div x-data="{ openSede: false }" class="relative w-full sm:w-auto">
             <button type="button" @click="openSede = !openSede"
-                class="flex items-center gap-2 border rounded-lg px-3 py-2 text-sm font-medium transition
+                class="w-full sm:w-auto flex items-center gap-2 border rounded-lg px-3 py-2.5 sm:py-2 text-sm font-medium transition
                     {{ $filterBranchId ? 'border-indigo-300 bg-indigo-50 text-indigo-800' : 'border-gray-300 bg-white text-gray-600 hover:bg-gray-50' }}">
-                <svg class="w-3.5 h-3.5 shrink-0 {{ $filterBranchId ? 'text-indigo-500' : 'text-gray-400' }}"
+                <svg class="w-4 h-4 shrink-0 {{ $filterBranchId ? 'text-indigo-500' : 'text-gray-400' }}"
                      fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                        d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"/>
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75"
+                        d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z M15 11a3 3 0 11-6 0 3 3 0 016 0z"/>
                 </svg>
-                @if($filterBranchId)
-                    @php $activeFB = $filterBranches->firstWhere('id', $filterBranchId); @endphp
-                    <span>{{ $activeFB?->is_main ? 'Sede principal' : $activeFB?->name }}</span>
-                @else
-                    <span class="text-gray-500">Todas las sedes</span>
-                @endif
-                <svg class="w-3 h-3 text-gray-400 transition-transform" :class="openSede ? 'rotate-180' : ''"
+                <span class="flex-1 text-left truncate">
+                    @if($filterBranchId)
+                        @php $activeFB = $filterBranches->firstWhere('id', $filterBranchId); @endphp
+                        {{ $activeFB?->is_main ? 'Sede principal' : $activeFB?->name }}
+                    @else
+                        Todas las sedes
+                    @endif
+                </span>
+                <svg class="w-3 h-3 text-gray-400 transition-transform shrink-0" :class="openSede ? 'rotate-180' : ''"
                      fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
                 </svg>
             </button>
 
-            <div x-show="openSede" @click.outside="openSede = false"
+            <div x-show="openSede" @click.outside="openSede = false" x-cloak
                  x-transition:enter="transition ease-out duration-100"
                  x-transition:enter-start="opacity-0 scale-95"
                  x-transition:enter-end="opacity-100 scale-100"
-                 class="absolute left-0 top-full mt-1 w-56 bg-white border border-gray-200 rounded-xl shadow-lg z-50 py-1.5">
+                 class="absolute left-0 top-full mt-1 w-full sm:w-60 bg-white border border-gray-200 rounded-xl shadow-lg z-50 py-1.5 max-h-80 overflow-y-auto">
 
                 {{-- Todas --}}
                 <button type="button" wire:click="$set('filterBranchId', null)" @click="openSede = false"
-                    class="w-full text-left px-3 py-2 text-sm flex items-center gap-2 transition
+                    class="w-full text-left px-3 py-2.5 text-sm flex items-center gap-2 transition
                         {{ !$filterBranchId ? 'bg-gray-50 text-gray-900 font-semibold' : 'text-gray-500 hover:bg-gray-50' }}">
                     <span class="flex-1">Todas las sedes</span>
                     @if(!$filterBranchId)
@@ -80,7 +127,7 @@
                 {{-- Sede principal --}}
                 @if($mainFB)
                 <button type="button" wire:click="$set('filterBranchId', {{ $mainFB->id }})" @click="openSede = false"
-                    class="w-full text-left px-3 py-2 text-sm flex items-center gap-2 transition
+                    class="w-full text-left px-3 py-2.5 text-sm flex items-center gap-2 transition
                         {{ (int)$filterBranchId === $mainFB->id ? 'bg-indigo-50 text-indigo-900 font-semibold' : 'text-gray-700 hover:bg-indigo-50' }}">
                     <svg class="w-3.5 h-3.5 shrink-0 {{ (int)$filterBranchId === $mainFB->id ? 'text-indigo-500' : 'text-gray-400' }}"
                          fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -100,7 +147,7 @@
                 {{-- Sucursales adicionales --}}
                 @foreach($extraFB as $fb)
                 <button type="button" wire:click="$set('filterBranchId', {{ $fb->id }})" @click="openSede = false"
-                    class="w-full text-left px-3 py-2 text-sm flex items-center gap-2 transition
+                    class="w-full text-left px-3 py-2.5 text-sm flex items-center gap-2 transition
                         {{ (int)$filterBranchId === $fb->id ? 'bg-gray-50 text-gray-900 font-semibold' : 'text-gray-600 hover:bg-gray-50' }}">
                     <svg class="w-3.5 h-3.5 shrink-0 {{ (int)$filterBranchId === $fb->id ? 'text-gray-600' : 'text-gray-400' }}"
                          fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -140,7 +187,7 @@
         <div class="border border-gray-200 rounded-xl overflow-hidden {{ $hasNoSvcs ? 'opacity-60' : '' }}">
 
             {{-- Category header --}}
-            <div class="flex items-center gap-3 px-4 py-3 bg-white cursor-pointer hover:bg-gray-50 transition"
+            <div class="flex items-center gap-3 px-3 sm:px-4 py-3 bg-white cursor-pointer hover:bg-gray-50 transition"
                  wire:click="toggleCategory({{ $category->id }})">
                 @if($category->emoji)
                     <span class="text-xl shrink-0">{{ $category->emoji }}</span>
@@ -148,23 +195,31 @@
                     <div class="w-5 h-5 rounded-full shrink-0" style="background-color: {{ $category->color }}"></div>
                 @endif
                 <div class="flex-1 min-w-0">
-                    <span class="font-semibold text-gray-900 text-sm">{{ $category->name }}</span>
+                    <div class="font-semibold text-gray-900 text-sm truncate">{{ $category->name }}</div>
                     @if($hasNoSvcs)
-                        <span class="text-xs text-amber-500 ml-2 italic">Sin servicios en esta sede</span>
+                        <div class="text-xs text-amber-500 italic mt-0.5">Sin servicios en esta sede</div>
                     @else
-                        <span class="text-xs text-gray-400 ml-2">{{ $svcCount }} {{ $svcCount === 1 ? 'servicio' : 'servicios' }}</span>
+                        <div class="text-xs text-gray-400 mt-0.5">{{ $svcCount }} {{ $svcCount === 1 ? 'servicio' : 'servicios' }}</div>
                     @endif
                 </div>
                 <div class="flex items-center gap-1 shrink-0" wire:click.stop>
                     <button wire:click="openEditCategory({{ $category->id }})"
-                        class="text-xs px-2.5 py-1.5 border border-gray-200 rounded-lg hover:bg-white text-gray-600 transition">
-                        Editar
+                        class="flex items-center gap-1 text-xs px-2 sm:px-2.5 py-1.5 border border-gray-200 rounded-lg hover:bg-white text-gray-600 transition"
+                        title="Editar">
+                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/>
+                        </svg>
+                        <span class="hidden sm:inline">Editar</span>
                     </button>
                     <button wire:click="askDeleteCategory({{ $category->id }})"
-                        class="text-xs px-2.5 py-1.5 border border-red-200 text-red-500 rounded-lg hover:bg-red-50 transition">
-                        Eliminar
+                        class="flex items-center gap-1 text-xs px-2 sm:px-2.5 py-1.5 border border-red-200 text-red-500 rounded-lg hover:bg-red-50 transition"
+                        title="Eliminar">
+                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
+                        </svg>
+                        <span class="hidden sm:inline">Eliminar</span>
                     </button>
-                    <svg class="w-4 h-4 text-gray-400 ml-1 transition-transform duration-200 {{ $isOpen ? 'rotate-180' : '' }}"
+                    <svg class="w-4 h-4 text-gray-400 ml-0.5 sm:ml-1 transition-transform duration-200 shrink-0 {{ $isOpen ? 'rotate-180' : '' }}"
                          fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
                     </svg>
@@ -175,10 +230,17 @@
             @if($isOpen)
             <div class="border-t border-gray-100">
                 @forelse($category->services as $service)
-                <div class="flex items-center gap-3 px-5 py-3 bg-white border-b border-gray-50 last:border-b-0 hover:bg-gray-50 transition">
+                <div class="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3 px-4 sm:px-5 py-3 bg-white border-b border-gray-50 last:border-b-0 hover:bg-gray-50 transition">
                     <div class="flex-1 min-w-0">
-                        <div class="text-sm font-medium text-gray-800">{{ $service->name }}</div>
-                        <div class="flex items-center gap-2 flex-wrap mt-0.5">
+                        <div class="flex items-start gap-2">
+                            <div class="flex-1 min-w-0">
+                                <div class="text-sm font-medium text-gray-800 truncate">{{ $service->name }}</div>
+                            </div>
+                            <span class="sm:hidden text-[10px] shrink-0 px-2 py-0.5 rounded-full {{ $service->active ? 'bg-green-100 text-green-700' : 'bg-gray-100 text-gray-500' }}">
+                                {{ $service->active ? 'Activo' : 'Inactivo' }}
+                            </span>
+                        </div>
+                        <div class="flex items-center gap-2 flex-wrap mt-1">
                             <span class="text-xs text-gray-400">{{ $service->duration_label }}</span>
                             @if($service->price !== null)
                                 <span class="text-xs font-semibold text-indigo-600">${{ number_format((float)$service->price, 0, ',', '.') }}</span>
@@ -220,20 +282,29 @@
                             @endif
                         </div>
                     </div>
-                    <span class="text-xs px-2 py-0.5 rounded-full {{ $service->active ? 'bg-green-100 text-green-700' : 'bg-gray-100 text-gray-500' }}">
-                        {{ $service->active ? 'Activo' : 'Inactivo' }}
-                    </span>
-                    <button wire:click="openEditService({{ $service->id }})"
-                        class="text-xs px-2.5 py-1.5 border border-gray-200 rounded-lg hover:bg-white text-gray-600 transition shrink-0">
-                        Editar
-                    </button>
-                    <button wire:click="askDeleteService({{ $service->id }})"
-                        class="text-xs px-2.5 py-1.5 border border-red-200 text-red-500 rounded-lg hover:bg-red-50 transition shrink-0">
-                        ×
-                    </button>
+                    <div class="flex items-center gap-2 shrink-0">
+                        <span class="hidden sm:inline-flex text-xs px-2 py-0.5 rounded-full {{ $service->active ? 'bg-green-100 text-green-700' : 'bg-gray-100 text-gray-500' }}">
+                            {{ $service->active ? 'Activo' : 'Inactivo' }}
+                        </span>
+                        <button wire:click="openEditService({{ $service->id }})"
+                            class="flex items-center gap-1 text-xs px-2 sm:px-2.5 py-1.5 border border-gray-200 rounded-lg hover:bg-white text-gray-600 transition shrink-0"
+                            title="Editar">
+                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/>
+                            </svg>
+                            <span class="hidden sm:inline">Editar</span>
+                        </button>
+                        <button wire:click="askDeleteService({{ $service->id }})"
+                            class="flex items-center justify-center w-8 h-8 sm:w-auto sm:h-auto sm:px-2.5 sm:py-1.5 border border-red-200 text-red-500 rounded-lg hover:bg-red-50 transition shrink-0"
+                            title="Eliminar">
+                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
+                            </svg>
+                        </button>
+                    </div>
                 </div>
                 @empty
-                <div class="px-5 py-4 text-xs text-gray-400 text-center">
+                <div class="px-4 sm:px-5 py-4 text-xs text-gray-400 text-center">
                     @if($filterBranchId)
                         No hay servicios para esta sede en esta categoría
                     @else
@@ -242,7 +313,7 @@
                 </div>
                 @endforelse
 
-                <div class="px-5 py-3 bg-gray-50 border-t border-gray-100">
+                <div class="px-4 sm:px-5 py-3 bg-gray-50 border-t border-gray-100">
                     <button wire:click="openCreateService({{ $category->id }})"
                         class="flex items-center gap-1.5 text-sm text-indigo-600 hover:text-indigo-700 font-medium transition">
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">

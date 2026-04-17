@@ -18,14 +18,62 @@
         </div>
     @endif
     @if($branches->count() > 1)
+    @php $activeBranch = $branches->firstWhere('id', $filterBranchId); @endphp
     <div class="mb-4">
-        <select wire:model.live="filterBranchId"
-            class="border border-gray-200 rounded-xl px-3 py-2 text-sm bg-white focus:ring-2 focus:ring-green-500 focus:border-transparent outline-none">
-            <option value="">Todas las sucursales</option>
-            @foreach($branches as $b)
-                <option value="{{ $b->id }}">{{ $b->name }}</option>
-            @endforeach
-        </select>
+        <div x-data="{ openBr: false }" class="relative w-full sm:w-auto sm:inline-block">
+            <button type="button" @click="openBr = !openBr"
+                class="w-full sm:w-auto flex items-center gap-2 border rounded-xl px-3 py-2.5 sm:py-2 text-sm font-medium transition
+                    {{ $filterBranchId ? 'border-green-300 bg-green-50 text-green-800' : 'border-gray-200 bg-white text-gray-600 hover:bg-gray-50' }}">
+                <svg class="w-4 h-4 shrink-0 {{ $filterBranchId ? 'text-green-500' : 'text-gray-400' }}"
+                     fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75"
+                        d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z M15 11a3 3 0 11-6 0 3 3 0 016 0z"/>
+                </svg>
+                <span class="flex-1 text-left truncate">
+                    {{ $filterBranchId ? ($activeBranch?->name ?? 'Sucursal') : 'Todas las sucursales' }}
+                </span>
+                <svg class="w-3 h-3 text-gray-400 transition-transform shrink-0" :class="openBr ? 'rotate-180' : ''"
+                     fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
+                </svg>
+            </button>
+
+            <div x-show="openBr" @click.outside="openBr = false" x-cloak
+                 x-transition:enter="transition ease-out duration-100"
+                 x-transition:enter-start="opacity-0 scale-95"
+                 x-transition:enter-end="opacity-100 scale-100"
+                 class="absolute left-0 top-full mt-1 w-full sm:w-60 bg-white border border-gray-200 rounded-xl shadow-lg z-50 py-1.5 max-h-80 overflow-y-auto">
+
+                <button type="button" wire:click="$set('filterBranchId', null)" @click="openBr = false"
+                    class="w-full text-left px-3 py-2.5 text-sm flex items-center gap-2 transition
+                        {{ !$filterBranchId ? 'bg-gray-50 text-gray-900 font-semibold' : 'text-gray-600 hover:bg-gray-50' }}">
+                    <span class="flex-1">Todas las sucursales</span>
+                    @if(!$filterBranchId)
+                        <svg class="w-3.5 h-3.5 shrink-0 text-green-600" fill="currentColor" viewBox="0 0 20 20">
+                            <path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd"/>
+                        </svg>
+                    @endif
+                </button>
+
+                @foreach($branches as $b)
+                <button type="button" wire:click="$set('filterBranchId', {{ $b->id }})" @click="openBr = false"
+                    class="w-full text-left px-3 py-2.5 text-sm flex items-center gap-2 transition
+                        {{ (int)$filterBranchId === $b->id ? 'bg-green-50 text-green-900 font-semibold' : 'text-gray-700 hover:bg-green-50' }}">
+                    <svg class="w-3.5 h-3.5 shrink-0 {{ (int)$filterBranchId === $b->id ? 'text-green-500' : 'text-gray-400' }}"
+                         fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75"
+                            d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z M15 11a3 3 0 11-6 0 3 3 0 016 0z"/>
+                    </svg>
+                    <span class="flex-1 truncate">{{ $b->name }}</span>
+                    @if((int)$filterBranchId === $b->id)
+                        <svg class="w-3.5 h-3.5 shrink-0 text-green-600" fill="currentColor" viewBox="0 0 20 20">
+                            <path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd"/>
+                        </svg>
+                    @endif
+                </button>
+                @endforeach
+            </div>
+        </div>
     </div>
     @endif
 
