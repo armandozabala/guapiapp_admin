@@ -106,6 +106,9 @@ class CalendarView extends Component
         $this->currentDate = now()->format('Y-m-d');
         $this->panelMonth  = now()->format('Y-m');
         if ($this->filterClientId) {
+            if ($this->filterBranchId === null) {
+                $this->filterBranchId = $this->resolveMainBranch($this->filterClientId);
+            }
             $this->calAdvanceMinutes = $this->resolveAdvanceMinutes();
         }
     }
@@ -251,10 +254,8 @@ class CalendarView extends Component
      */
     public function selectClient(?int $clientId): void
     {
-        $this->filterClientId = $clientId;
-        $this->filterBranchId = $clientId
-            ? Branch::where('client_id', $clientId)->where('is_main', true)->value('id')
-            : null;
+        $this->filterClientId    = $clientId;
+        $this->filterBranchId    = $clientId ? $this->resolveMainBranch($clientId) : null;
         $this->filterStaffId     = null;
         $this->currentDate       = now()->format('Y-m-d');
         $this->calAdvanceMinutes = $clientId ? $this->resolveAdvanceMinutes() : null;
@@ -263,16 +264,17 @@ class CalendarView extends Component
 
     public function updatedFilterClientId(): void
     {
-        // Auto-select the sede principal when filterClientId changes via other means
-        $this->filterBranchId = $this->filterClientId
-            ? Branch::where('client_id', $this->filterClientId)
-                ->where('is_main', true)
-                ->value('id')
-            : null;
+        $this->filterBranchId    = $this->filterClientId ? $this->resolveMainBranch($this->filterClientId) : null;
         $this->filterStaffId     = null;
         $this->currentDate       = now()->format('Y-m-d');
         $this->calAdvanceMinutes = $this->filterClientId ? $this->resolveAdvanceMinutes() : null;
         $this->advanceSaved      = false;
+    }
+
+    private function resolveMainBranch(int $clientId): ?int
+    {
+        return Branch::where('client_id', $clientId)->where('is_main', true)->value('id')
+            ?? Branch::where('client_id', $clientId)->orderBy('id')->value('id');
     }
 
     public function saveAdvanceMinutes(): void

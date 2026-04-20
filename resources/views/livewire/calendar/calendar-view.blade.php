@@ -2018,21 +2018,28 @@
                                 </div>
 
                                 {{-- Dos botones --}}
+                                @php
+                                    $welcomeSuggested = !$waSent && $suggestType === 'welcome';
+                                    $reminderSuggested = !$waSent && $suggestType === 'reminder';
+                                @endphp
                                 <div class="grid grid-cols-2 gap-2">
+
                                     {{-- Bienvenida --}}
-                                    {{-- Bienvenida --}}
-                                    @php $welcomeSuggested = !$waSent && $suggestType === 'welcome'; @endphp
                                     <button type="button"
                                         wire:click="sendWhatsApp({{ $editId }}, 'welcome')"
                                         wire:loading.attr="disabled"
                                         wire:target="sendWhatsApp"
                                         @disabled($waSent)
-                                        class="flex flex-col items-center justify-center gap-0.5 px-3 py-2.5 rounded-lg border text-xs font-bold transition
-                                               {{ $waSent
-                                                   ? 'opacity-40 cursor-not-allowed bg-white border-green-200 text-green-800'
-                                                   : ($welcomeSuggested
-                                                       ? 'bg-green-700 border-green-700 text-white shadow-md'
-                                                       : 'bg-white border-green-200 text-green-600 hover:border-green-400') }}">
+                                        class="flex flex-col items-center justify-center gap-0.5 px-3 py-2.5 rounded-lg text-xs font-bold transition-all
+                                            @if($waSent) opacity-40 cursor-not-allowed bg-gray-100 border border-gray-200 text-gray-400
+                                            @elseif($welcomeSuggested) text-white border border-transparent shadow
+                                            @else bg-white border border-gray-200 text-gray-700 hover:border-gray-300 hover:bg-gray-50
+                                            @endif"
+                                        @if($welcomeSuggested && !$waSent)
+                                            style="background-color:#25D366;"
+                                            onmouseover="this.style.backgroundColor='#1fba58'"
+                                            onmouseout="this.style.backgroundColor='#25D366'"
+                                        @endif>
                                         @if($welcomeSuggested)
                                             <span class="inline-block bg-amber-400 text-amber-900 text-[8px] font-bold px-1.5 py-0.5 rounded-full leading-none mb-0.5">✦ Recomendado</span>
                                         @endif
@@ -2044,24 +2051,27 @@
                                             </svg>
                                             Enviando...
                                         </span>
-                                        <span class="text-[10px] font-normal {{ $waSent ? 'text-gray-400' : ($welcomeSuggested ? 'text-green-200' : 'text-green-500') }}">Primera vez</span>
+                                        <span class="text-[10px] font-normal
+                                            {{ $waSent ? 'text-gray-400' : ($welcomeSuggested ? 'text-white/80' : 'text-gray-500') }}">
+                                            Primera vez
+                                        </span>
                                     </button>
 
                                     {{-- Recordatorio --}}
-                                    @php $reminderSuggested = !$waSent && $suggestType === 'reminder'; @endphp
                                     <button type="button"
                                         wire:click="sendWhatsApp({{ $editId }}, 'reminder')"
                                         wire:loading.attr="disabled"
                                         wire:target="sendWhatsApp"
                                         @disabled($waSent)
-                                        class="flex flex-col items-center justify-center gap-0.5 px-3 py-2.5 rounded-lg border text-xs font-bold transition
-                                               {{ $waSent
-                                                   ? 'opacity-40 cursor-not-allowed bg-gray-200 border-gray-200 text-gray-400'
-                                                   : ($reminderSuggested
-                                                       ? 'border-transparent text-white shadow-md'
-                                                       : 'border-green-200 text-green-600 bg-white hover:border-green-400') }}"
-                                        @if(!$waSent && $reminderSuggested) style="background-color:#16a34a" onmouseover="this.style.backgroundColor='#15803d'" onmouseout="this.style.backgroundColor='#16a34a'"
-                                        @elseif(!$waSent && !$reminderSuggested) style="background-color:white"
+                                        class="flex flex-col items-center justify-center gap-0.5 px-3 py-2.5 rounded-lg text-xs font-bold transition-all
+                                            @if($waSent) opacity-40 cursor-not-allowed bg-gray-100 border border-gray-200 text-gray-400
+                                            @elseif($reminderSuggested) text-white border border-transparent shadow
+                                            @else bg-white border border-gray-200 text-gray-700 hover:border-gray-300 hover:bg-gray-50
+                                            @endif"
+                                        @if($reminderSuggested && !$waSent)
+                                            style="background-color:#25D366;"
+                                            onmouseover="this.style.backgroundColor='#1fba58'"
+                                            onmouseout="this.style.backgroundColor='#25D366'"
                                         @endif>
                                         @if($reminderSuggested)
                                             <span class="inline-block bg-amber-400 text-amber-900 text-[8px] font-bold px-1.5 py-0.5 rounded-full leading-none mb-0.5">✦ Recomendado</span>
@@ -2074,8 +2084,12 @@
                                             </svg>
                                             Enviando...
                                         </span>
-                                        <span class="text-[10px] font-normal {{ $waSent ? 'text-gray-400' : ($reminderSuggested ? 'text-green-100' : 'text-green-500') }}">Recurrente</span>
+                                        <span class="text-[10px] font-normal
+                                            {{ $waSent ? 'text-gray-400' : ($reminderSuggested ? 'text-white/80' : 'text-gray-500') }}">
+                                            Recurrente
+                                        </span>
                                     </button>
+
                                 </div>
 
                                 {{-- Feedback éxito --}}
