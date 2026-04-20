@@ -679,7 +679,7 @@ class CalendarView extends Component
         } else {
             $body     = "¡Hola! 👋 Te escribimos de {$client->name} recordamos que hoy tienes una cita con nosotros.\n\n💆 Servicio: {$service->name}\n🕐 Hora: {$dateTime}\n\n¡Te esperamos! 😊";
             $template = [
-                'name'       => 'recordatorios_negocios',
+                'name'       => 'recordatorio_cita_es',
                 'language'   => ['code' => 'es'],
                 'components' => [
                     [
