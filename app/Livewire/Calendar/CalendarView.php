@@ -67,6 +67,7 @@ class CalendarView extends Component
     public ?int $editId = null;
     public ?string $waSuccess = null;
     public ?string $waError = null;
+    public string $waTemplateType = '';
     public string $editDate = '';
     public string $editTime = '';
     public string $editNotes = '';
@@ -446,6 +447,7 @@ class CalendarView extends Component
         $this->editingContact = false;
         $this->waSuccess      = null;
         $this->waError        = null;
+        $this->waTemplateType = '';
         $this->showEdit       = true;
         unset($this->currentEditAppt);
         unset($this->availableEditStaff);
@@ -562,7 +564,7 @@ class CalendarView extends Component
     public function currentEditAppt(): ?Appointment
     {
         if (!$this->editId) return null;
-        return Appointment::with(['contact', 'client', 'service'])->find($this->editId);
+        return Appointment::with(['contact.conversations', 'client', 'service'])->find($this->editId);
     }
 
     public function saveEdit(): void
@@ -635,7 +637,7 @@ class CalendarView extends Component
         $this->showEdit = false;
     }
 
-    public function sendWhatsAppReminder(int $id): void
+    public function sendWhatsApp(int $id, string $type): void
     {
         $appt = Appointment::with(['contact', 'client', 'service'])->findOrFail($id);
         $this->authorize('access-client', $appt->client);
@@ -652,12 +654,44 @@ class CalendarView extends Component
             return;
         }
 
-        $to   = ltrim($contact->phone, '+');
-        $date = $appt->scheduled_at->locale('es')->isoFormat('dddd D [de] MMMM');
-        $time = $appt->scheduled_at->format('g:i A');
+        $to       = ltrim($contact->phone, '+');
+        $date     = $appt->scheduled_at->locale('es')->isoFormat('dddd D [de] MMMM');
+        $time     = $appt->scheduled_at->format('g:i A');
+        $dateTime = "{$date} {$time}";
 
-        // Cuerpo legible que se guarda en el historial de la conversación
-        $body = "¡Hola! 👋 Te escribimos de {$client->name} recordamos que hoy tienes una cita con nosotros.\n\n💆 Servicio: {$service->name}\n🕐 Hora: {$date} {$time}\n\n¡Te esperamos! 😊";
+        if ($type === 'welcome') {
+            $body     = "¡Hola! 👋 Bienvenido/a a {$client->name}  Estamos aquí para ayudarte con todo lo que necesites. ¿En qué podemos ayudarte hoy? 😊";
+            $template = [
+                'name'       => 'bienvenida_whatsapp',
+                'language'   => ['code' => 'es'],
+                'components' => [
+                    [
+                        'type'       => 'body',
+                        'parameters' => [
+                            ['type' => 'text', 'text' => $client->name],
+                        ],
+                    ],
+                ],
+            ];
+            $successMsg = "Bienvenida enviada a {$contact->name}.";
+        } else {
+            $body     = "¡Hola! 👋 Te escribimos de {$client->name} recordamos que hoy tienes una cita con nosotros.\n\n💆 Servicio: {$service->name}\n🕐 Hora: {$dateTime}\n\n¡Te esperamos! 😊";
+            $template = [
+                'name'       => 'recordatorios_negocios',
+                'language'   => ['code' => 'es'],
+                'components' => [
+                    [
+                        'type'       => 'body',
+                        'parameters' => [
+                            ['type' => 'text', 'text' => $client->name],
+                            ['type' => 'text', 'text' => $service->name],
+                            ['type' => 'text', 'text' => $dateTime],
+                        ],
+                    ],
+                ],
+            ];
+            $successMsg = "Recordatorio enviado a {$contact->name}.";
+        }
 
         try {
             $response = \Illuminate\Support\Facades\Http::withToken($client->wa_access_token)
@@ -665,25 +699,10 @@ class CalendarView extends Component
                     'messaging_product' => 'whatsapp',
                     'to'                => $to,
                     'type'              => 'template',
-                    'template'          => [
-                        'name'       => 'recordatorios_negocios',
-                        'language'   => ['code' => 'es'],
-                        'components' => [
-                            [
-                                'type'       => 'body',
-                                'parameters' => [
-                                    ['type' => 'text', 'text' => $client->name],
-                                    ['type' => 'text', 'text' => $service->name],
-                                    ['type' => 'text', 'text' => $date],
-                                    ['type' => 'text', 'text' => $time],
-                                ],
-                            ],
-                        ],
-                    ],
+                    'template'          => $template,
                 ])
                 ->throw();
 
-            // Guardar el mensaje en la conversación
             $conversation = \App\Models\Conversation::firstOrCreate(
                 ['client_id' => $client->id, 'contact_id' => $contact->id],
                 ['status' => 'open', 'unread_count' => 0]
@@ -702,7 +721,8 @@ class CalendarView extends Component
                 'last_message_body' => $body,
             ]);
 
-            $this->waSuccess = "Recordatorio enviado a {$contact->name}.";
+            $this->waSuccess      = $successMsg;
+            $this->waTemplateType = $type;
         } catch (\Throwable $e) {
             $responseBody = method_exists($e, 'response') ? $e->response?->body() : null;
             $this->waError = $responseBody

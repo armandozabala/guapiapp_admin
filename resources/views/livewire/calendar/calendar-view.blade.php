@@ -1993,57 +1993,108 @@
                     @if($editStatus === 'confirmed')
                         @php $waAppt = $this->currentEditAppt; @endphp
                         @if($waAppt && $waAppt->contact)
-                            <div class="rounded-xl border border-green-300 bg-green-50 px-4 py-3 flex items-center gap-3">
-                                {{-- Ícono WhatsApp --}}
-                                <div class="w-8 h-8 rounded-full flex items-center justify-center shrink-0" style="background-color:#25D366">
-                                    <svg class="w-4 h-4 text-white" viewBox="0 0 32 32" fill="currentColor">
-                                        <path d="M16 0C7.163 0 0 7.163 0 16c0 2.833.738 5.49 2.027 7.8L0 32l8.424-2.007A15.934 15.934 0 0016 32c8.837 0 16-7.163 16-16S24.837 0 16 0zm0 29.333a13.267 13.267 0 01-6.747-1.836l-.484-.287-5.003 1.194 1.215-4.876-.315-.5A13.267 13.267 0 012.667 16C2.667 8.636 8.636 2.667 16 2.667S29.333 8.636 29.333 16 23.364 29.333 16 29.333z"/>
-                                        <path d="M23.3 19.173c-.373-.187-2.207-1.088-2.549-1.213-.342-.125-.591-.187-.84.187-.248.374-.963 1.213-1.18 1.462-.218.248-.435.28-.808.093-.374-.187-1.577-.581-3.003-1.852-1.11-.989-1.86-2.21-2.077-2.584-.218-.374-.023-.576.164-.762.168-.168.373-.436.56-.654.187-.218.248-.374.373-.623.124-.248.062-.467-.031-.654-.094-.187-.84-2.022-1.15-2.77-.303-.727-.611-.628-.84-.64-.218-.01-.467-.013-.716-.013-.249 0-.654.094-.997.467-.342.374-1.306 1.276-1.306 3.11 0 1.836 1.337 3.61 1.524 3.858.187.249 2.63 4.016 6.375 5.632.89.385 1.586.614 2.127.786.894.284 1.708.244 2.35.148.717-.107 2.207-.902 2.52-1.773.312-.87.312-1.616.218-1.773-.093-.156-.342-.249-.716-.436z"/>
-                                    </svg>
+                            @php
+                            $waSent       = $waTemplateType !== '';
+                            $hasHistory   = $waAppt->contact->conversations
+                                                ->where('client_id', $waAppt->client_id)
+                                                ->isNotEmpty();
+                            $suggestType  = $hasHistory ? 'reminder' : 'welcome';
+                        @endphp
+                            <div class="rounded-xl border border-green-300 bg-green-50 px-4 py-3 flex flex-col gap-2.5">
+                                {{-- Header --}}
+                                <div class="flex items-center gap-2.5">
+                                    <div class="w-8 h-8 rounded-full flex items-center justify-center shrink-0" style="background-color:#25D366">
+                                        <svg class="w-4 h-4 text-white" viewBox="0 0 32 32" fill="currentColor">
+                                            <path d="M16 0C7.163 0 0 7.163 0 16c0 2.833.738 5.49 2.027 7.8L0 32l8.424-2.007A15.934 15.934 0 0016 32c8.837 0 16-7.163 16-16S24.837 0 16 0zm0 29.333a13.267 13.267 0 01-6.747-1.836l-.484-.287-5.003 1.194 1.215-4.876-.315-.5A13.267 13.267 0 012.667 16C2.667 8.636 8.636 2.667 16 2.667S29.333 8.636 29.333 16 23.364 29.333 16 29.333z"/>
+                                            <path d="M23.3 19.173c-.373-.187-2.207-1.088-2.549-1.213-.342-.125-.591-.187-.84.187-.248.374-.963 1.213-1.18 1.462-.218.248-.435.28-.808.093-.374-.187-1.577-.581-3.003-1.852-1.11-.989-1.86-2.21-2.077-2.584-.218-.374-.023-.576.164-.762.168-.168.373-.436.56-.654.187-.218.248-.374.373-.623.124-.248.062-.467-.031-.654-.094-.187-.84-2.022-1.15-2.77-.303-.727-.611-.628-.84-.64-.218-.01-.467-.013-.716-.013-.249 0-.654.094-.997.467-.342.374-1.306 1.276-1.306 3.11 0 1.836 1.337 3.61 1.524 3.858.187.249 2.63 4.016 6.375 5.632.89.385 1.586.614 2.127.786.894.284 1.708.244 2.35.148.717-.107 2.207-.902 2.52-1.773.312-.87.312-1.616.218-1.773-.093-.156-.342-.249-.716-.436z"/>
+                                        </svg>
+                                    </div>
+                                    <div class="min-w-0">
+                                        <p class="text-xs font-semibold text-gray-700">Enviar por WhatsApp</p>
+                                        <p class="text-xs text-gray-500 truncate">
+                                            {{ $waAppt->contact->name }} · <span class="font-mono">{{ $waAppt->contact->phone }}</span>
+                                        </p>
+                                    </div>
                                 </div>
-                                {{-- Texto --}}
-                                <div class="flex-1 min-w-0">
-                                    <p class="text-xs font-semibold text-gray-700">Enviar recordatorio</p>
-                                    <p class="text-xs text-gray-500 truncate">
-                                        {{ $waAppt->contact->name }} · <span class="font-mono">{{ $waAppt->contact->phone }}</span>
-                                    </p>
+
+                                {{-- Dos botones --}}
+                                <div class="grid grid-cols-2 gap-2">
+                                    {{-- Bienvenida --}}
+                                    {{-- Bienvenida --}}
+                                    @php $welcomeSuggested = !$waSent && $suggestType === 'welcome'; @endphp
+                                    <button type="button"
+                                        wire:click="sendWhatsApp({{ $editId }}, 'welcome')"
+                                        wire:loading.attr="disabled"
+                                        wire:target="sendWhatsApp"
+                                        @disabled($waSent)
+                                        class="flex flex-col items-center justify-center gap-0.5 px-3 py-2.5 rounded-lg border text-xs font-bold transition
+                                               {{ $waSent
+                                                   ? 'opacity-40 cursor-not-allowed bg-white border-green-200 text-green-800'
+                                                   : ($welcomeSuggested
+                                                       ? 'bg-green-600 border-green-600 text-white ring-2 ring-green-400 ring-offset-1'
+                                                       : 'bg-white border-green-300 text-green-800 hover:bg-green-50') }}">
+                                        @if($welcomeSuggested)
+                                            <span class="inline-block bg-amber-400 text-amber-900 text-[8px] font-bold px-1.5 py-0.5 rounded-full leading-none mb-0.5">✦ Sugerido</span>
+                                        @endif
+                                        <span wire:loading.remove wire:target="sendWhatsApp">👋 Bienvenida</span>
+                                        <span wire:loading wire:target="sendWhatsApp" class="flex items-center gap-1">
+                                            <svg class="w-3 h-3 animate-spin" fill="none" viewBox="0 0 24 24">
+                                                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/>
+                                                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"/>
+                                            </svg>
+                                            Enviando...
+                                        </span>
+                                        <span class="text-[10px] font-normal {{ $waSent ? 'text-gray-400' : ($welcomeSuggested ? 'text-green-100' : 'text-green-600') }}">Primera vez</span>
+                                    </button>
+
+                                    {{-- Recordatorio --}}
+                                    @php $reminderSuggested = !$waSent && $suggestType === 'reminder'; @endphp
+                                    <button type="button"
+                                        wire:click="sendWhatsApp({{ $editId }}, 'reminder')"
+                                        wire:loading.attr="disabled"
+                                        wire:target="sendWhatsApp"
+                                        @disabled($waSent)
+                                        class="flex flex-col items-center justify-center gap-0.5 px-3 py-2.5 rounded-lg text-xs font-bold transition
+                                               {{ $waSent
+                                                   ? 'opacity-40 cursor-not-allowed bg-gray-200 border border-gray-200 text-gray-400'
+                                                   : ($reminderSuggested
+                                                       ? 'text-white border border-transparent ring-2 ring-green-400 ring-offset-1'
+                                                       : 'text-white border border-transparent opacity-80') }}"
+                                        @if(!$waSent) style="background-color:#25D366" onmouseover="this.style.backgroundColor='#1fba58'" onmouseout="this.style.backgroundColor='#25D366'" @endif>
+                                        @if($reminderSuggested)
+                                            <span class="inline-block bg-amber-400 text-amber-900 text-[8px] font-bold px-1.5 py-0.5 rounded-full leading-none mb-0.5">✦ Sugerido</span>
+                                        @endif
+                                        <span wire:loading.remove wire:target="sendWhatsApp">📅 Recordatorio</span>
+                                        <span wire:loading wire:target="sendWhatsApp" class="flex items-center gap-1">
+                                            <svg class="w-3 h-3 animate-spin" fill="none" viewBox="0 0 24 24">
+                                                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/>
+                                                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"/>
+                                            </svg>
+                                            Enviando...
+                                        </span>
+                                        <span class="text-[10px] font-normal {{ $waSent ? 'text-gray-400' : 'text-green-100' }}">Recurrente</span>
+                                    </button>
                                 </div>
-                                {{-- Botón --}}
-                                <button type="button"
-                                    wire:click="sendWhatsAppReminder({{ $editId }})"
-                                    wire:loading.attr="disabled"
-                                    wire:loading.class="opacity-60 cursor-wait"
-                                    wire:target="sendWhatsAppReminder"
-                                    class="shrink-0 flex items-center gap-1.5 px-3 py-2 text-white rounded-lg text-xs font-bold transition shadow-sm disabled:opacity-50"
-                                    style="background-color:#25D366" onmouseover="this.style.backgroundColor='#1fba58'" onmouseout="this.style.backgroundColor='#25D366'">
-                                    <svg wire:loading.remove wire:target="sendWhatsAppReminder" class="w-3.5 h-3.5 shrink-0" viewBox="0 0 32 32" fill="currentColor">
-                                        <path d="M16 0C7.163 0 0 7.163 0 16c0 2.833.738 5.49 2.027 7.8L0 32l8.424-2.007A15.934 15.934 0 0016 32c8.837 0 16-7.163 16-16S24.837 0 16 0zm0 29.333a13.267 13.267 0 01-6.747-1.836l-.484-.287-5.003 1.194 1.215-4.876-.315-.5A13.267 13.267 0 012.667 16C2.667 8.636 8.636 2.667 16 2.667S29.333 8.636 29.333 16 23.364 29.333 16 29.333z"/>
-                                        <path d="M23.3 19.173c-.373-.187-2.207-1.088-2.549-1.213-.342-.125-.591-.187-.84.187-.248.374-.963 1.213-1.18 1.462-.218.248-.435.28-.808.093-.374-.187-1.577-.581-3.003-1.852-1.11-.989-1.86-2.21-2.077-2.584-.218-.374-.023-.576.164-.762.168-.168.373-.436.56-.654.187-.218.248-.374.373-.623.124-.248.062-.467-.031-.654-.094-.187-.84-2.022-1.15-2.77-.303-.727-.611-.628-.84-.64-.218-.01-.467-.013-.716-.013-.249 0-.654.094-.997.467-.342.374-1.306 1.276-1.306 3.11 0 1.836 1.337 3.61 1.524 3.858.187.249 2.63 4.016 6.375 5.632.89.385 1.586.614 2.127.786.894.284 1.708.244 2.35.148.717-.107 2.207-.902 2.52-1.773.312-.87.312-1.616.218-1.773-.093-.156-.342-.249-.716-.436z"/>
-                                    </svg>
-                                    <svg wire:loading wire:target="sendWhatsAppReminder" class="w-3.5 h-3.5 animate-spin shrink-0" fill="none" viewBox="0 0 24 24">
-                                        <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/>
-                                        <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"/>
-                                    </svg>
-                                    <span wire:loading.remove wire:target="sendWhatsAppReminder">Enviar</span>
-                                    <span wire:loading wire:target="sendWhatsAppReminder">Enviando...</span>
-                                </button>
-                            </div>
-                        @endif
-                        {{-- Feedback --}}
-                        @if($waSuccess)
-                            <div class="flex items-center gap-2 px-3 py-2.5 bg-green-50 border border-green-200 rounded-lg text-xs text-green-700">
-                                <svg class="w-4 h-4 shrink-0 text-green-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/>
-                                </svg>
-                                {{ $waSuccess }}
-                            </div>
-                        @endif
-                        @if($waError)
-                            <div class="flex items-center gap-2 px-3 py-2.5 bg-red-50 border border-red-200 rounded-lg text-xs text-red-700">
-                                <svg class="w-4 h-4 shrink-0 text-red-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
-                                </svg>
-                                {{ $waError }}
+
+                                {{-- Feedback éxito --}}
+                                @if($waSuccess)
+                                    <div class="flex items-center gap-2 px-3 py-2 bg-white border border-green-200 rounded-lg text-xs text-green-700">
+                                        <svg class="w-3.5 h-3.5 shrink-0 text-green-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/>
+                                        </svg>
+                                        {{ $waSuccess }}
+                                    </div>
+                                @endif
+
+                                {{-- Feedback error --}}
+                                @if($waError)
+                                    <div class="flex items-center gap-2 px-3 py-2 bg-red-50 border border-red-200 rounded-lg text-xs text-red-700">
+                                        <svg class="w-3.5 h-3.5 shrink-0 text-red-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                                        </svg>
+                                        {{ $waError }}
+                                    </div>
+                                @endif
                             </div>
                         @endif
                     @endif
