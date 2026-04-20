@@ -743,10 +743,19 @@ class CalendarView extends Component
     public function cancel(): void
     {
         if (!$this->confirmId) return;
-        $appointment = Appointment::findOrFail($this->confirmId);
+        $appointment = Appointment::with(['contact', 'client', 'service'])
+            ->findOrFail($this->confirmId);
         $this->authorize('access-client', $appointment->client);
         $appointment->update(['status' => 'cancelled']);
         app(SyncGoogleCalendar::class)->delete($appointment);
+
+        if ($appointment->contact->email) {
+            try {
+                Mail::to($appointment->contact->email)
+                    ->send(new \App\Mail\AppointmentCancelledMail($appointment));
+            } catch (\Throwable) {}
+        }
+
         $this->showConfirm = false;
         $this->confirmId = null;
     }

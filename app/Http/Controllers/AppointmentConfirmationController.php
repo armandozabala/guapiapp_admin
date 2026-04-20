@@ -2,7 +2,9 @@
 
 namespace App\Http\Controllers;
 
+use App\Mail\AppointmentCancelledMail;
 use App\Mail\AppointmentConfirmedMail;
+use App\Mail\BookingCancelledByClientMail;
 use App\Mail\BookingConfirmedMail;
 use App\Models\Appointment;
 use Illuminate\Support\Facades\Mail;
@@ -64,6 +66,37 @@ class AppointmentConfirmationController extends Controller
             try {
                 Mail::to($appointment->client->booking_email)
                     ->send(new BookingConfirmedMail($appointment));
+            } catch (\Throwable) {}
+        }
+
+        return redirect()->route('appointment.confirm.show', $token);
+    }
+
+    public function cancelByClient(string $token)
+    {
+        $appointment = Appointment::where('confirmation_token', $token)
+            ->with(['service', 'contact', 'client'])
+            ->firstOrFail();
+
+        if ($appointment->isCancelled()) {
+            return redirect()->route('appointment.confirm.show', $token);
+        }
+
+        $appointment->update(['status' => 'cancelled']);
+
+        // Confirmar la cancelación al cliente
+        if ($appointment->contact->email) {
+            try {
+                Mail::to($appointment->contact->email)
+                    ->send(new AppointmentCancelledMail($appointment));
+            } catch (\Throwable) {}
+        }
+
+        // Notificar al negocio que el cliente canceló
+        if ($appointment->client->booking_email) {
+            try {
+                Mail::to($appointment->client->booking_email)
+                    ->send(new BookingCancelledByClientMail($appointment));
             } catch (\Throwable) {}
         }
 

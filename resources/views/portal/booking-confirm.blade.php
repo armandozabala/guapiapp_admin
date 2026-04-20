@@ -111,6 +111,55 @@
         .btn-confirm svg { width: 18px; height: 18px; stroke: #fff; }
         .cta-hint { text-align: center; font-size: 11px; color: #9ca3af; margin-top: 10px; }
 
+        /* ── Cancel section ── */
+        .cancel-section {
+            margin-top: 14px;
+            border-top: 1px solid #f1f5f9;
+            padding-top: 14px;
+        }
+        .cancel-toggle {
+            display: flex; align-items: center; justify-content: center; gap-5px;
+            width: 100%;
+            background: none; border: none; cursor: pointer;
+            font-size: 12px; color: #9ca3af; font-weight: 500;
+            padding: 6px;
+            transition: color 0.15s;
+        }
+        .cancel-toggle:hover { color: #dc2626; }
+        .cancel-confirm-box {
+            display: none;
+            margin-top: 10px;
+            background: #fef2f2;
+            border: 1px solid #fecaca;
+            border-radius: 14px;
+            padding: 14px 16px;
+        }
+        .cancel-confirm-box.visible { display: block; }
+        .cancel-confirm-box p {
+            font-size: 13px; font-weight: 600; color: #991b1b;
+            margin-bottom: 10px; text-align: center;
+        }
+        .btn-cancel-confirm {
+            display: flex; align-items: center; justify-content: center; gap: 6px;
+            width: 100%;
+            background: #dc2626; color: #fff;
+            font-size: 13px; font-weight: 700;
+            padding: 11px 16px;
+            border-radius: 12px;
+            border: none; cursor: pointer;
+            transition: background 0.15s;
+        }
+        .btn-cancel-confirm:hover { background: #b91c1c; }
+        .btn-cancel-confirm svg { width: 15px; height: 15px; stroke: #fff; flex-shrink: 0; }
+        .btn-cancel-abort {
+            display: block; width: 100%;
+            background: none; border: none; cursor: pointer;
+            font-size: 12px; color: #9ca3af;
+            margin-top: 8px; text-align: center;
+            transition: color 0.15s;
+        }
+        .btn-cancel-abort:hover { color: #374151; }
+
         .msg-box {
             border-radius: 14px;
             padding: 14px 16px;
@@ -251,6 +300,25 @@
                 </form>
                 <p class="cta-hint">Al confirmar recibirás un email de confirmación</p>
 
+                <div class="cancel-section">
+                    <button type="button" class="cancel-toggle" onclick="toggleCancel()">
+                        ¿Necesitás cancelar esta cita?
+                    </button>
+                    <div class="cancel-confirm-box" id="cancelBox">
+                        <p>¿Seguro que querés cancelar?</p>
+                        <form method="POST" action="{{ route('appointment.cancel.by_client', $appointment->confirmation_token) }}">
+                            @csrf
+                            <button type="submit" class="btn-cancel-confirm">
+                                <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M6 18L18 6M6 6l12 12"/>
+                                </svg>
+                                Sí, cancelar mi cita
+                            </button>
+                        </form>
+                        <button type="button" class="btn-cancel-abort" onclick="toggleCancel()">No, mantener mi cita</button>
+                    </div>
+                </div>
+
             @elseif($state === 'already_confirmed')
                 <div class="msg-box msg-box-confirmed">
                     <p class="msg-title">¡Todo listo! Te esperamos 🎉</p>
@@ -258,7 +326,25 @@
                         <p class="msg-sub">Confirmada el {{ $appointment->confirmed_at->isoFormat('D [de] MMMM [a las] H:i') }}</p>
                     @endif
                 </div>
-                <p class="cta-hint">Si necesitás cambiar tu cita, contactá al negocio</p>
+
+                <div class="cancel-section">
+                    <button type="button" class="cancel-toggle" onclick="toggleCancel()">
+                        ¿Necesitás cancelar esta cita?
+                    </button>
+                    <div class="cancel-confirm-box" id="cancelBox">
+                        <p>¿Seguro que querés cancelar?</p>
+                        <form method="POST" action="{{ route('appointment.cancel.by_client', $appointment->confirmation_token) }}">
+                            @csrf
+                            <button type="submit" class="btn-cancel-confirm">
+                                <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M6 18L18 6M6 6l12 12"/>
+                                </svg>
+                                Sí, cancelar mi cita
+                            </button>
+                        </form>
+                        <button type="button" class="btn-cancel-abort" onclick="toggleCancel()">No, mantener mi cita</button>
+                    </div>
+                </div>
 
             @else
                 <div class="msg-box msg-box-cancelled">
@@ -273,5 +359,11 @@
     <p class="footer">Powered by Guapi</p>
 
 </div>
+<script>
+    function toggleCancel() {
+        var box = document.getElementById('cancelBox');
+        if (box) box.classList.toggle('visible');
+    }
+</script>
 </body>
 </html>

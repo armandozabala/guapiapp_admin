@@ -84,6 +84,10 @@ Route::middleware('throttle:60,1')->group(function () {
     Route::post('/confirmar/{token}', [App\Http\Controllers\AppointmentConfirmationController::class, 'confirm'])
         ->middleware('throttle:10,1')
         ->name('appointment.confirm.do');
+
+    Route::post('/cancelar/{token}', [App\Http\Controllers\AppointmentConfirmationController::class, 'cancelByClient'])
+        ->middleware('throttle:5,1')
+        ->name('appointment.cancel.by_client');
 });
 
 Route::get('/', fn () => response()->file(public_path('landing.html')));
