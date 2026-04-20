@@ -677,9 +677,9 @@ class CalendarView extends Component
             ];
             $successMsg = "Bienvenida enviada a {$contact->name}.";
         } else {
-            $body     = "¡Hola! 👋 Te escribimos de {$client->name} recordamos que hoy tienes una cita con nosotros.\n\n💆 Servicio: {$service->name}\n🕐 Hora: {$dateTime}\n\n¡Te esperamos! 😊";
+            $body     = "¡Hola! 👋 Te escribimos de {$client->name} recordamos que hoy tienes una cita con nosotros.\n\n💆 Servicio: {$service->name}\n🕐 Hora: {$date} {$time}\n\n¡Te esperamos! 😊";
             $template = [
-                'name'       => 'recordatorio_cita_es',
+                'name'       => 'recordatorios_negocios',
                 'language'   => ['code' => 'es'],
                 'components' => [
                     [
@@ -687,7 +687,8 @@ class CalendarView extends Component
                         'parameters' => [
                             ['type' => 'text', 'text' => $client->name],
                             ['type' => 'text', 'text' => $service->name],
-                            ['type' => 'text', 'text' => $dateTime],
+                            ['type' => 'text', 'text' => $date],
+                            ['type' => 'text', 'text' => $time],
                         ],
                     ],
                 ],
