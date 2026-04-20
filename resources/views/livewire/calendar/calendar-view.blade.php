@@ -2031,10 +2031,10 @@
                                                {{ $waSent
                                                    ? 'opacity-40 cursor-not-allowed bg-white border-green-200 text-green-800'
                                                    : ($welcomeSuggested
-                                                       ? 'bg-green-600 border-green-600 text-white ring-2 ring-green-400 ring-offset-1'
-                                                       : 'bg-white border-green-300 text-green-800 hover:bg-green-50') }}">
+                                                       ? 'bg-green-700 border-green-700 text-white shadow-md'
+                                                       : 'bg-white border-green-200 text-green-600 hover:border-green-400') }}">
                                         @if($welcomeSuggested)
-                                            <span class="inline-block bg-amber-400 text-amber-900 text-[8px] font-bold px-1.5 py-0.5 rounded-full leading-none mb-0.5">✦ Sugerido</span>
+                                            <span class="inline-block bg-amber-400 text-amber-900 text-[8px] font-bold px-1.5 py-0.5 rounded-full leading-none mb-0.5">✦ Recomendado</span>
                                         @endif
                                         <span wire:loading.remove wire:target="sendWhatsApp">👋 Bienvenida</span>
                                         <span wire:loading wire:target="sendWhatsApp" class="flex items-center gap-1">
@@ -2044,7 +2044,7 @@
                                             </svg>
                                             Enviando...
                                         </span>
-                                        <span class="text-[10px] font-normal {{ $waSent ? 'text-gray-400' : ($welcomeSuggested ? 'text-green-100' : 'text-green-600') }}">Primera vez</span>
+                                        <span class="text-[10px] font-normal {{ $waSent ? 'text-gray-400' : ($welcomeSuggested ? 'text-green-200' : 'text-green-500') }}">Primera vez</span>
                                     </button>
 
                                     {{-- Recordatorio --}}
@@ -2054,15 +2054,17 @@
                                         wire:loading.attr="disabled"
                                         wire:target="sendWhatsApp"
                                         @disabled($waSent)
-                                        class="flex flex-col items-center justify-center gap-0.5 px-3 py-2.5 rounded-lg text-xs font-bold transition
+                                        class="flex flex-col items-center justify-center gap-0.5 px-3 py-2.5 rounded-lg border text-xs font-bold transition
                                                {{ $waSent
-                                                   ? 'opacity-40 cursor-not-allowed bg-gray-200 border border-gray-200 text-gray-400'
+                                                   ? 'opacity-40 cursor-not-allowed bg-gray-200 border-gray-200 text-gray-400'
                                                    : ($reminderSuggested
-                                                       ? 'text-white border border-transparent ring-2 ring-green-400 ring-offset-1'
-                                                       : 'text-white border border-transparent opacity-80') }}"
-                                        @if(!$waSent) style="background-color:#25D366" onmouseover="this.style.backgroundColor='#1fba58'" onmouseout="this.style.backgroundColor='#25D366'" @endif>
+                                                       ? 'border-transparent text-white shadow-md'
+                                                       : 'border-green-200 text-green-600 bg-white hover:border-green-400') }}"
+                                        @if(!$waSent && $reminderSuggested) style="background-color:#16a34a" onmouseover="this.style.backgroundColor='#15803d'" onmouseout="this.style.backgroundColor='#16a34a'"
+                                        @elseif(!$waSent && !$reminderSuggested) style="background-color:white"
+                                        @endif>
                                         @if($reminderSuggested)
-                                            <span class="inline-block bg-amber-400 text-amber-900 text-[8px] font-bold px-1.5 py-0.5 rounded-full leading-none mb-0.5">✦ Sugerido</span>
+                                            <span class="inline-block bg-amber-400 text-amber-900 text-[8px] font-bold px-1.5 py-0.5 rounded-full leading-none mb-0.5">✦ Recomendado</span>
                                         @endif
                                         <span wire:loading.remove wire:target="sendWhatsApp">📅 Recordatorio</span>
                                         <span wire:loading wire:target="sendWhatsApp" class="flex items-center gap-1">
@@ -2072,7 +2074,7 @@
                                             </svg>
                                             Enviando...
                                         </span>
-                                        <span class="text-[10px] font-normal {{ $waSent ? 'text-gray-400' : 'text-green-100' }}">Recurrente</span>
+                                        <span class="text-[10px] font-normal {{ $waSent ? 'text-gray-400' : ($reminderSuggested ? 'text-green-100' : 'text-green-500') }}">Recurrente</span>
                                     </button>
                                 </div>
 

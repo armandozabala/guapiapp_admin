@@ -489,17 +489,81 @@
 
                     {{-- ── PASO 1: Redactar ── --}}
                     @if($bulkStep === 1)
-                        <p class="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-3">Elegí una plantilla</p>
+                        @php
+                            $metaTemplates = array_filter($bulkTemplates, fn($t) => !empty($t['meta_template']));
+                            $freeTemplates = array_filter($bulkTemplates, fn($t) =>  empty($t['meta_template']));
+                        @endphp
+
+                        {{-- Templates Meta oficiales --}}
+                        <div class="mb-4">
+                            <div class="flex items-center gap-2 mb-2.5">
+                                <div class="flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold"
+                                     style="background:#1877F2; color:#fff; letter-spacing:0.01em;">
+                                    <svg style="width:12px;height:12px;fill:white;flex-shrink:0" viewBox="0 0 24 24">
+                                        <path d="M12 2C6.477 2 2 6.477 2 12s4.477 10 10 10 10-4.477 10-10S17.523 2 12 2zm.75 13.5h-1.5v-5.25h1.5V15.5zm0-6.75h-1.5V7.25h1.5v1.5z"/>
+                                    </svg>
+                                    Templates oficiales Meta
+                                </div>
+                                <span class="text-[10px] text-gray-400">Funcionan con contactos nuevos</span>
+                            </div>
+                            <div class="grid grid-cols-3 gap-2">
+                                @foreach($metaTemplates as $key => $tpl)
+                                    @php $isSelected = $selectedTemplate === $key; @endphp
+                                    <button wire:click="selectTemplate('{{ $key }}')"
+                                            class="relative text-left rounded-xl p-3 border-2 transition-all"
+                                            style="{{ $isSelected
+                                                ? 'border-color:#1877F2; background:#eff6ff; box-shadow:0 0 0 3px rgba(24,119,242,0.15);'
+                                                : 'border-color:#bfdbfe; background:white;' }}">
+                                        {{-- Badge Meta azul --}}
+                                        <div class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full mb-2"
+                                             style="background:#1877F2;">
+                                            <svg style="width:9px;height:9px;fill:white;flex-shrink:0" viewBox="0 0 24 24">
+                                                <path d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                                            </svg>
+                                            <span style="font-size:9px; font-weight:800; color:white; line-height:1; letter-spacing:0.02em;">META</span>
+                                        </div>
+                                        {{-- Checkmark cuando seleccionado --}}
+                                        @if($isSelected)
+                                            <div class="absolute top-2 right-2 w-4 h-4 rounded-full flex items-center justify-center" style="background:#1877F2;">
+                                                <svg class="w-2.5 h-2.5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7"/>
+                                                </svg>
+                                            </div>
+                                        @endif
+                                        <div class="text-base leading-none mb-1.5">{{ $tpl['emoji'] }}</div>
+                                        <div class="text-xs font-bold text-gray-800 leading-tight">{{ $tpl['title'] }}</div>
+                                        <div class="text-[10px] text-gray-400 mt-0.5 leading-tight">{{ $tpl['desc'] }}</div>
+                                    </button>
+                                @endforeach
+                            </div>
+                        </div>
+
+                        {{-- Divider --}}
+                        <div class="flex items-center gap-2 mb-3">
+                            <div class="flex-1 h-px bg-gray-100"></div>
+                            <span class="text-[10px] font-semibold text-gray-400 uppercase tracking-wider">Mensajes de texto</span>
+                            <div class="flex-1 h-px bg-gray-100"></div>
+                        </div>
+
+                        {{-- Templates texto libre --}}
                         <div class="grid grid-cols-2 gap-2 mb-4">
-                            @foreach($bulkTemplates as $key => $tpl)
+                            @foreach($freeTemplates as $key => $tpl)
+                                @php $isSelected = $selectedTemplate === $key; @endphp
                                 <button wire:click="selectTemplate('{{ $key }}')"
-                                        class="text-left border-2 rounded-xl p-3 transition
-                                            {{ $selectedTemplate === $key
-                                                ? 'border-indigo-500 bg-indigo-50'
-                                                : 'border-gray-200 hover:border-indigo-200 hover:bg-gray-50' }}">
-                                    <div class="text-lg mb-1">{{ $tpl['emoji'] }}</div>
-                                    <div class="text-xs font-semibold text-gray-800">{{ $tpl['title'] }}</div>
-                                    <div class="text-xs text-gray-400 mt-0.5">{{ $tpl['desc'] }}</div>
+                                        class="relative text-left border-2 rounded-xl p-3 transition-all
+                                            {{ $isSelected
+                                                ? 'border-indigo-500 bg-indigo-50 shadow-sm'
+                                                : 'border-gray-100 bg-gray-50 hover:border-indigo-200 hover:bg-white' }}">
+                                    @if($isSelected)
+                                        <div class="absolute top-2 right-2 w-4 h-4 rounded-full bg-indigo-500 flex items-center justify-center">
+                                            <svg class="w-2.5 h-2.5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7"/>
+                                            </svg>
+                                        </div>
+                                    @endif
+                                    <div class="text-base leading-none mb-1.5">{{ $tpl['emoji'] }}</div>
+                                    <div class="text-xs font-bold text-gray-800 leading-tight">{{ $tpl['title'] }}</div>
+                                    <div class="text-[10px] text-gray-400 mt-0.5 leading-tight">{{ $tpl['desc'] }}</div>
                                 </button>
                             @endforeach
                         </div>

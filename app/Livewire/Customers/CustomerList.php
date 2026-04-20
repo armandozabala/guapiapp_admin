@@ -164,6 +164,11 @@ class CustomerList extends Component
 
         $this->validate(['bulkMessage' => 'required|max:4096']);
 
+        $templates   = $this->getBulkTemplates();
+        $tplDef      = $templates[$this->selectedTemplate] ?? [];
+        $metaName    = $tplDef['meta_template'] ?? null;
+        $metaParams  = $tplDef['meta_params'] ?? [];
+
         $contacts = Contact::with('client')
             ->whereIn('id', $this->selectedContacts)
             ->get();
@@ -173,14 +178,59 @@ class CustomerList extends Component
 
         foreach ($contacts as $contact) {
             try {
+                $client = $contact->client;
+
                 $conversation = Conversation::firstOrCreate(
                     ['client_id' => $contact->client_id, 'contact_id' => $contact->id],
                     ['status' => 'open', 'unread_count' => 0]
                 );
-                $conversation->load(['client', 'contact']);
 
-                $finalMessage = str_replace('{{nombre_negocio}}', $contact->client->name ?? '', $this->bulkMessage);
-                $action->execute($conversation, $finalMessage);
+                if ($metaName && $client->wa_access_token && $client->phone_number_id) {
+                    $resolved = array_map(fn($p) => [
+                        'type' => 'text',
+                        'text' => match($p['field']) {
+                            'contact_name' => $contact->name ?? '',
+                            'client_name'  => $client->name ?? '',
+                            default        => '',
+                        },
+                    ], $metaParams);
+
+                    $body = str_replace(
+                        ['{{nombre_cliente}}', '{{nombre_negocio}}'],
+                        [$contact->name ?? '', $client->name ?? ''],
+                        $this->bulkMessage
+                    );
+
+                    $response = \Illuminate\Support\Facades\Http::withToken($client->wa_access_token)
+                        ->post("https://graph.facebook.com/v25.0/{$client->phone_number_id}/messages", [
+                            'messaging_product' => 'whatsapp',
+                            'to'                => ltrim($contact->phone, '+'),
+                            'type'              => 'template',
+                            'template'          => [
+                                'name'       => $metaName,
+                                'language'   => ['code' => 'es'],
+                                'components' => [['type' => 'body', 'parameters' => $resolved]],
+                            ],
+                        ])
+                        ->throw();
+
+                    \App\Models\Message::create([
+                        'conversation_id' => $conversation->id,
+                        'direction'       => 'outbound',
+                        'body'            => $body,
+                        'wa_message_id'   => $response->json('messages.0.id'),
+                        'type'            => 'text',
+                    ]);
+
+                    $conversation->update([
+                        'last_message_at'   => now(),
+                        'last_message_body' => $body,
+                    ]);
+                } else {
+                    $conversation->load(['client', 'contact']);
+                    $finalMessage = str_replace('{{nombre_negocio}}', $client->name ?? '', $this->bulkMessage);
+                    $action->execute($conversation, $finalMessage);
+                }
             } catch (Throwable $e) {
                 $this->sendErrors[] = $contact->name ?? $contact->phone;
             }
@@ -195,10 +245,23 @@ class CustomerList extends Component
     {
         return [
             'bienvenida' => [
-                'emoji'  => '🙌',
-                'title'  => 'Bienvenida',
-                'desc'   => 'Primer contacto con el negocio',
-                'body'   => '¡Hola! 👋 Bienvenido/a a {{nombre_negocio}} Estamos aquí para ayudarte con todo lo que necesites. ¿En qué podemos ayudarte hoy? 😊',
+                'emoji'         => '🙌',
+                'title'         => 'Bienvenida',
+                'desc'          => 'Primer contacto con el negocio',
+                'body'          => '¡Hola! 👋 Bienvenido/a a {{nombre_negocio}}  Estamos aquí para ayudarte con todo lo que necesites. ¿En qué podemos ayudarte hoy? 😊',
+                'meta_template' => 'bienvenida_whatsapp',
+                'meta_params'   => [['type' => 'text', 'field' => 'client_name']],
+            ],
+            'saludo_cordial' => [
+                'emoji'         => '🤝',
+                'title'         => 'Saludo cordial',
+                'desc'          => 'Mantener el contacto',
+                'body'          => "¡Hola, {{nombre_cliente}}! 👋\n\nTe saludamos cordialmente desde {{nombre_negocio}}.\n\nEstamos encantados de tenerte como cliente y queremos recordarte que estamos aquí para ayudarte en todo lo que necesites.\n\nSi tienes alguna pregunta o inquietud, no dudes en escribirnos. ¡Con gusto te atendemos! 😊\n\nSaludos!!!",
+                'meta_template' => 'salud_cordial',
+                'meta_params'   => [
+                    ['type' => 'text', 'field' => 'contact_name'],
+                    ['type' => 'text', 'field' => 'client_name'],
+                ],
             ],
             'sin_verte' => [
                 'emoji'  => '👋',
@@ -207,10 +270,12 @@ class CustomerList extends Component
                 'body'   => '¡Hola! 👋 Hace tiempo que no te vemos por aquí y nos gustaría saber cómo estás. Te esperamos con los mejores servicios. ¡Reservá tu turno y te esperamos con gusto! 😊',
             ],
             'oferta' => [
-                'emoji'  => '🎉',
-                'title'  => 'Oferta especial',
-                'desc'   => 'Descuentos y promociones',
-                'body'   => '¡Hola! 🎉 Tenemos una oferta especial para ti. Esta semana contamos con descuentos exclusivos en nuestros servicios. ¡No te lo pierdas y reservá tu turno ahora! ✨',
+                'emoji'         => '🎉',
+                'title'         => 'Oferta especial',
+                'desc'          => 'Descuentos y promociones',
+                'body'          => "¡Hola! 🎉 Tenemos una oferta especial para ti. Esta semana contamos con descuentos exclusivos en nuestros servicios. ¡No te lo pierdas y reservá tu turno ahora! ✨\n\n{{nombre_negocio}}\n\nSaludos!!",
+                'meta_template' => 'ofertas',
+                'meta_params'   => [['type' => 'text', 'field' => 'client_name']],
             ],
             'novedad' => [
                 'emoji'  => '📢',
