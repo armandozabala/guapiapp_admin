@@ -2,6 +2,7 @@
 <html lang="es">
 <head>
     <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Cita cancelada por el cliente</title>
 </head>
 <body style="margin:0;padding:0;background:#f1f5f9;font-family:'Helvetica Neue',Arial,sans-serif;">
@@ -10,15 +11,16 @@
 <tr><td align="center">
 <table width="100%" cellpadding="0" cellspacing="0" style="max-width:520px;">
 
+    {{-- Header --}}
     <tr>
-        <td style="background:linear-gradient(135deg,#dc2626,#b91c1c);border-radius:16px 16px 0 0;padding:36px 32px 28px;text-align:center;">
+        <td style="background-color:#dc2626;background:linear-gradient(135deg,#dc2626,#b91c1c);border-radius:16px 16px 0 0;padding:36px 32px 28px;text-align:center;">
             <table cellpadding="0" cellspacing="0" border="0" style="margin:0 auto 20px;">
                 <tr>
                     <td style="padding-right:8px;vertical-align:middle;">
                         <svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" style="display:block;background:#6366f1;border-radius:7px;padding:4px;" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
                     </td>
                     <td style="vertical-align:middle;">
-                        <span style="font-size:16px;font-weight:800;color:#fff;letter-spacing:-0.3px;opacity:0.95;">Guapi</span>
+                        <span style="font-size:16px;font-weight:800;color:#fff;letter-spacing:-0.3px;">Guapi</span>
                     </td>
                 </tr>
             </table>
@@ -28,12 +30,11 @@
                 </tr>
             </table>
             <h1 style="margin:0;color:#fff;font-size:22px;font-weight:700;">Un cliente canceló su cita</h1>
-            <p style="margin:8px 0 0;color:rgba(255,255,255,0.85);font-size:14px;">
-                {{ $appointment->client->name }}
-            </p>
+            <p style="margin:8px 0 0;color:rgba(255,255,255,0.85);font-size:14px;">{{ $appointment->client->name }}</p>
         </td>
     </tr>
 
+    {{-- Body --}}
     <tr>
         <td style="background:#ffffff;padding:28px 32px;border-left:1px solid #e2e8f0;border-right:1px solid #e2e8f0;">
 
@@ -41,8 +42,7 @@
                 El cliente <strong>{{ $appointment->contact->name ?? 'Sin nombre' }}</strong> canceló su cita desde el portal de confirmación:
             </p>
 
-            <table width="100%" cellpadding="0" cellspacing="0"
-                   style="background:#f8fafc;border-radius:12px;border:1px solid #e2e8f0;overflow:hidden;">
+            <table width="100%" cellpadding="0" cellspacing="0" style="border-radius:12px;border:1px solid #e2e8f0;">
                 <tr>
                     <td style="padding:14px 16px;border-bottom:1px solid #e2e8f0;">
                         <span style="display:block;font-size:11px;color:#9ca3af;text-transform:uppercase;letter-spacing:.05em;margin-bottom:3px;">Cliente</span>
@@ -71,15 +71,22 @@
                 </tr>
             </table>
 
-            <div style="margin-top:20px;background:#fef2f2;border-radius:8px;border-left:3px solid #dc2626;padding:12px 16px;">
-                <p style="margin:0;color:#991b1b;font-size:13px;line-height:1.6;">
-                    El turno quedó disponible. Podés reagendar al cliente o asignarlo a otro contacto desde el calendario.
-                </p>
-            </div>
+            {{-- Alert box: table-based para compatibilidad --}}
+            <table width="100%" cellpadding="0" cellspacing="0" style="margin-top:20px;">
+                <tr>
+                    <td width="4" bgcolor="#dc2626" style="background-color:#dc2626;border-radius:4px 0 0 4px;">&nbsp;</td>
+                    <td style="background-color:#fef2f2;border-radius:0 8px 8px 0;padding:12px 16px;">
+                        <p style="margin:0;color:#991b1b;font-size:13px;line-height:1.6;">
+                            El turno quedó disponible. Podés reagendar al cliente o asignarlo a otro contacto desde el calendario.
+                        </p>
+                    </td>
+                </tr>
+            </table>
 
         </td>
     </tr>
 
+    {{-- Footer --}}
     <tr>
         <td style="background:#f8fafc;border:1px solid #e2e8f0;border-top:none;border-radius:0 0 16px 16px;padding:16px 32px;text-align:center;">
             <p style="margin:0;color:#9ca3af;font-size:12px;">

@@ -2,6 +2,7 @@
 <html lang="es">
 <head>
     <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Confirmá tu reserva</title>
 </head>
 <body style="margin:0;padding:0;background:#f1f5f9;font-family:'Helvetica Neue',Arial,sans-serif;">
@@ -11,7 +12,7 @@
 <table width="100%" cellpadding="0" cellspacing="0" style="max-width:520px;">
 
     <tr>
-        <td style="background:linear-gradient(135deg,#f59e0b,#d97706);border-radius:16px 16px 0 0;padding:36px 32px 28px;text-align:center;">
+        <td style="background-color:#f59e0b;background:linear-gradient(135deg,#f59e0b,#d97706);border-radius:16px 16px 0 0;padding:36px 32px 28px;text-align:center;">
         <table cellpadding="0" cellspacing="0" border="0" style="margin:0 auto 20px;">
             <tr>
                 <td style="padding-right:8px;vertical-align:middle;">
@@ -107,7 +108,7 @@
                 <tr>
                     <td align="center">
                         <a href="{{ url('/confirmar/' . $appointment->confirmation_token) }}"
-                           style="display:inline-block;background:linear-gradient(135deg,#f59e0b,#d97706);color:#fff;
+                           style="display:inline-block;background-color:#f59e0b;background:linear-gradient(135deg,#f59e0b,#d97706);color:#fff;
                                   font-weight:700;font-size:15px;text-decoration:none;padding:14px 36px;
                                   border-radius:10px;letter-spacing:0.02em;">
                             ✅ Confirmar mi reserva

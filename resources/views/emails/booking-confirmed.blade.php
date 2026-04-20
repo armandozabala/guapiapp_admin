@@ -1,6 +1,10 @@
 <!DOCTYPE html>
 <html lang="es">
-<head><meta charset="UTF-8"><title>Nueva reserva confirmada</title></head>
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nueva reserva confirmada</title>
+</head>
 <body style="margin:0;padding:0;background:#f1f5f9;font-family:'Helvetica Neue',Arial,sans-serif;">
 
 <table width="100%" cellpadding="0" cellspacing="0" style="background:#f1f5f9;padding:32px 16px;">
@@ -8,7 +12,7 @@
 <table width="100%" cellpadding="0" cellspacing="0" style="max-width:520px;">
 
     <tr>
-        <td style="background:linear-gradient(135deg,#16a34a,#15803d);border-radius:16px 16px 0 0;padding:28px 32px 28px;text-align:center;">
+        <td style="background-color:#16a34a;background:linear-gradient(135deg,#16a34a,#15803d);border-radius:16px 16px 0 0;padding:28px 32px 28px;text-align:center;">
         <table cellpadding="0" cellspacing="0" border="0" style="margin:0 auto 20px;">
             <tr>
                 <td style="padding-right:8px;vertical-align:middle;">
