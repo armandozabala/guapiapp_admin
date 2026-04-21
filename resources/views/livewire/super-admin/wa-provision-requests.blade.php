@@ -47,8 +47,7 @@
                             ID: {{ $cn->phone_number_id }}
                         </p>
                     </div>
-                    <button wire:click="disconnectClient({{ $cn->id }})"
-                        wire:confirm="¿Desconectar WhatsApp de {{ $cn->name }}?"
+                    <button wire:click="askDisconnect({{ $cn->id }}, '{{ addslashes($cn->name) }}')"
                         class="p-1.5 text-gray-300 hover:text-red-500 hover:bg-red-50 rounded-lg transition shrink-0"
                         title="Desconectar">
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -68,7 +67,7 @@
 
     {{-- Filtros --}}
     <div class="flex flex-wrap gap-2">
-        @foreach(['' => 'Todas', 'pending' => 'Pendientes', 'processing' => 'En proceso', 'completed' => 'Completadas', 'rejected' => 'Rechazadas'] as $val => $label)
+        @foreach(['' => 'Todas', 'pending' => 'Pendientes', 'processing' => 'En proceso', 'completed' => 'Completadas'] as $val => $label)
             <button wire:click="$set('filterStatus', '{{ $val }}')"
                 class="text-xs px-3 py-1.5 rounded-full font-medium border transition
                     {{ $filterStatus === $val
@@ -167,8 +166,7 @@
                                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
                                             </svg>
                                         </button>
-                                        <button wire:click="reject({{ $req->id }})"
-                                            wire:confirm="¿Rechazar esta solicitud?"
+                                        <button wire:click="askReject({{ $req->id }})"
                                             class="p-1.5 text-gray-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition"
                                             title="Rechazar">
                                             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -189,6 +187,64 @@
     @endif
 
     {{ $requests->links() }}
+
+    {{-- Modal: confirmar rechazo --}}
+    @if($showConfirmReject)
+    <div class="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4" wire:click.self="cancelReject">
+        <div class="bg-white rounded-2xl shadow-2xl w-full max-w-sm">
+            <div class="px-6 py-5 text-center">
+                <div class="w-12 h-12 rounded-full bg-red-100 flex items-center justify-center mx-auto mb-4">
+                    <svg class="w-6 h-6 text-red-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+                    </svg>
+                </div>
+                <h3 class="text-base font-semibold text-gray-900 mb-1">Rechazar solicitud</h3>
+                <p class="text-sm text-gray-500">¿Estás seguro que querés rechazar esta solicitud de WhatsApp? El negocio será notificado.</p>
+            </div>
+            <div class="flex gap-3 px-6 pb-5">
+                <button wire:click="cancelReject"
+                    class="flex-1 px-4 py-2.5 border border-gray-200 rounded-xl text-sm text-gray-600 hover:bg-gray-50 transition font-medium">
+                    Cancelar
+                </button>
+                <button wire:click="reject"
+                    wire:loading.attr="disabled"
+                    class="flex-1 px-4 py-2.5 bg-red-600 hover:bg-red-700 text-white rounded-xl text-sm font-semibold transition">
+                    Sí, rechazar
+                </button>
+            </div>
+        </div>
+    </div>
+    @endif
+
+    {{-- Modal: confirmar desconexión --}}
+    @if($showConfirmDisconnect)
+    <div class="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4" wire:click.self="cancelDisconnectClient">
+        <div class="bg-white rounded-2xl shadow-2xl w-full max-w-sm">
+            <div class="px-6 py-5 text-center">
+                <div class="w-12 h-12 rounded-full bg-red-100 flex items-center justify-center mx-auto mb-4">
+                    <svg class="w-6 h-6 text-red-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728A9 9 0 015.636 5.636m12.728 12.728L5.636 5.636"/>
+                    </svg>
+                </div>
+                <h3 class="text-base font-semibold text-gray-900 mb-1">Desconectar WhatsApp</h3>
+                <p class="text-sm text-gray-500">
+                    Se borrará el token y el Phone ID de <strong class="text-gray-700">{{ $confirmDisconnectName }}</strong>. El negocio quedará sin WhatsApp activo.
+                </p>
+            </div>
+            <div class="flex gap-3 px-6 pb-5">
+                <button wire:click="cancelDisconnectClient"
+                    class="flex-1 px-4 py-2.5 border border-gray-200 rounded-xl text-sm text-gray-600 hover:bg-gray-50 transition font-medium">
+                    Cancelar
+                </button>
+                <button wire:click="disconnectClient"
+                    wire:loading.attr="disabled"
+                    class="flex-1 px-4 py-2.5 bg-red-600 hover:bg-red-700 text-white rounded-xl text-sm font-semibold transition">
+                    Sí, desconectar
+                </button>
+            </div>
+        </div>
+    </div>
+    @endif
 
     {{-- Modal asignación directa --}}
     @if($assigningDirect)
@@ -226,6 +282,35 @@
                         @endforeach
                     </select>
                     @error('assignClientId') <p class="text-red-500 text-xs mt-1">{{ $message }}</p> @enderror
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-gray-500 uppercase tracking-wider mb-1.5">
+                        Número de WhatsApp <span class="text-gray-400 font-normal normal-case">(opcional)</span>
+                    </label>
+                    <div class="flex gap-2">
+                        <select wire:model="assignCountryCode"
+                            class="w-28 shrink-0 border border-gray-200 rounded-xl px-3 py-2.5 text-sm focus:ring-2 focus:ring-green-500 focus:border-transparent outline-none transition bg-white text-gray-700">
+                            <option value="+54">🇦🇷 +54</option>
+                            <option value="+591">🇧🇴 +591</option>
+                            <option value="+55">🇧🇷 +55</option>
+                            <option value="+56">🇨🇱 +56</option>
+                            <option value="+57">🇨🇴 +57</option>
+                            <option value="+506">🇨🇷 +506</option>
+                            <option value="+593">🇪🇨 +593</option>
+                            <option value="+52">🇲🇽 +52</option>
+                            <option value="+507">🇵🇦 +507</option>
+                            <option value="+51">🇵🇪 +51</option>
+                            <option value="+1">🇺🇸 +1</option>
+                            <option value="+598">🇺🇾 +598</option>
+                            <option value="+58">🇻🇪 +58</option>
+                            <option value="+34">🇪🇸 +34</option>
+                        </select>
+                        <input wire:model="assignPhoneNumber" type="tel"
+                            placeholder="3001234567"
+                            class="flex-1 border border-gray-200 rounded-xl px-3.5 py-2.5 text-sm focus:ring-2 focus:ring-green-500 focus:border-transparent outline-none transition">
+                    </div>
+                    <p class="text-xs text-gray-400 mt-1">Número real del WhatsApp Business (sin código de país).</p>
                 </div>
 
                 <div>

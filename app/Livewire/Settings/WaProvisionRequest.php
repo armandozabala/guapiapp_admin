@@ -16,6 +16,10 @@ class WaProvisionRequest extends Component
     public string $requestCountryCode = '+57';
     public string $requestPhoneNumber = '';
 
+    // Modal: cancelar solicitud
+    public bool $showCancelModal  = false;
+    public ?int $cancelRequestId  = null;
+
     // Modal: editar credenciales (phone_number_id + token)
     public bool   $showEditModal    = false;
     public ?int   $editClientId     = null;
@@ -51,14 +55,40 @@ class WaProvisionRequest extends Component
         ];
     }
 
+    // ── Cancelar solicitud ───────────────────────────────────────────────────
+
+    public function askCancelRequest(int $requestId): void
+    {
+        $this->cancelRequestId = $requestId;
+        $this->showCancelModal = true;
+    }
+
+    public function closeCancelModal(): void
+    {
+        $this->showCancelModal = false;
+        $this->cancelRequestId = null;
+    }
+
+    public function deleteRequest(): void
+    {
+        if (!$this->cancelRequestId) return;
+        $user = auth()->user();
+        WhatsAppProvisionRequest::where('id', $this->cancelRequestId)
+            ->where('tenant_id', $user->tenant_id)
+            ->delete();
+        $this->closeCancelModal();
+        $this->dispatch('toast', message: 'Solicitud cancelada', type: 'warning');
+    }
+
     // ── Solicitar número ──────────────────────────────────────────────────────
 
     public function openRequest(int $clientId): void
     {
-        $this->requestClientId = $clientId;
-        $this->requestPhone    = '';
+        $this->requestClientId    = $clientId;
+        $this->requestPhoneNumber = '';
+        $this->requestCountryCode = '+57';
         $this->resetValidation();
-        $this->showRequestModal = true;
+        $this->showRequestModal   = true;
     }
 
     public function cancelRequest(): void
@@ -189,7 +219,8 @@ class WaProvisionRequest extends Component
         $requests = WhatsAppProvisionRequest::where('tenant_id', $tenantId)
             ->latest()
             ->get()
-            ->keyBy('client_id');
+            ->groupBy('client_id')
+            ->map(fn($group) => $group->first());
 
         return view('livewire.settings.wa-provision-request', compact('clients', 'requests'));
     }

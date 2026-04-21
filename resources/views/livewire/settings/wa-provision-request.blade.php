@@ -35,10 +35,6 @@
                                     {{ $req->status === 'processing' ? 'bg-blue-500' : 'bg-amber-500' }}"></span>
                                 {{ $req->statusLabel() }}
                             </span>
-                        @elseif($req && $req->status === 'rejected')
-                            <span class="inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-full bg-red-100 text-red-700 shrink-0">
-                                Rechazada
-                            </span>
                         @endif
                     </div>
                     <div class="mt-1 space-y-0.5">
@@ -64,8 +60,6 @@
                                 <span class="font-medium truncate">{{ $req->requested_phone }}</span>
                             </div>
                             @endif
-                        @elseif($req && $req->status === 'rejected')
-                            <span class="text-xs text-red-500">Podés enviar una nueva solicitud</span>
                         @else
                             <span class="text-xs text-gray-400">Sin WhatsApp configurado</span>
                         @endif
@@ -75,6 +69,15 @@
 
                 {{-- Acciones --}}
                 <div class="flex items-center gap-1.5 shrink-0 sm:self-center justify-end">
+                    @if($active && $req)
+                        <button wire:click="askCancelRequest({{ $req->id }})"
+                            class="flex items-center justify-center w-8 h-8 text-gray-400 hover:text-red-600 hover:bg-red-50 border border-gray-200 rounded-lg transition"
+                            title="Cancelar solicitud">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+                            </svg>
+                        </button>
+                    @endif
                     @if($ready)
                         <button wire:click="openEdit({{ $client->id }})"
                             class="flex items-center justify-center w-8 h-8 text-gray-500 hover:text-indigo-600 hover:bg-indigo-50 border border-gray-200 rounded-lg transition"

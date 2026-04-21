@@ -23,12 +23,23 @@ class WaProvisionRequests extends Component
     public string $wa_access_token = '';
     public string $superadmin_notes = '';
 
+    // Confirm: rechazar solicitud
+    public bool  $showConfirmReject  = false;
+    public ?int  $confirmRejectId    = null;
+
+    // Confirm: desconectar número
+    public bool   $showConfirmDisconnect  = false;
+    public ?int   $confirmDisconnectId    = null;
+    public string $confirmDisconnectName  = '';
+
     // Form para asignación directa
-    public bool   $assigningDirect  = false;
-    public ?int   $assignClientId   = null;
-    public string $assignPhoneId    = '';
-    public string $assignToken      = '';
-    public string $assignNotes      = '';
+    public bool   $assigningDirect   = false;
+    public ?int   $assignClientId    = null;
+    public string $assignPhoneId     = '';
+    public string $assignToken       = '';
+    public string $assignNotes       = '';
+    public string $assignCountryCode = '+57';
+    public string $assignPhoneNumber = '';
 
     protected function rules(): array
     {
@@ -107,29 +118,42 @@ class WaProvisionRequests extends Component
         $this->dispatch('toast', message: 'WhatsApp activado y admin notificado', type: 'success');
     }
 
-    public function reject(int $id): void
+    public function askReject(int $id): void
     {
-        WhatsAppProvisionRequest::findOrFail($id)->update([
-            'status' => 'rejected',
-            'superadmin_notes' => 'Solicitud rechazada por el administrador del sistema.',
-        ]);
-        $this->dispatch('toast', message: 'Solicitud rechazada', type: 'warning');
+        $this->confirmRejectId   = $id;
+        $this->showConfirmReject = true;
+    }
+
+    public function cancelReject(): void
+    {
+        $this->showConfirmReject = false;
+        $this->confirmRejectId   = null;
+    }
+
+    public function reject(): void
+    {
+        if (!$this->confirmRejectId) return;
+        WhatsAppProvisionRequest::findOrFail($this->confirmRejectId)->delete();
+        $this->cancelReject();
+        $this->dispatch('toast', message: 'Solicitud eliminada', type: 'warning');
     }
 
     public function openAssign(): void
     {
-        $this->assigningDirect = true;
-        $this->assignClientId  = null;
-        $this->assignPhoneId   = '';
-        $this->assignToken     = '';
-        $this->assignNotes     = '';
+        $this->assigningDirect   = true;
+        $this->assignClientId    = null;
+        $this->assignPhoneId     = '';
+        $this->assignToken       = '';
+        $this->assignNotes       = '';
+        $this->assignCountryCode = '+57';
+        $this->assignPhoneNumber = '';
         $this->resetValidation();
     }
 
     public function cancelAssign(): void
     {
         $this->assigningDirect = false;
-        $this->reset(['assignClientId', 'assignPhoneId', 'assignToken', 'assignNotes']);
+        $this->reset(['assignClientId', 'assignPhoneId', 'assignToken', 'assignNotes', 'assignPhoneNumber', 'assignCountryCode']);
     }
 
     public function saveAssign(): void
@@ -138,19 +162,54 @@ class WaProvisionRequests extends Component
 
         $client = Client::withoutGlobalScopes()->findOrFail($this->assignClientId);
 
+        $requestedPhone = $this->assignPhoneNumber
+            ? trim($this->assignCountryCode) . trim($this->assignPhoneNumber)
+            : null;
+
         $client->update([
             'phone_number_id' => trim($this->assignPhoneId),
             'wa_access_token' => trim($this->assignToken),
         ]);
 
+        // Registrar el número en la solicitud si existe, o crear un registro
+        if ($requestedPhone) {
+            \App\Models\WhatsAppProvisionRequest::updateOrCreate(
+                ['client_id' => $client->id, 'status' => 'completed'],
+                [
+                    'tenant_id'       => $client->tenant_id,
+                    'requested_by'    => auth()->id(),
+                    'requested_phone' => $requestedPhone,
+                    'status'          => 'completed',
+                    'completed_at'    => now(),
+                    'superadmin_notes' => $this->assignNotes ?: 'Asignación directa',
+                ]
+            );
+        }
+
         $this->cancelAssign();
         $this->dispatch('toast', message: 'Número asignado correctamente', type: 'success');
     }
 
-    public function disconnectClient(int $clientId): void
+    public function askDisconnect(int $clientId, string $clientName): void
     {
-        $client = Client::withoutGlobalScopes()->findOrFail($clientId);
+        $this->confirmDisconnectId   = $clientId;
+        $this->confirmDisconnectName = $clientName;
+        $this->showConfirmDisconnect = true;
+    }
+
+    public function cancelDisconnectClient(): void
+    {
+        $this->showConfirmDisconnect = false;
+        $this->confirmDisconnectId   = null;
+        $this->confirmDisconnectName = '';
+    }
+
+    public function disconnectClient(): void
+    {
+        if (!$this->confirmDisconnectId) return;
+        $client = Client::withoutGlobalScopes()->findOrFail($this->confirmDisconnectId);
         $client->update(['phone_number_id' => null, 'wa_access_token' => null]);
+        $this->cancelDisconnectClient();
         $this->dispatch('toast', message: 'WhatsApp desconectado', type: 'warning');
     }
 

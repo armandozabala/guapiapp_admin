@@ -656,7 +656,7 @@ class CalendarView extends Component
             return;
         }
 
-        $to       = ltrim($contact->phone, '+');
+        $to       = preg_replace('/\D/', '', $contact->phone);
         $date     = $appt->scheduled_at->locale('es')->isoFormat('dddd D [de] MMMM');
         $time     = $appt->scheduled_at->format('g:i A');
         $dateTime = "{$date} {$time}";
