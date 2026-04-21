@@ -680,7 +680,7 @@ class CalendarView extends Component
             $body     = "¡Hola! 👋 Te escribimos de {$client->name} recordamos que hoy tienes una cita con nosotros.\n\n💆 Servicio: {$service->name}\n🕐 Hora: {$date} {$time}\n\n¡Te esperamos! 😊";
             $template = [
                 'name'       => 'recordatorios_negocios',
-                'language'   => ['code' => 'es'],
+                'language'   => ['code' => 'en_US'],
                 'components' => [
                     [
                         'type'       => 'body',
