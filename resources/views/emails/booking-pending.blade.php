@@ -106,7 +106,7 @@
 
             <table width="100%" cellpadding="0" cellspacing="0">
                 <tr>
-                    <td align="center">
+                    <td align="center" style="padding-bottom:12px;">
                         <a href="{{ url('/confirmar/' . $appointment->confirmation_token) }}"
                            style="display:inline-block;background-color:#f59e0b;background:linear-gradient(135deg,#f59e0b,#d97706);color:#fff;
                                   font-weight:700;font-size:15px;text-decoration:none;padding:14px 36px;
@@ -115,11 +115,21 @@
                         </a>
                     </td>
                 </tr>
+                <tr>
+                    <td align="center">
+                        <a href="{{ url('/cancelar/' . $appointment->confirmation_token) }}"
+                           style="display:inline-block;background-color:#ffffff;color:#6b7280;
+                                  font-weight:600;font-size:13px;text-decoration:none;padding:10px 28px;
+                                  border-radius:10px;border:1px solid #e5e7eb;letter-spacing:0.01em;">
+                            ✕ No puedo asistir, cancelar
+                        </a>
+                    </td>
+                </tr>
             </table>
 
             <p style="margin:20px 0 0;color:#9ca3af;font-size:12px;text-align:center;line-height:1.6;">
                 Si no solicitaste esta reserva, podés ignorar este correo.<br>
-                El enlace de confirmación es de uso único.
+                Los enlaces son de uso único.
             </p>
 
         </td>

@@ -116,18 +116,23 @@ class Client extends Model
 
     /**
      * Retorna los emails donde enviar notificaciones de admin.
-     * Usa booking_email si está configurado, sino los emails de los admins del tenant.
+     * Siempre incluye los emails de los admins activos del tenant.
+     * Si booking_email está configurado y es distinto, lo agrega también.
      */
     public function adminNotificationEmails(): array
     {
-        if ($this->booking_email) {
-            return [$this->booking_email];
-        }
-
-        return User::where('tenant_id', $this->tenant_id)
+        // withoutGlobalScopes para funcionar en contextos sin usuario autenticado (portal público)
+        $emails = User::withoutGlobalScopes()
+            ->where('tenant_id', $this->tenant_id)
             ->where('role', 'admin')
             ->where('active', true)
             ->pluck('email')
             ->toArray();
+
+        if ($this->booking_email && !in_array($this->booking_email, $emails)) {
+            $emails[] = $this->booking_email;
+        }
+
+        return array_values(array_filter($emails));
     }
 }
