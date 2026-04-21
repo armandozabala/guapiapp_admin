@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers;
 
-use App\Mail\AppointmentCancelledMail;
 use App\Mail\AppointmentConfirmedMail;
 use App\Mail\BookingCancelledByClientMail;
 use App\Mail\BookingConfirmedMail;
@@ -100,15 +99,7 @@ class AppointmentConfirmationController extends Controller
 
         $appointment->update(['status' => 'cancelled']);
 
-        // Confirmar la cancelación al cliente
-        if ($appointment->contact->email) {
-            try {
-                Mail::to($appointment->contact->email)
-                    ->send(new AppointmentCancelledMail($appointment));
-            } catch (\Throwable) {}
-        }
-
-        // Notificar al negocio que el cliente canceló
+        // Solo notificar al admin — el cliente ya sabe que canceló él mismo
         $adminEmails = $appointment->client->adminNotificationEmails();
         if ($adminEmails) {
             try {
