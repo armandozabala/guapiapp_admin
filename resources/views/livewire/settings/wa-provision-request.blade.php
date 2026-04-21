@@ -201,6 +201,34 @@
         </div>
     @endif
 
+    {{-- ── Modal: Cancelar solicitud ─────────────────────────────── --}}
+    @if($showCancelModal)
+        <div class="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4" wire:click.self="closeCancelModal">
+            <div class="bg-white rounded-2xl shadow-2xl w-full max-w-sm">
+                <div class="px-6 py-5 text-center">
+                    <div class="w-12 h-12 rounded-full bg-red-100 flex items-center justify-center mx-auto mb-4">
+                        <svg class="w-6 h-6 text-red-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+                        </svg>
+                    </div>
+                    <h3 class="text-base font-semibold text-gray-900 mb-1">Cancelar solicitud</h3>
+                    <p class="text-sm text-gray-500">La solicitud se eliminará del historial. Podrás enviar una nueva cuando quieras.</p>
+                </div>
+                <div class="flex gap-3 px-6 pb-5">
+                    <button wire:click="closeCancelModal"
+                        class="flex-1 px-4 py-2.5 border border-gray-200 rounded-xl text-sm text-gray-600 hover:bg-gray-50 transition font-medium">
+                        Mantener
+                    </button>
+                    <button wire:click="deleteRequest"
+                        wire:loading.attr="disabled"
+                        class="flex-1 px-4 py-2.5 bg-red-600 hover:bg-red-700 text-white rounded-xl text-sm font-semibold transition">
+                        Sí, cancelar
+                    </button>
+                </div>
+            </div>
+        </div>
+    @endif
+
     {{-- ── Modal: Editar credenciales ───────────────────────────── --}}
     @if($showEditModal)
         <div class="fixed inset-0 bg-black/50 z-40 flex items-center justify-center p-4" wire:click.self="cancelEdit">
