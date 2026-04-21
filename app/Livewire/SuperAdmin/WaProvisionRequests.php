@@ -209,6 +209,7 @@ class WaProvisionRequests extends Component
         if (!$this->confirmDisconnectId) return;
         $client = Client::withoutGlobalScopes()->findOrFail($this->confirmDisconnectId);
         $client->update(['phone_number_id' => null, 'wa_access_token' => null]);
+        WhatsAppProvisionRequest::where('client_id', $this->confirmDisconnectId)->delete();
         $this->cancelDisconnectClient();
         $this->dispatch('toast', message: 'WhatsApp desconectado', type: 'warning');
     }
