@@ -62,10 +62,10 @@ class AppointmentConfirmationController extends Controller
         }
 
         // Notificar al negocio que el cliente confirmó
-        if ($appointment->client->booking_email) {
+        $adminEmails = $appointment->client->adminNotificationEmails();
+        if ($adminEmails) {
             try {
-                Mail::to($appointment->client->booking_email)
-                    ->send(new BookingConfirmedMail($appointment));
+                Mail::to($adminEmails)->send(new BookingConfirmedMail($appointment));
             } catch (\Throwable) {}
         }
 
@@ -93,10 +93,10 @@ class AppointmentConfirmationController extends Controller
         }
 
         // Notificar al negocio que el cliente canceló
-        if ($appointment->client->booking_email) {
+        $adminEmails = $appointment->client->adminNotificationEmails();
+        if ($adminEmails) {
             try {
-                Mail::to($appointment->client->booking_email)
-                    ->send(new BookingCancelledByClientMail($appointment));
+                Mail::to($adminEmails)->send(new BookingCancelledByClientMail($appointment));
             } catch (\Throwable) {}
         }
 

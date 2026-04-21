@@ -113,4 +113,21 @@ class Client extends Model
     {
         return $this->hasOne(Branch::class)->where('is_main', true);
     }
+
+    /**
+     * Retorna los emails donde enviar notificaciones de admin.
+     * Usa booking_email si está configurado, sino los emails de los admins del tenant.
+     */
+    public function adminNotificationEmails(): array
+    {
+        if ($this->booking_email) {
+            return [$this->booking_email];
+        }
+
+        return User::where('tenant_id', $this->tenant_id)
+            ->where('role', 'admin')
+            ->where('active', true)
+            ->pluck('email')
+            ->toArray();
+    }
 }

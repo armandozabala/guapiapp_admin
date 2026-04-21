@@ -533,8 +533,9 @@ class BookingWizard extends Component
 
         $loaded = $appointment->load(['service', 'contact', 'client']);
 
-        if ($this->client->booking_email) {
-            try { Mail::to($this->client->booking_email)->send(new BookingConfirmedMail($loaded)); } catch (\Throwable) {}
+        $adminEmails = $this->client->adminNotificationEmails();
+        if ($adminEmails) {
+            try { Mail::to($adminEmails)->send(new BookingConfirmedMail($loaded)); } catch (\Throwable) {}
         }
         if ($this->customerEmail) {
             try { Mail::to($this->customerEmail)->send(new BookingPendingMail($loaded)); } catch (\Throwable) {}
