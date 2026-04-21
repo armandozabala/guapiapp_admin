@@ -76,6 +76,14 @@
                     </td>
                     <td class="px-4 py-4 text-right">
                         <div class="flex items-center justify-end gap-1">
+                            <button wire:click="openAdmins({{ $tenant->id }})"
+                                class="p-1.5 text-gray-400 hover:text-indigo-600 hover:bg-indigo-50 rounded-lg transition"
+                                title="Gestionar admins">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                        d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/>
+                                </svg>
+                            </button>
                             <button wire:click="openEdit({{ $tenant->id }})"
                                 class="p-1.5 text-gray-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition"
                                 title="Editar">
@@ -260,6 +268,118 @@
                     Cancelar
                 </button>
                 <button wire:click="deleteTenant"
+                    class="flex-1 px-4 py-2.5 bg-red-600 hover:bg-red-700 text-white rounded-xl text-sm font-semibold transition">
+                    Sí, eliminar
+                </button>
+            </div>
+        </div>
+    </div>
+    @endif
+
+    {{-- Modal: gestionar admins --}}
+    @if($showAdmins)
+    <div class="fixed inset-0 bg-black/50 z-40 flex items-center justify-center p-4" wire:click.self="closeAdmins">
+        <div class="bg-white rounded-2xl shadow-2xl w-full max-w-lg z-50 flex flex-col max-h-[90vh]">
+
+            {{-- Header --}}
+            <div class="flex items-center justify-between px-6 py-4 border-b border-gray-100 shrink-0">
+                <div class="flex items-center gap-3">
+                    <div class="w-8 h-8 rounded-xl bg-indigo-100 flex items-center justify-center">
+                        <svg class="w-4 h-4 text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/>
+                        </svg>
+                    </div>
+                    <div>
+                        <h3 class="font-semibold text-gray-900">Administradores</h3>
+                        <p class="text-xs text-gray-400">{{ $adminsTenantName }}</p>
+                    </div>
+                </div>
+                <button wire:click="closeAdmins" class="p-1.5 text-gray-400 hover:text-gray-600 hover:bg-gray-100 rounded-lg transition">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+                    </svg>
+                </button>
+            </div>
+
+            {{-- Lista de admins actuales --}}
+            <div class="overflow-y-auto flex-1 px-6 py-4 space-y-2">
+                <p class="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-3">Admins actuales</p>
+                @forelse($tenantAdmins as $admin)
+                <div class="flex items-center gap-3 px-3 py-2.5 bg-gray-50 rounded-xl border border-gray-100">
+                    <div class="w-8 h-8 rounded-full bg-indigo-100 flex items-center justify-center shrink-0">
+                        <span class="text-indigo-700 text-xs font-bold">{{ strtoupper(substr($admin->name, 0, 1)) }}</span>
+                    </div>
+                    <div class="flex-1 min-w-0">
+                        <p class="text-sm font-semibold text-gray-800 truncate">{{ $admin->name }}</p>
+                        <p class="text-xs text-gray-400 truncate">{{ $admin->email }}</p>
+                    </div>
+                    <button wire:click="askRemoveAdmin({{ $admin->id }})"
+                        class="p-1.5 text-gray-300 hover:text-red-500 hover:bg-red-50 rounded-lg transition shrink-0"
+                        title="Eliminar admin">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+                        </svg>
+                    </button>
+                </div>
+                @empty
+                <p class="text-sm text-gray-400 text-center py-4">Sin admins registrados</p>
+                @endforelse
+            </div>
+
+            {{-- Formulario agregar admin --}}
+            <div class="border-t border-gray-100 px-6 py-4 shrink-0 space-y-3">
+                <p class="text-xs font-semibold text-gray-400 uppercase tracking-wider">Agregar admin</p>
+
+                @if($addedPassword)
+                <div class="bg-green-50 border border-green-200 rounded-xl px-4 py-3">
+                    <p class="text-xs font-semibold text-green-700 mb-1">✅ Admin creado — guardá esta contraseña, no se mostrará de nuevo:</p>
+                    <p class="font-mono text-sm font-bold text-green-800 bg-white border border-green-200 rounded-lg px-3 py-1.5 text-center tracking-widest">{{ $addedPassword }}</p>
+                </div>
+                @endif
+
+                <div class="grid grid-cols-2 gap-2">
+                    <div>
+                        <input wire:model="addAdminName" type="text" placeholder="Nombre completo"
+                            class="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm focus:ring-2 focus:ring-indigo-500 focus:border-transparent outline-none transition">
+                        @error('addAdminName') <p class="text-red-500 text-xs mt-1">{{ $message }}</p> @enderror
+                    </div>
+                    <div>
+                        <input wire:model="addAdminEmail" type="email" placeholder="correo@ejemplo.com"
+                            class="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm focus:ring-2 focus:ring-indigo-500 focus:border-transparent outline-none transition">
+                        @error('addAdminEmail') <p class="text-red-500 text-xs mt-1">{{ $message }}</p> @enderror
+                    </div>
+                </div>
+                <button wire:click="addAdmin"
+                    wire:loading.attr="disabled" wire:loading.class="opacity-70"
+                    class="w-full px-4 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-sm font-semibold transition">
+                    <span wire:loading.remove wire:target="addAdmin">+ Agregar admin</span>
+                    <span wire:loading wire:target="addAdmin">Creando...</span>
+                </button>
+            </div>
+        </div>
+    </div>
+    @endif
+
+    {{-- Modal: confirmar eliminar admin --}}
+    @if($showConfirmRemoveAdmin)
+    <div class="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4" wire:click.self="cancelRemoveAdmin">
+        <div class="bg-white rounded-2xl shadow-2xl w-full max-w-sm">
+            <div class="px-6 py-5 text-center">
+                <div class="w-12 h-12 rounded-full bg-red-100 flex items-center justify-center mx-auto mb-4">
+                    <svg class="w-6 h-6 text-red-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/>
+                    </svg>
+                </div>
+                <h3 class="text-base font-semibold text-gray-900 mb-1">Eliminar admin</h3>
+                <p class="text-sm text-gray-500">El usuario perderá acceso a esta organización. Esta acción no se puede deshacer.</p>
+            </div>
+            <div class="flex gap-3 px-6 pb-5">
+                <button wire:click="cancelRemoveAdmin"
+                    class="flex-1 px-4 py-2.5 border border-gray-200 rounded-xl text-sm text-gray-600 hover:bg-gray-50 transition font-medium">
+                    Cancelar
+                </button>
+                <button wire:click="removeAdmin"
                     class="flex-1 px-4 py-2.5 bg-red-600 hover:bg-red-700 text-white rounded-xl text-sm font-semibold transition">
                     Sí, eliminar
                 </button>
