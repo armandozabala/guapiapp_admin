@@ -72,6 +72,22 @@ class AppointmentConfirmationController extends Controller
         return redirect()->route('appointment.confirm.show', $token);
     }
 
+    public function showCancel(string $token)
+    {
+        $appointment = Appointment::where('confirmation_token', $token)
+            ->with(['service', 'contact', 'client'])
+            ->firstOrFail();
+
+        if ($appointment->isCancelled()) {
+            return redirect()->route('appointment.confirm.show', $token);
+        }
+
+        return view('portal.booking-confirm', [
+            'appointment' => $appointment,
+            'state'       => 'cancel_prompt',
+        ]);
+    }
+
     public function cancelByClient(string $token)
     {
         $appointment = Appointment::where('confirmation_token', $token)

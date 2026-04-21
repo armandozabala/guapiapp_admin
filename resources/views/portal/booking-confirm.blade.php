@@ -186,6 +186,7 @@
         <div class="header
             @if($state === 'pending') header-pending
             @elseif($state === 'already_confirmed') header-confirmed
+            @elseif($state === 'cancel_prompt') header-cancelled
             @else header-cancelled
             @endif">
             <div class="header-icon">
@@ -207,12 +208,14 @@
             <h1>
                 @if($state === 'pending') ¿Confirmás tu reserva?
                 @elseif($state === 'already_confirmed') ¡Reserva confirmada!
+                @elseif($state === 'cancel_prompt') ¿Cancelar tu reserva?
                 @else Reserva cancelada
                 @endif
             </h1>
             <p>
                 @if($state === 'pending') Revisá los detalles y confirmá tu cita
                 @elseif($state === 'already_confirmed') Tu cita está agendada ✓
+                @elseif($state === 'cancel_prompt') Confirmá si querés cancelar esta cita
                 @else Esta cita ya no está activa
                 @endif
             </p>
@@ -344,6 +347,24 @@
                         </form>
                         <button type="button" class="btn-cancel-abort" onclick="toggleCancel()">No, mantener mi cita</button>
                     </div>
+                </div>
+
+            @elseif($state === 'cancel_prompt')
+                <form method="POST" action="{{ route('appointment.cancel.by_client', $appointment->confirmation_token) }}">
+                    @csrf
+                    <button type="submit" class="btn-confirm" style="background:linear-gradient(135deg,#dc2626,#b91c1c);box-shadow:0 4px 14px rgba(220,38,38,0.35);">
+                        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M6 18L18 6M6 6l12 12"/>
+                        </svg>
+                        Sí, cancelar mi cita
+                    </button>
+                </form>
+                <p class="cta-hint">Esta acción no se puede deshacer</p>
+                <div style="margin-top:12px;text-align:center;">
+                    <a href="{{ route('appointment.confirm.show', $appointment->confirmation_token) }}"
+                       style="font-size:12px;color:#9ca3af;text-decoration:underline;">
+                        No, mantener mi cita
+                    </a>
                 </div>
 
             @else
