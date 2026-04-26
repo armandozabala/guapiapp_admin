@@ -74,4 +74,74 @@ class NotificationEmailTest extends TestCase
         // El comportamiento actual: ' ' es truthy, se devuelve como destinatario único
         $this->assertSame(['   '], $emails);
     }
+
+    // ── Tests del componente Livewire ──────────────────────────────────────────
+
+    public function test_notification_settings_renders_for_admin(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin', 'tenant_id' => $this->tenant->id]);
+
+        \Livewire\Livewire::actingAs($admin)
+            ->test(\App\Livewire\Settings\NotificationSettings::class)
+            ->assertOk();
+    }
+
+    public function test_notification_settings_loads_existing_booking_email(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin', 'tenant_id' => $this->tenant->id]);
+        $this->client->update(['booking_email' => 'citas@negocio.com']);
+
+        \Livewire\Livewire::actingAs($admin)
+            ->test(\App\Livewire\Settings\NotificationSettings::class)
+            ->assertSet("emails.{$this->client->id}", 'citas@negocio.com');
+    }
+
+    public function test_notification_settings_saves_valid_email(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin', 'tenant_id' => $this->tenant->id]);
+
+        \Livewire\Livewire::actingAs($admin)
+            ->test(\App\Livewire\Settings\NotificationSettings::class)
+            ->set("emails.{$this->client->id}", 'nuevo@email.com')
+            ->call('save', $this->client->id)
+            ->assertDispatched('toast');
+
+        $this->assertDatabaseHas('clients', ['id' => $this->client->id, 'booking_email' => 'nuevo@email.com']);
+    }
+
+    public function test_notification_settings_rejects_invalid_email(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin', 'tenant_id' => $this->tenant->id]);
+
+        \Livewire\Livewire::actingAs($admin)
+            ->test(\App\Livewire\Settings\NotificationSettings::class)
+            ->set("emails.{$this->client->id}", 'no-es-un-email')
+            ->call('save', $this->client->id)
+            ->assertHasErrors(["emails.{$this->client->id}"]);
+    }
+
+    public function test_notification_settings_clears_email_when_empty(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin', 'tenant_id' => $this->tenant->id]);
+        $this->client->update(['booking_email' => 'citas@negocio.com']);
+
+        \Livewire\Livewire::actingAs($admin)
+            ->test(\App\Livewire\Settings\NotificationSettings::class)
+            ->set("emails.{$this->client->id}", '')
+            ->call('save', $this->client->id);
+
+        $this->assertDatabaseHas('clients', ['id' => $this->client->id, 'booking_email' => null]);
+    }
+
+    public function test_notification_settings_cannot_save_to_other_tenant_client(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin', 'tenant_id' => $this->tenant->id]);
+        $otherTenant = \App\Models\Tenant::factory()->create();
+        $otherClient = \App\Models\Client::factory()->create(['tenant_id' => $otherTenant->id]);
+
+        \Livewire\Livewire::actingAs($admin)
+            ->test(\App\Livewire\Settings\NotificationSettings::class)
+            ->call('save', $otherClient->id)
+            ->assertStatus(404);
+    }
 }
