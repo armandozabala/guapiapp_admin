@@ -30,7 +30,7 @@ class NotificationSettings extends Component
             return;
         }
 
-        $client->update(['booking_email' => $this->emails[$clientId] ?? null ?: null]);
+        $client->update(['booking_email' => trim($this->emails[$clientId] ?? '') ?: null]);
 
         $this->dispatch('toast', message: 'Email de notificaciones actualizado', type: 'success');
     }

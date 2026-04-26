@@ -133,6 +133,19 @@ class NotificationEmailTest extends TestCase
         $this->assertDatabaseHas('clients', ['id' => $this->client->id, 'booking_email' => null]);
     }
 
+    public function test_notification_settings_trims_and_clears_whitespace_email(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin', 'tenant_id' => $this->tenant->id]);
+
+        \Livewire\Livewire::actingAs($admin)
+            ->test(\App\Livewire\Settings\NotificationSettings::class)
+            ->set("emails.{$this->client->id}", '   ')
+            ->call('save', $this->client->id)
+            ->assertDispatched('toast', type: 'success');
+
+        $this->assertDatabaseHas('clients', ['id' => $this->client->id, 'booking_email' => null]);
+    }
+
     public function test_notification_settings_cannot_save_to_other_tenant_client(): void
     {
         $admin = User::factory()->create(['role' => 'admin', 'tenant_id' => $this->tenant->id]);
