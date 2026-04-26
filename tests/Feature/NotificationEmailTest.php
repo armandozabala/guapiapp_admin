@@ -61,7 +61,7 @@ class NotificationEmailTest extends TestCase
         $this->assertSame([], $emails);
     }
 
-    public function test_whitespace_only_booking_email_falls_back_to_admins(): void
+    public function test_whitespace_only_booking_email_does_not_fall_back_to_admins(): void
     {
         User::factory()->create(['role' => 'admin', 'tenant_id' => $this->tenant->id, 'active' => true, 'email' => 'admin@test.com']);
         $this->client->update(['booking_email' => '   ']);
