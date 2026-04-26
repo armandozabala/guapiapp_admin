@@ -157,4 +157,17 @@ class NotificationEmailTest extends TestCase
             ->call('save', $otherClient->id)
             ->assertDispatched('toast', type: 'error');
     }
+
+    public function test_notification_settings_rejects_save_by_non_admin(): void
+    {
+        $agent = User::factory()->create(['role' => 'recepcionista', 'tenant_id' => $this->tenant->id]);
+
+        \Livewire\Livewire::actingAs($agent)
+            ->test(\App\Livewire\Settings\NotificationSettings::class)
+            ->set("emails.{$this->client->id}", 'nuevo@email.com')
+            ->call('save', $this->client->id)
+            ->assertDispatched('toast', type: 'error');
+
+        $this->assertDatabaseMissing('clients', ['id' => $this->client->id, 'booking_email' => 'nuevo@email.com']);
+    }
 }

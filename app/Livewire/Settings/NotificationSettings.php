@@ -18,6 +18,11 @@ class NotificationSettings extends Component
 
     public function save(int $clientId): void
     {
+        if (! auth()->user()->isAdmin()) {
+            $this->dispatch('toast', message: 'No autorizado', type: 'error');
+            return;
+        }
+
         $this->validate([
             "emails.$clientId" => 'nullable|email|max:255',
         ]);
