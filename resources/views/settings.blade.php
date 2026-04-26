@@ -234,6 +234,9 @@
                     </div>
                 </div>
 
+                {{-- Notificaciones por email --}}
+                <livewire:settings.notification-settings />
+
                 {{-- WhatsApp Config --}}
                 <div class="bg-white border border-gray-200 rounded-xl overflow-hidden" x-data="{ step: null }">
 
