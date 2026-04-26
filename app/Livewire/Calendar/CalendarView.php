@@ -687,7 +687,8 @@ class CalendarView extends Component
                         'parameters' => [
                             ['type' => 'text', 'text' => $client->name],
                             ['type' => 'text', 'text' => $service->name],
-                            ['type' => 'text', 'text' => $dateTime],
+                            ['type' => 'text', 'text' => $date],
+                            ['type' => 'text', 'text' => $time],
                         ],
                     ],
                 ],
