@@ -26,10 +26,11 @@ class NotificationSettings extends Component
             ->find($clientId);
 
         if (! $client) {
-            abort(404);
+            $this->dispatch('toast', message: 'Negocio no encontrado', type: 'error');
+            return;
         }
 
-        $client->update(['booking_email' => $this->emails[$clientId] ?: null]);
+        $client->update(['booking_email' => $this->emails[$clientId] ?? null ?: null]);
 
         $this->dispatch('toast', message: 'Email de notificaciones actualizado', type: 'success');
     }

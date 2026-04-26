@@ -142,6 +142,6 @@ class NotificationEmailTest extends TestCase
         \Livewire\Livewire::actingAs($admin)
             ->test(\App\Livewire\Settings\NotificationSettings::class)
             ->call('save', $otherClient->id)
-            ->assertStatus(404);
+            ->assertDispatched('toast', type: 'error');
     }
 }
