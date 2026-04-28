@@ -275,7 +275,7 @@ class ServiceCategoryList extends Component
         $categories = ServiceCategory::with([
             'services' => function ($q) use ($clientScope) {
                 $q->with(['staffMembers', 'branch'])
-                  ->when($clientScope, fn($q) => $q->whereIn('client_id', $clientScope))
+                  ->when($clientScope !== null, fn($q) => $q->whereIn('client_id', $clientScope))
                   ->when($this->filterBranchId, function ($q) {
                       $q->where(function ($inner) {
                           $inner->whereNull('branch_id')
@@ -285,14 +285,14 @@ class ServiceCategoryList extends Component
                   ->orderBy('name');
             },
         ])
-            ->when($clientScope, fn($q) => $q->whereIn('client_id', $clientScope))
+            ->when($clientScope !== null, fn($q) => $q->whereIn('client_id', $clientScope))
             ->orderBy('order')
             ->orderBy('name')
             ->get();
 
         $uncategorized = Service::with(['staffMembers', 'branch'])
             ->whereNull('service_category_id')
-            ->when($clientScope, fn($q) => $q->whereIn('client_id', $clientScope))
+            ->when($clientScope !== null, fn($q) => $q->whereIn('client_id', $clientScope))
             ->when($this->filterBranchId, function ($q) {
                 $q->where(function ($inner) {
                     $inner->whereNull('branch_id')
