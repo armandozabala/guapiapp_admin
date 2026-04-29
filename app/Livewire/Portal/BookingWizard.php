@@ -420,8 +420,12 @@ class BookingWizard extends Component
             'customerPhone.regex' => 'Ingresá solo el número de teléfono, sin letras ni símbolos.',
         ]);
 
-        // Normalizar: quitar todo lo que no sea dígito y agregar el + del código
+        // Normalizar y validar longitud mínima
         $fullPhone = '+' . preg_replace('/\D/', '', $this->customerPhoneCode . $this->customerPhone);
+        if (strlen(preg_replace('/\D/', '', $fullPhone)) < 8) {
+            $this->addError('customerPhone', 'Ingresá un número de teléfono válido (mínimo 8 dígitos).');
+            return;
+        }
 
         $contact = Contact::where('client_id', $this->client->id)
             ->where('phone', $fullPhone)
@@ -468,7 +472,14 @@ class BookingWizard extends Component
         $service     = Service::findOrFail($this->selectedServiceId);
         $scheduledAt = Carbon::parse("{$this->selectedDate} {$this->selectedTime}");
         $endsAt      = $scheduledAt->copy()->addMinutes((int) $service->duration_minutes);
-        $fullPhone   = '+' . preg_replace('/\D/', '', $this->customerPhoneCode . $this->customerPhone);
+        $fullPhone = '+' . preg_replace('/\D/', '', $this->customerPhoneCode . $this->customerPhone);
+
+        // Validar que el teléfono tenga al menos 8 dígitos (código + número)
+        if (strlen(preg_replace('/\D/', '', $fullPhone)) < 8) {
+            $this->addError('customerPhone', 'El número de teléfono no es válido. Ingresá solo dígitos.');
+            $this->phoneSubStep = 'input';
+            return;
+        }
 
         // Crear o encontrar el contacto ANTES de la transacción
         // para que no se pierda si el appointment falla
