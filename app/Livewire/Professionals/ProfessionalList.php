@@ -155,6 +155,7 @@ class ProfessionalList extends Component
             );
         }
 
+        $this->showForm = false;
         $this->dispatch('toast', message: 'Horario guardado', type: 'success');
     }
 
