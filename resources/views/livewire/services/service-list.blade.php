@@ -203,8 +203,7 @@
                                 </button>
                             @else
                                 <button wire:click="openStaffModal({{ $service->id }})"
-                                    class="inline-flex items-center gap-1 flex-wrap hover:opacity-75 transition cursor-pointer"
-                                    style="background:none;border:none;padding:0;">
+                                    class="inline-flex items-center gap-1 flex-wrap hover:opacity-75 transition cursor-pointer bg-transparent border-0 p-0">
                                     @foreach($service->staffMembers as $sm)
                                         <span class="inline-flex items-center gap-1 text-xs px-2 py-0.5 rounded-full bg-gray-100 text-gray-600">
                                             @if($sm->color)
@@ -352,7 +351,8 @@
     @php $modalService = $services->firstWhere('id', $staffModalServiceId); @endphp
     <div class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40"
          x-data
-         @keydown.escape.window="$wire.closeStaffModal()">
+         @keydown.escape.window="$wire.closeStaffModal()"
+         @click.self="$wire.closeStaffModal()">
         <div class="bg-white rounded-2xl shadow-xl w-full max-w-md flex flex-col max-h-[90vh]"
              x-transition:enter="transition ease-out duration-200"
              x-transition:enter-start="opacity-0 scale-95"
@@ -379,11 +379,11 @@
                     <label class="flex items-center gap-3 p-3 rounded-xl cursor-pointer border-2 transition-all
                         {{ $checked ? 'border-indigo-300 bg-indigo-50' : 'border-gray-100 hover:border-indigo-200 hover:bg-gray-50' }}">
                         <input type="checkbox"
-                            wire:model="staffModalIds"
+                            wire:model.live="staffModalIds"
                             value="{{ $staff->id }}"
                             class="w-4 h-4 rounded border-gray-300 text-indigo-600 focus:ring-indigo-500 shrink-0">
                         <div class="w-8 h-8 rounded-full flex items-center justify-center text-white text-xs font-bold shrink-0"
-                             style="background-color: {{ $staff->color ?? '#6366f1' }}">
+                             style="background-color: {{ $staff->color ?: '#6366f1' }}">
                             @if($staff->avatar_path)
                                 <img src="{{ asset('uploads/' . $staff->avatar_path) }}" class="w-full h-full rounded-full object-cover">
                             @else
