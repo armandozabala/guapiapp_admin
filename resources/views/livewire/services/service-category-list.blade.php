@@ -594,8 +594,7 @@
 
     {{-- ── Modal: asignar profesionales a servicio ──────────────── --}}
     @if($showStaffModal)
-    @php $modalService = $services->flatMap(fn($cat) => $cat->services ?? collect())->firstWhere('id', $staffModalServiceId)
-        ?? \App\Models\Service::find($staffModalServiceId); @endphp
+    @php $modalService = \App\Models\Service::find($staffModalServiceId); @endphp
     <div class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40"
          x-data
          @keydown.escape.window="$wire.closeStaffModal()"
