@@ -42,6 +42,11 @@ class ServiceCategoryList extends Component
     public ?int   $confirmId    = null;
     public string $confirmType  = ''; // 'category' | 'service'
 
+    // Staff modal
+    public bool  $showStaffModal      = false;
+    public ?int  $staffModalServiceId = null;
+    public array $staffModalIds       = [];
+
     protected function categoryRules(): array
     {
         return [
@@ -94,6 +99,36 @@ class ServiceCategoryList extends Component
     public function updatedFilterBranchId(): void
     {
         session(['svc_client_id' => $this->filterClientId, 'svc_branch_id' => $this->filterBranchId]);
+    }
+
+    public function openStaffModal(int $serviceId): void
+    {
+        $service = Service::where('client_id', $this->filterClientId)->findOrFail($serviceId);
+        $this->staffModalServiceId = $serviceId;
+        $this->staffModalIds       = $service->staffMembers()
+            ->pluck('staff_members.id')
+            ->map(fn($id) => (string) $id)
+            ->toArray();
+        $this->showStaffModal = true;
+    }
+
+    public function saveStaffModal(): void
+    {
+        $this->authorize('manage-services');
+        if (! $this->staffModalServiceId) return;
+        $service = Service::where('client_id', $this->filterClientId)->findOrFail($this->staffModalServiceId);
+        $service->staffMembers()->sync(array_map('intval', $this->staffModalIds));
+        $this->showStaffModal      = false;
+        $this->staffModalServiceId = null;
+        $this->staffModalIds       = [];
+        $this->dispatch('toast', message: 'Profesionales actualizados', type: 'success');
+    }
+
+    public function closeStaffModal(): void
+    {
+        $this->showStaffModal      = false;
+        $this->staffModalServiceId = null;
+        $this->staffModalIds       = [];
     }
 
     public function openCreateCategory(): void
@@ -316,11 +351,18 @@ class ServiceCategoryList extends Component
             ->orderBy('name')
             ->get();
 
+        $clientStaff = $this->filterClientId
+            ? \App\Models\StaffMember::where('client_id', $this->filterClientId)
+                ->when($this->filterBranchId, fn($q) => $q->where('branch_id', $this->filterBranchId))
+                ->where('active', true)->orderBy('name')->get()
+            : collect();
+
         return view('livewire.services.service-category-list', [
             'categories'     => $categories,
             'uncategorized'  => $uncategorized,
             'clients'        => $clients,
             'filterBranches' => $this->filterBranches,
+            'clientStaff'    => $clientStaff,
         ]);
     }
 }

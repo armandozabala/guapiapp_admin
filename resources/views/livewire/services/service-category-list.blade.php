@@ -263,22 +263,24 @@
                                 @endif
                             @endif
                             @if($service->staffMembers->isNotEmpty())
-                                <span class="inline-flex items-center gap-1 text-xs px-2 py-0.5 rounded-full bg-blue-50 text-blue-600 font-medium"
-                                      title="{{ $service->staffMembers->pluck('name')->join(', ') }}">
+                                <button wire:click="openStaffModal({{ $service->id }})"
+                                    class="inline-flex items-center gap-1 text-xs px-2 py-0.5 rounded-full bg-blue-50 text-blue-600 font-medium hover:bg-blue-100 transition"
+                                    title="{{ $service->staffMembers->pluck('name')->join(', ') }}">
                                     <svg class="w-2.5 h-2.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/>
                                     </svg>
-                                    {{ $service->staffMembers->count() }} {{ $service->staffMembers->count() === 1 ? 'profesional' : 'profesionales' }}
-                                </span>
+                                    {{ $service->staffMembers->count() }} {{ $service->staffMembers->count() === 1 ? 'profesional' : 'profesionales' }} ✎
+                                </button>
                             @else
-                                <a href="{{ route('professionals.index') }}" wire:navigate
-                                   title="Ir a Profesionales para asignar este servicio"
-                                   class="inline-flex items-center gap-1 text-xs px-2 py-0.5 rounded-full bg-amber-50 text-amber-600 border border-amber-100 font-medium hover:bg-amber-100 hover:border-amber-300 transition">
+                                @if($filterClientId)
+                                <button wire:click="openStaffModal({{ $service->id }})"
+                                    class="inline-flex items-center gap-1 text-xs px-2 py-0.5 rounded-full bg-indigo-50 border border-dashed border-indigo-300 text-indigo-500 font-medium hover:bg-indigo-100 transition">
                                     <svg class="w-2.5 h-2.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/>
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/>
                                     </svg>
-                                    Sin profesional asignado →
-                                </a>
+                                    Asignar profesionales
+                                </button>
+                                @endif
                             @endif
                         </div>
                     </div>
@@ -589,4 +591,74 @@
         action="confirmDelete"
         label="Sí, eliminar"
     />
+
+    {{-- ── Modal: asignar profesionales a servicio ──────────────── --}}
+    @if($showStaffModal)
+    @php $modalService = $services->flatMap(fn($cat) => $cat->services ?? collect())->firstWhere('id', $staffModalServiceId)
+        ?? \App\Models\Service::find($staffModalServiceId); @endphp
+    <div class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40"
+         x-data
+         @keydown.escape.window="$wire.closeStaffModal()"
+         @click.self="$wire.closeStaffModal()">
+        <div class="bg-white rounded-2xl shadow-xl w-full max-w-md flex flex-col max-h-[90vh]"
+             x-transition:enter="transition ease-out duration-200"
+             x-transition:enter-start="opacity-0 scale-95"
+             x-transition:enter-end="opacity-100 scale-100">
+
+            <div class="flex items-center justify-between px-6 py-4 border-b border-gray-100">
+                <div>
+                    <h3 class="text-sm font-semibold text-gray-900">Profesionales</h3>
+                    <p class="text-xs text-gray-400 mt-0.5 truncate max-w-[260px]">{{ $modalService?->name ?? '—' }}</p>
+                </div>
+                <button wire:click="closeStaffModal"
+                    class="p-1.5 text-gray-400 hover:text-gray-600 hover:bg-gray-100 rounded-lg transition">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+                    </svg>
+                </button>
+            </div>
+
+            <div class="overflow-y-auto flex-1 px-6 py-4 space-y-2">
+                @forelse($clientStaff as $staff)
+                    @php $checked = in_array((string)$staff->id, $staffModalIds); @endphp
+                    <label class="flex items-center gap-3 p-3 rounded-xl cursor-pointer border-2 transition-all
+                        {{ $checked ? 'border-indigo-300 bg-indigo-50' : 'border-gray-100 hover:border-indigo-200 hover:bg-gray-50' }}">
+                        <input type="checkbox"
+                            wire:model.live="staffModalIds"
+                            value="{{ $staff->id }}"
+                            class="w-4 h-4 rounded border-gray-300 text-indigo-600 focus:ring-indigo-500 shrink-0">
+                        <div class="w-8 h-8 rounded-full flex items-center justify-center text-white text-xs font-bold shrink-0"
+                             style="background-color: {{ $staff->color ?: '#6366f1' }}">
+                            @if($staff->avatar_path)
+                                <img src="{{ asset('uploads/' . $staff->avatar_path) }}" class="w-full h-full rounded-full object-cover">
+                            @else
+                                {{ strtoupper(mb_substr($staff->name, 0, 1)) }}
+                            @endif
+                        </div>
+                        <span class="text-sm font-medium text-gray-800">{{ $staff->name }}</span>
+                    </label>
+                @empty
+                    <p class="text-sm text-gray-400 text-center py-4">No hay profesionales activos en este negocio.</p>
+                @endforelse
+            </div>
+
+            <div class="px-6 pb-4 pt-2 border-t border-gray-100">
+                <p class="text-xs text-gray-400 mb-4">Sin selección = cualquier profesional puede realizar este servicio.</p>
+                <div class="flex gap-3">
+                    <button wire:click="saveStaffModal"
+                        wire:loading.attr="disabled"
+                        wire:loading.class="opacity-70"
+                        class="flex-1 bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2.5 rounded-lg text-sm font-semibold transition">
+                        <span wire:loading.remove wire:target="saveStaffModal">Guardar</span>
+                        <span wire:loading wire:target="saveStaffModal">Guardando...</span>
+                    </button>
+                    <button wire:click="closeStaffModal"
+                        class="px-4 py-2.5 border border-gray-300 rounded-lg text-sm font-medium text-gray-700 hover:bg-gray-50 transition">
+                        Cancelar
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+    @endif
 </div>
