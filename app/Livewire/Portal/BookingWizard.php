@@ -414,7 +414,11 @@ class BookingWizard extends Component
 
     public function lookupPhone(): void
     {
-        $this->validate(['customerPhone' => 'required|string|max:30']);
+        $this->validate([
+            'customerPhone' => ['required', 'string', 'max:30', 'regex:/^[\d\s\-\(\)]+$/'],
+        ], [
+            'customerPhone.regex' => 'Ingresá solo el número de teléfono, sin letras ni símbolos.',
+        ]);
 
         // Normalizar: quitar todo lo que no sea dígito y agregar el + del código
         $fullPhone = '+' . preg_replace('/\D/', '', $this->customerPhoneCode . $this->customerPhone);
