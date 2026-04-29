@@ -695,7 +695,9 @@
     </div>
 
     {{-- ── Contenido del calendario --}}
-    <div class="flex flex-col flex-1 min-w-0 overflow-hidden">
+    <div class="flex flex-col flex-1 min-w-0 overflow-hidden"
+         wire:loading.class="invisible"
+         wire:target="selectStaffWeek, clearStaffWeek, previous, next">
 
         {{-- Cabecera: profesional seleccionado (semana filtrada) --}}
         @if($filterStaffId && $filterClientId && !$isStaffView)
