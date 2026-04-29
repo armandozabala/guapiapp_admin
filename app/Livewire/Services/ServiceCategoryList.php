@@ -48,6 +48,7 @@ class ServiceCategoryList extends Component
     // Staff modal
     public bool  $showStaffModal      = false;
     public ?int  $staffModalServiceId = null;
+    public ?int  $staffModalClientId  = null; // client del servicio (independiente del filtro)
     public array $staffModalIds       = [];
 
     protected function categoryRules(): array
@@ -92,8 +93,10 @@ class ServiceCategoryList extends Component
 
     public function openStaffModal(int $serviceId): void
     {
-        $service = Service::where('client_id', $this->filterClientId)->findOrFail($serviceId);
+        // Buscar el servicio sin filtro de client_id (funciona con "Todos los negocios")
+        $service = Service::findOrFail($serviceId);
         $this->staffModalServiceId = $serviceId;
+        $this->staffModalClientId  = $service->client_id;
         $this->staffModalIds       = $service->staffMembers()
             ->pluck('staff_members.id')
             ->map(fn($id) => (string) $id)
@@ -105,10 +108,11 @@ class ServiceCategoryList extends Component
     {
         $this->authorize('manage-services');
         if (! $this->staffModalServiceId) return;
-        $service = Service::where('client_id', $this->filterClientId)->findOrFail($this->staffModalServiceId);
+        $service = Service::findOrFail($this->staffModalServiceId);
         $service->staffMembers()->sync(array_map('intval', $this->staffModalIds));
         $this->showStaffModal      = false;
         $this->staffModalServiceId = null;
+        $this->staffModalClientId  = null;
         $this->staffModalIds       = [];
         $this->dispatch('toast', message: 'Profesionales actualizados', type: 'success');
     }
@@ -117,6 +121,7 @@ class ServiceCategoryList extends Component
     {
         $this->showStaffModal      = false;
         $this->staffModalServiceId = null;
+        $this->staffModalClientId  = null;
         $this->staffModalIds       = [];
     }
 
@@ -340,9 +345,11 @@ class ServiceCategoryList extends Component
             ->orderBy('name')
             ->get();
 
-        $clientStaff = $this->filterClientId
-            ? \App\Models\StaffMember::where('client_id', $this->filterClientId)
-                ->when($this->filterBranchId, fn($q) => $q->where('branch_id', $this->filterBranchId))
+        // Para el modal: usar el client_id del servicio seleccionado si no hay filtro activo
+        $staffClientId = $this->staffModalClientId ?? $this->filterClientId;
+        $clientStaff = $staffClientId
+            ? \App\Models\StaffMember::where('client_id', $staffClientId)
+                ->when($this->filterBranchId && ! $this->staffModalClientId, fn($q) => $q->where('branch_id', $this->filterBranchId))
                 ->where('active', true)->orderBy('name')->get()
             : collect();
 

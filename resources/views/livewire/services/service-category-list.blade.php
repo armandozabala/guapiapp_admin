@@ -272,7 +272,6 @@
                                     {{ $service->staffMembers->count() }} {{ $service->staffMembers->count() === 1 ? 'profesional' : 'profesionales' }} ✎
                                 </button>
                             @else
-                                @if($filterClientId)
                                 <button wire:click="openStaffModal({{ $service->id }})"
                                     class="inline-flex items-center gap-1 text-xs px-2 py-0.5 rounded-full bg-indigo-50 border border-dashed border-indigo-300 text-indigo-500 font-medium hover:bg-indigo-100 transition">
                                     <svg class="w-2.5 h-2.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -280,7 +279,6 @@
                                     </svg>
                                     Asignar profesionales
                                 </button>
-                                @endif
                             @endif
                         </div>
                     </div>
