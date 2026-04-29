@@ -64,6 +64,14 @@ class ServiceCategoryList extends Component
         ];
     }
 
+    public function mount(): void
+    {
+        if (! $this->filterClientId && session()->has('svc_client_id')) {
+            $this->filterClientId = session('svc_client_id');
+            $this->filterBranchId = session('svc_branch_id');
+        }
+    }
+
     public function toggleCategory(int $id): void
     {
         if (in_array($id, $this->openCategories)) {
@@ -80,6 +88,12 @@ class ServiceCategoryList extends Component
         $this->filterBranchId  = null;
         $this->serviceClientId = $this->filterClientId;
         $this->serviceBranchId = null;
+        session(['svc_client_id' => $this->filterClientId, 'svc_branch_id' => null]);
+    }
+
+    public function updatedFilterBranchId(): void
+    {
+        session(['svc_client_id' => $this->filterClientId, 'svc_branch_id' => $this->filterBranchId]);
     }
 
     public function openCreateCategory(): void

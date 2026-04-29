@@ -59,6 +59,14 @@ class ProfessionalList extends Component
         ];
     }
 
+    public function mount(): void
+    {
+        if (! $this->filterClientId && session()->has('prof_client_id')) {
+            $this->filterClientId = session('prof_client_id');
+            $this->filterBranchId = session('prof_branch_id');
+        }
+    }
+
     public function openCreate(): void
     {
         $this->authorize('manage-employees');
@@ -243,6 +251,12 @@ class ProfessionalList extends Component
     public function updatedFilterClientId(): void
     {
         $this->filterBranchId = null;
+        session(['prof_client_id' => $this->filterClientId, 'prof_branch_id' => null]);
+    }
+
+    public function updatedFilterBranchId(): void
+    {
+        session(['prof_client_id' => $this->filterClientId, 'prof_branch_id' => $this->filterBranchId]);
     }
 
     public function getBranchesForSelectedClientProperty(): \Illuminate\Database\Eloquent\Collection
