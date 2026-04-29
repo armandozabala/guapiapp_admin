@@ -4,17 +4,18 @@ namespace Database\Seeders;
 
 use App\Models\Appointment;
 use App\Models\AppointmentPayment;
+use App\Models\Branch;
 use App\Models\Client;
 use App\Models\Contact;
 use App\Models\Conversation;
 use App\Models\Message;
 use App\Models\Service;
-use App\Models\Branch;
 use App\Models\StaffMember;
 use App\Models\Tenant;
 use App\Models\User;
 use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\DB;
 
 class DatabaseSeeder extends Seeder
 {
@@ -27,17 +28,15 @@ class DatabaseSeeder extends Seeder
             RoleSeeder::class,
         ]);
 
-        // Tenant demo
-        $tenant = Tenant::create([
-            'name'   => 'Demo Organización',
-            'slug'   => 'demo',
-            'active' => true,
-        ]);
+        // ── Tenant ───────────────────────────────────────────────────
+        $tenant = Tenant::firstOrCreate(
+            ['slug' => 'demo'],
+            ['name' => 'Demo Organización', 'active' => true]
+        );
 
-        // Superadmin (no tenant)
-        User::factory()->create([
+        // ── Usuarios ─────────────────────────────────────────────────
+        User::firstOrCreate(['email' => 'superadmin@admin.com'], [
             'name'              => 'Super Admin',
-            'email'             => 'superadmin@admin.com',
             'password'          => bcrypt('admin123'),
             'role'              => 'superadmin',
             'active'            => true,
@@ -45,10 +44,8 @@ class DatabaseSeeder extends Seeder
             'email_verified_at' => now(),
         ]);
 
-        // Admin del tenant
-        $admin = User::factory()->create([
+        $admin = User::firstOrCreate(['email' => 'admin@admin.com'], [
             'name'              => 'Admin',
-            'email'             => 'admin@admin.com',
             'password'          => bcrypt('admin123'),
             'role'              => 'admin',
             'active'            => true,
@@ -56,10 +53,8 @@ class DatabaseSeeder extends Seeder
             'email_verified_at' => now(),
         ]);
 
-        // Agente
-        $agent = User::factory()->create([
+        $agent = User::firstOrCreate(['email' => 'agente@admin.com'], [
             'name'              => 'Carlos Agente',
-            'email'             => 'agente@admin.com',
             'password'          => bcrypt('admin123'),
             'role'              => 'agent',
             'active'            => true,
@@ -67,9 +62,8 @@ class DatabaseSeeder extends Seeder
             'email_verified_at' => now(),
         ]);
 
-        // Negocio 1: Barbería
-        $barberia = Client::factory()->create([
-            'name'            => 'Barbería Don Luis',
+        // ── Negocio 1: Barbería (2 sucursales, 2 profesionales) ──────
+        $barberia = Client::firstOrCreate(['name' => 'Barbería Don Luis'], [
             'phone_number_id' => '123456789012345',
             'wa_access_token' => 'EAADemo1TokenBarberia',
             'portal_token'    => \Illuminate\Support\Str::uuid(),
@@ -77,18 +71,38 @@ class DatabaseSeeder extends Seeder
             'tenant_id'       => $tenant->id,
         ]);
 
-        Branch::create(['client_id' => $barberia->id, 'name' => 'Sede Principal', 'active' => true, 'is_main' => true]);
+        $barberiaPrincipal = Branch::firstOrCreate(
+            ['client_id' => $barberia->id, 'name' => 'Sede Principal'],
+            ['active' => true, 'is_main' => true, 'address' => 'Calle 10 #5-20', 'portal_token' => \Illuminate\Support\Str::uuid()]
+        );
+        Branch::firstOrCreate(
+            ['client_id' => $barberia->id, 'name' => 'Sucursal Norte'],
+            ['active' => true, 'is_main' => false, 'address' => 'Av. El Poblado #30-15', 'portal_token' => \Illuminate\Support\Str::uuid()]
+        );
 
-        Service::factory()->createMany([
-            ['client_id' => $barberia->id, 'name' => 'Corte de cabello',  'duration_minutes' => 30, 'price' => 25000,  'active' => true],
-            ['client_id' => $barberia->id, 'name' => 'Corte + barba',     'duration_minutes' => 45, 'price' => 40000,  'active' => true],
-            ['client_id' => $barberia->id, 'name' => 'Afeitado clásico',  'duration_minutes' => 30, 'price' => 20000,  'active' => true],
-            ['client_id' => $barberia->id, 'name' => 'Coloración',        'duration_minutes' => 90, 'price' => 80000,  'active' => true],
-        ]);
+        foreach ([
+            ['name' => 'Corte de cabello', 'duration_minutes' => 30, 'price' => 25000],
+            ['name' => 'Corte + barba',    'duration_minutes' => 45, 'price' => 40000],
+            ['name' => 'Afeitado clásico', 'duration_minutes' => 30, 'price' => 20000],
+            ['name' => 'Coloración',       'duration_minutes' => 90, 'price' => 80000],
+        ] as $svc) {
+            Service::firstOrCreate(
+                ['client_id' => $barberia->id, 'name' => $svc['name']],
+                array_merge($svc, ['active' => true])
+            );
+        }
 
-        // Negocio 2: Salón
-        $salon = Client::factory()->create([
-            'name'            => 'Salón Belleza Total',
+        StaffMember::firstOrCreate(
+            ['client_id' => $barberia->id, 'name' => 'Luis Herrera'],
+            ['color' => '#6366f1', 'active' => true, 'branch_id' => $barberiaPrincipal->id]
+        );
+        StaffMember::firstOrCreate(
+            ['client_id' => $barberia->id, 'name' => 'Carlos Mendoza'],
+            ['color' => '#0d9488', 'active' => true, 'branch_id' => $barberiaPrincipal->id]
+        );
+
+        // ── Negocio 2: Salón (1 sucursal, 3 profesionales) ──────────
+        $salon = Client::firstOrCreate(['name' => 'Salón Belleza Total'], [
             'phone_number_id' => '987654321098765',
             'wa_access_token' => 'EAADemo2TokenSalon',
             'portal_token'    => \Illuminate\Support\Str::uuid(),
@@ -96,110 +110,111 @@ class DatabaseSeeder extends Seeder
             'tenant_id'       => $tenant->id,
         ]);
 
-        Branch::create(['client_id' => $salon->id, 'name' => 'Sede Principal', 'active' => true, 'is_main' => true]);
+        $salonPrincipal = Branch::firstOrCreate(
+            ['client_id' => $salon->id, 'name' => 'Sede Principal'],
+            ['active' => true, 'is_main' => true, 'address' => 'Carrera 43A #1-50', 'portal_token' => \Illuminate\Support\Str::uuid()]
+        );
 
-        Service::factory()->createMany([
-            ['client_id' => $salon->id, 'name' => 'Manicure',        'duration_minutes' => 45,  'price' => 35000,  'active' => true],
-            ['client_id' => $salon->id, 'name' => 'Pedicure',        'duration_minutes' => 60,  'price' => 40000,  'active' => true],
-            ['client_id' => $salon->id, 'name' => 'Tinte',           'duration_minutes' => 120, 'price' => 120000, 'active' => true],
-            ['client_id' => $salon->id, 'name' => 'Corte femenino',  'duration_minutes' => 45,  'price' => 45000,  'active' => true],
-            ['client_id' => $salon->id, 'name' => 'Peinado',         'duration_minutes' => 60,  'price' => 50000,  'active' => true],
+        foreach ([
+            ['name' => 'Manicure',       'duration_minutes' => 45,  'price' => 35000],
+            ['name' => 'Pedicure',       'duration_minutes' => 60,  'price' => 40000],
+            ['name' => 'Tinte',          'duration_minutes' => 120, 'price' => 120000],
+            ['name' => 'Corte femenino', 'duration_minutes' => 45,  'price' => 45000],
+            ['name' => 'Peinado',        'duration_minutes' => 60,  'price' => 50000],
+        ] as $svc) {
+            Service::firstOrCreate(
+                ['client_id' => $salon->id, 'name' => $svc['name']],
+                array_merge($svc, ['active' => true])
+            );
+        }
+
+        StaffMember::firstOrCreate(
+            ['client_id' => $salon->id, 'name' => 'María González'],
+            ['color' => '#e11d48', 'active' => true, 'branch_id' => $salonPrincipal->id]
+        );
+        StaffMember::firstOrCreate(
+            ['client_id' => $salon->id, 'name' => 'Valentina Ríos'],
+            ['color' => '#8b5cf6', 'active' => true, 'branch_id' => $salonPrincipal->id]
+        );
+        StaffMember::firstOrCreate(
+            ['client_id' => $salon->id, 'name' => 'Andrea Suárez'],
+            ['color' => '#f97316', 'active' => true, 'branch_id' => $salonPrincipal->id]
+        );
+
+        // ── Negocio 3: Centro Médico (1 profesional) ─────────────────
+        $medico = Client::firstOrCreate(['name' => 'Centro Médico Salud+'], [
+            'phone_number_id' => '111222333444555',
+            'wa_access_token' => 'EAADemo3TokenMedico',
+            'portal_token'    => \Illuminate\Support\Str::uuid(),
+            'active'          => true,
+            'tenant_id'       => $tenant->id,
         ]);
 
-        // Profesionales — Barbería
-        StaffMember::create(['client_id' => $barberia->id, 'name' => 'Luis Herrera',   'color' => '#6366f1', 'active' => true]);
-        StaffMember::create(['client_id' => $barberia->id, 'name' => 'Carlos Mendoza', 'color' => '#0d9488', 'active' => true]);
+        $medicoPrincipal = Branch::firstOrCreate(
+            ['client_id' => $medico->id, 'name' => 'Sede Principal'],
+            ['active' => true, 'is_main' => true, 'address' => 'Calle 34 #43-25', 'portal_token' => \Illuminate\Support\Str::uuid()]
+        );
 
-        // Profesionales — Salón
-        StaffMember::create(['client_id' => $salon->id, 'name' => 'María González', 'color' => '#e11d48', 'active' => true]);
-        StaffMember::create(['client_id' => $salon->id, 'name' => 'Valentina Ríos', 'color' => '#8b5cf6', 'active' => true]);
-        StaffMember::create(['client_id' => $salon->id, 'name' => 'Andrea Suárez',  'color' => '#f97316', 'active' => true]);
-
-        // Asignar agente a ambos negocios
-        $agent->clients()->attach([$barberia->id, $salon->id]);
-
-        // Conversaciones barbería
-        $contactosBarberia = [
-            ['name' => 'Juan Pérez',    'phone' => '+573001234567'],
-            ['name' => 'Andrés García', 'phone' => '+573009876543'],
-            ['name' => 'Miguel Torres', 'phone' => '+573005554433'],
-        ];
-
-        $mensajesBarberia = [
-            ['Hola! quiero agendar una cita',             'outbound', 'Claro! ¿Para qué servicio?'],
-            ['Necesito un corte urgente para mañana',     'outbound', 'Tenemos disponibilidad a las 3pm, ¿te queda bien?'],
-            ['¿Cuál es el precio del corte + barba?',     'outbound', 'El combo corte + barba está en $25.000'],
-        ];
-
-        foreach ($contactosBarberia as $i => $datos) {
-            $contact = Contact::create([
-                'client_id'    => $barberia->id,
-                'phone'        => $datos['phone'],
-                'name'         => $datos['name'],
-                'last_seen_at' => now()->subMinutes(rand(5, 120)),
-            ]);
-
-            $lastMsg = $mensajesBarberia[$i];
-            $conv = Conversation::create([
-                'client_id'         => $barberia->id,
-                'contact_id'        => $contact->id,
-                'status'            => $i === 2 ? 'resolved' : 'open',
-                'unread_count'      => $i === 0 ? 2 : 0,
-                'last_message_at'   => now()->subMinutes(rand(2, 60)),
-                'last_message_body' => $lastMsg[2],
-            ]);
-
-            Message::create(['conversation_id' => $conv->id, 'direction' => 'inbound',  'body' => $lastMsg[0], 'wa_message_id' => 'demo_' . uniqid(), 'type' => 'text']);
-            Message::create(['conversation_id' => $conv->id, 'direction' => $lastMsg[1], 'body' => '¿Para qué servicio?', 'wa_message_id' => 'demo_' . uniqid(), 'type' => 'text']);
-            Message::create(['conversation_id' => $conv->id, 'direction' => 'outbound', 'body' => $lastMsg[2], 'wa_message_id' => 'demo_' . uniqid(), 'type' => 'text']);
+        foreach ([
+            ['name' => 'Consulta general',   'duration_minutes' => 30, 'price' => 80000],
+            ['name' => 'Consulta especializada', 'duration_minutes' => 45, 'price' => 120000],
+            ['name' => 'Control',            'duration_minutes' => 20, 'price' => 60000],
+        ] as $svc) {
+            Service::firstOrCreate(
+                ['client_id' => $medico->id, 'name' => $svc['name']],
+                array_merge($svc, ['active' => true])
+            );
         }
 
-        // Conversaciones salón
-        $contactosSalon = [
-            ['name' => 'Laura Martínez',  'phone' => '+573012345678'],
-            ['name' => 'Sofía Rodríguez', 'phone' => '+573018765432'],
-        ];
+        StaffMember::firstOrCreate(
+            ['client_id' => $medico->id, 'name' => 'Dr. Roberto Sánchez'],
+            ['color' => '#0ea5e9', 'active' => true, 'branch_id' => $medicoPrincipal->id]
+        );
 
-        $mensajesSalon = [
-            ['Buenas! ¿tienen disponibilidad para manicure hoy?', 'outbound', 'Sí tenemos a las 4pm y 5:30pm 💅'],
-            ['Quiero hacerme el tinte, ¿cuánto tiempo toma?',    'outbound', 'El tinte toma aprox 2 horas, incluye lavado y secado'],
-        ];
-
-        foreach ($contactosSalon as $i => $datos) {
-            $contact = Contact::create([
-                'client_id'    => $salon->id,
-                'phone'        => $datos['phone'],
-                'name'         => $datos['name'],
-                'last_seen_at' => now()->subMinutes(rand(5, 60)),
-            ]);
-
-            $lastMsg = $mensajesSalon[$i];
-            $conv = Conversation::create([
-                'client_id'         => $salon->id,
-                'contact_id'        => $contact->id,
-                'status'            => 'open',
-                'unread_count'      => $i === 0 ? 1 : 0,
-                'last_message_at'   => now()->subMinutes(rand(2, 30)),
-                'last_message_body' => $lastMsg[2],
-            ]);
-
-            Message::create(['conversation_id' => $conv->id, 'direction' => 'inbound',  'body' => $lastMsg[0], 'wa_message_id' => 'demo_' . uniqid(), 'type' => 'text']);
-            Message::create(['conversation_id' => $conv->id, 'direction' => 'outbound', 'body' => $lastMsg[2], 'wa_message_id' => 'demo_' . uniqid(), 'type' => 'text']);
+        // ── Asignar agente a todos los negocios ───────────────────────
+        $clientIds = [$barberia->id, $salon->id, $medico->id];
+        $existing  = $agent->clients()->pluck('clients.id')->toArray();
+        $toAttach  = array_diff($clientIds, $existing);
+        if ($toAttach) {
+            $agent->clients()->attach($toAttach);
         }
 
-        // ── Citas pasadas con pagos ──────────────────────────────────
-        $salonServices  = $salon->services;
-        $barberServices = $barberia->services;
+        // ── Conversaciones demo — Barbería ────────────────────────────
+        if (Contact::where('client_id', $barberia->id)->doesntExist()) {
+            foreach ([
+                ['Juan Pérez',    '+573001234567', 'Hola! quiero agendar una cita',         'Claro! ¿Para qué servicio?'],
+                ['Andrés García', '+573009876543', 'Necesito un corte urgente para mañana',  'Tenemos disponibilidad a las 3pm'],
+                ['Miguel Torres', '+573005554433', '¿Cuál es el precio del corte + barba?',  'El combo corte + barba está en $40.000'],
+            ] as [$nombre, $phone, $msgIn, $msgOut]) {
+                $contact = Contact::create(['client_id' => $barberia->id, 'phone' => $phone, 'name' => $nombre, 'last_seen_at' => now()->subMinutes(rand(5, 120))]);
+                $conv = Conversation::create(['client_id' => $barberia->id, 'contact_id' => $contact->id, 'status' => 'open', 'unread_count' => 1, 'last_message_at' => now()->subMinutes(rand(2, 60)), 'last_message_body' => $msgOut]);
+                Message::create(['conversation_id' => $conv->id, 'direction' => 'inbound',  'body' => $msgIn,  'wa_message_id' => 'demo_' . uniqid(), 'type' => 'text']);
+                Message::create(['conversation_id' => $conv->id, 'direction' => 'outbound', 'body' => $msgOut, 'wa_message_id' => 'demo_' . uniqid(), 'type' => 'text']);
+            }
+        }
 
-        $salonContacts   = Contact::where('client_id', $salon->id)->get();
-        $barberContacts  = Contact::where('client_id', $barberia->id)->get();
+        // ── Conversaciones demo — Salón ───────────────────────────────
+        if (Contact::where('client_id', $salon->id)->doesntExist()) {
+            foreach ([
+                ['Laura Martínez',  '+573012345678', '¿Tienen disponibilidad para manicure hoy?', 'Sí tenemos a las 4pm y 5:30pm 💅'],
+                ['Sofía Rodríguez', '+573018765432', 'Quiero hacerme el tinte, ¿cuánto toma?',    'El tinte toma aprox 2 horas'],
+            ] as [$nombre, $phone, $msgIn, $msgOut]) {
+                $contact = Contact::create(['client_id' => $salon->id, 'phone' => $phone, 'name' => $nombre, 'last_seen_at' => now()->subMinutes(rand(5, 60))]);
+                $conv = Conversation::create(['client_id' => $salon->id, 'contact_id' => $contact->id, 'status' => 'open', 'unread_count' => 1, 'last_message_at' => now()->subMinutes(rand(2, 30)), 'last_message_body' => $msgOut]);
+                Message::create(['conversation_id' => $conv->id, 'direction' => 'inbound',  'body' => $msgIn,  'wa_message_id' => 'demo_' . uniqid(), 'type' => 'text']);
+                Message::create(['conversation_id' => $conv->id, 'direction' => 'outbound', 'body' => $msgOut, 'wa_message_id' => 'demo_' . uniqid(), 'type' => 'text']);
+            }
+        }
 
-        // Helper para crear cita + pago
-        $makeAppt = function (Client $client, $contacts, $services, int $daysAgo, string $payType = null) {
+        // ── Citas pasadas ─────────────────────────────────────────────
+        $makeAppt = function (Client $client, $daysAgo) {
+            $services = $client->services;
+            $contacts = Contact::where('client_id', $client->id)->get();
+            if ($services->isEmpty() || $contacts->isEmpty()) return;
             $service = $services->random();
             $contact = $contacts->random();
-            $at = now()->subDays($daysAgo)->setHour(rand(9, 17))->setMinute([0,30][rand(0,1)])->setSecond(0);
-            $appt = Appointment::create([
+            $at = now()->subDays($daysAgo)->setHour(rand(9, 17))->setMinute([0, 30][rand(0, 1)])->setSecond(0);
+            Appointment::create([
                 'client_id'    => $client->id,
                 'contact_id'   => $contact->id,
                 'service_id'   => $service->id,
@@ -208,28 +223,17 @@ class DatabaseSeeder extends Seeder
                 'ends_at'      => $at->copy()->addMinutes($service->duration_minutes),
                 'status'       => 'confirmed',
             ]);
-            if ($payType) {
-                AppointmentPayment::create([
-                    'appointment_id' => $appt->id,
-                    'type'           => $payType,
-                    'amount'         => $payType === 'final' ? $service->price : round($service->price * 0.4),
-                    'notes'          => $payType === 'final' ? 'Pago completo' : 'Abono inicial',
-                    'paid_at'        => $at,
-                ]);
-            }
-            return $appt;
         };
 
-        // Salón — últimos 3 meses (mix de pagadas, abono y sin pago)
-        foreach ([1,3,5,8,12,15,20,25,35,42,55,62,75,80] as $days) {
-            $pay = $days % 3 === 0 ? 'final' : ($days % 3 === 1 ? 'abono' : null);
-            $makeAppt($salon, $salonContacts, $salonServices, $days, $pay);
+        if (Appointment::where('client_id', $salon->id)->doesntExist()) {
+            foreach ([1, 3, 5, 8, 12, 15, 20, 25] as $days) {
+                $makeAppt($salon, $days);
+            }
         }
-
-        // Barbería — últimos 2 meses
-        foreach ([2,4,7,10,18,22,30,45,50,60] as $days) {
-            $pay = $days % 2 === 0 ? 'final' : 'abono';
-            $makeAppt($barberia, $barberContacts, $barberServices, $days, $pay);
+        if (Appointment::where('client_id', $barberia->id)->doesntExist()) {
+            foreach ([2, 4, 7, 10, 18, 22] as $days) {
+                $makeAppt($barberia, $days);
+            }
         }
     }
 }
