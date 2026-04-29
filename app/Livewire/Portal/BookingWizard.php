@@ -425,19 +425,33 @@ class BookingWizard extends Component
             return;
         }
 
+        // Buscar primero en el negocio actual
         $contact = Contact::where('client_id', $this->client->id)
             ->where('phone', $fullPhone)
             ->whereNotNull('name')
             ->where('name', '!=', '')
             ->first();
 
+        // Si no está en este negocio, buscar en otros negocios del mismo tenant
+        // para pre-llenar los datos sin obligar al usuario a re-registrarse
+        if (! $contact && $this->client->tenant_id) {
+            $contact = Contact::whereHas('client', function ($q) {
+                    $q->where('tenant_id', $this->client->tenant_id);
+                })
+                ->where('phone', $fullPhone)
+                ->whereNotNull('name')
+                ->where('name', '!=', '')
+                ->first();
+        }
+
         if ($contact) {
-            $this->foundName      = $contact->name;
-            $this->foundEmail     = $contact->email ?? '';
-            // Pre-llenar los datos para poder confirmar directo desde la pantalla 'found'
-            $this->customerName   = $contact->name;
-            $this->customerEmail  = $contact->email ?? '';
-            $this->phoneSubStep   = 'found';
+            $this->foundName    = $contact->name;
+            $this->foundEmail   = $contact->email ?? '';
+            $this->customerName = $contact->name;
+            $this->customerEmail = $contact->email ?? '';
+            // Si el contacto es de este negocio → pantalla de confirmación directa
+            // Si es de otro negocio → pantalla 'found' igual, se crea contact nuevo al confirmar
+            $this->phoneSubStep = 'found';
         } else {
             $this->phoneSubStep = 'form';
         }
