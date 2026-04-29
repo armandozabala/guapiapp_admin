@@ -785,20 +785,69 @@
     <div>
         <h2 class="text-lg font-extrabold text-slate-900 mb-5">Tus datos</h2>
         <div class="space-y-4">
+
+            {{-- Nombre --}}
             <div>
-                <label class="block text-xs font-bold text-slate-700 mb-1.5 uppercase tracking-wide">Nombre completo</label>
+                <label class="block text-xs font-bold text-slate-700 mb-1.5 uppercase tracking-wide">
+                    Nombre completo <span class="text-red-400">*</span>
+                </label>
                 <input wire:model="customerName" type="text" placeholder="María García"
+                    autocomplete="name"
                     class="w-full border-2 border-slate-200 rounded-xl px-4 py-3 text-sm text-slate-900 placeholder-slate-400
                            focus:border-indigo-400 focus:outline-none transition-colors bg-slate-50 focus:bg-white">
                 @error('customerName') <p class="text-red-500 text-xs mt-1.5">{{ $message }}</p> @enderror
             </div>
+
+            {{-- Teléfono --}}
             <div>
-                <label class="block text-xs font-bold text-slate-700 mb-1.5 uppercase tracking-wide">Email <span class="text-slate-400 normal-case font-normal">(opcional)</span></label>
+                <label class="block text-xs font-bold text-slate-700 mb-1.5 uppercase tracking-wide">
+                    Teléfono <span class="text-red-400">*</span>
+                </label>
+                <div class="flex gap-2">
+                    <select wire:model="customerPhoneCode"
+                        class="border-2 border-slate-200 rounded-xl px-3 py-3 text-sm bg-slate-50 text-slate-900
+                               focus:border-indigo-400 focus:outline-none transition-colors w-28 shrink-0 focus:bg-white">
+                        <option value="+54">🇦🇷 +54</option>
+                        <option value="+591">🇧🇴 +591</option>
+                        <option value="+55">🇧🇷 +55</option>
+                        <option value="+56">🇨🇱 +56</option>
+                        <option value="+57">🇨🇴 +57</option>
+                        <option value="+506">🇨🇷 +506</option>
+                        <option value="+593">🇪🇨 +593</option>
+                        <option value="+503">🇸🇻 +503</option>
+                        <option value="+502">🇬🇹 +502</option>
+                        <option value="+504">🇭🇳 +504</option>
+                        <option value="+52">🇲🇽 +52</option>
+                        <option value="+505">🇳🇮 +505</option>
+                        <option value="+507">🇵🇦 +507</option>
+                        <option value="+595">🇵🇾 +595</option>
+                        <option value="+51">🇵🇪 +51</option>
+                        <option value="+598">🇺🇾 +598</option>
+                        <option value="+58">🇻🇪 +58</option>
+                        <option value="+34">🇪🇸 +34</option>
+                        <option value="+1">🇺🇸 +1</option>
+                    </select>
+                    <input wire:model="customerPhone"
+                           type="tel" inputmode="numeric" placeholder="300 000 0000"
+                           autocomplete="tel-national"
+                        class="flex-1 border-2 border-slate-200 rounded-xl px-4 py-3 text-sm text-slate-900 placeholder-slate-400
+                               focus:border-indigo-400 focus:outline-none transition-colors bg-slate-50 focus:bg-white">
+                </div>
+                @error('customerPhone') <p class="text-red-500 text-xs mt-1.5">{{ $message }}</p> @enderror
+            </div>
+
+            {{-- Email --}}
+            <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1.5 uppercase tracking-wide">
+                    Email <span class="text-slate-400 normal-case font-normal">(opcional)</span>
+                </label>
                 <input wire:model="customerEmail" type="email" placeholder="maria@email.com"
+                    autocomplete="email"
                     class="w-full border-2 border-slate-200 rounded-xl px-4 py-3 text-sm text-slate-900 placeholder-slate-400
                            focus:border-indigo-400 focus:outline-none transition-colors bg-slate-50 focus:bg-white">
                 @error('customerEmail') <p class="text-red-500 text-xs mt-1.5">{{ $message }}</p> @enderror
             </div>
+
         </div>
         <div class="mt-6">
             <button wire:click="confirm" wire:loading.attr="disabled"
@@ -814,7 +863,7 @@
                     Reservando...
                 </span>
             </button>
-            <p class="text-center text-xs text-slate-400 mt-3">Al confirmar recibirás un email</p>
+            <p class="text-center text-xs text-slate-400 mt-3">Al confirmar recibirás un email de confirmación</p>
         </div>
     </div>
     @endif
