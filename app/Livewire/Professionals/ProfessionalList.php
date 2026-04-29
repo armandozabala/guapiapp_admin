@@ -8,6 +8,7 @@ use App\Models\Service;
 use App\Models\StaffMember;
 use App\Models\StaffSchedule;
 use Illuminate\Support\Facades\Storage;
+use Livewire\Attributes\Url;
 use Livewire\Component;
 use Livewire\WithFileUploads;
 
@@ -15,7 +16,9 @@ class ProfessionalList extends Component
 {
     use WithFileUploads;
 
+    #[Url(as: 'negocio', except: null)]
     public ?int $filterClientId  = null;
+    #[Url(as: 'sucursal', except: null)]
     public ?int $filterBranchId = null;
 
     public bool   $showForm    = false;
@@ -57,14 +60,6 @@ class ProfessionalList extends Component
             'selectedServiceIds'   => 'array',
             'selectedServiceIds.*' => 'exists:services,id',
         ];
-    }
-
-    public function mount(): void
-    {
-        if (! $this->filterClientId && session()->has('prof_client_id')) {
-            $this->filterClientId = session('prof_client_id');
-            $this->filterBranchId = session('prof_branch_id');
-        }
     }
 
     public function openCreate(): void
@@ -251,12 +246,6 @@ class ProfessionalList extends Component
     public function updatedFilterClientId(): void
     {
         $this->filterBranchId = null;
-        session(['prof_client_id' => $this->filterClientId, 'prof_branch_id' => null]);
-    }
-
-    public function updatedFilterBranchId(): void
-    {
-        session(['prof_client_id' => $this->filterClientId, 'prof_branch_id' => $this->filterBranchId]);
     }
 
     public function getBranchesForSelectedClientProperty(): \Illuminate\Database\Eloquent\Collection

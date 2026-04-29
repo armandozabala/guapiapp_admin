@@ -7,11 +7,14 @@ use App\Models\Client;
 use App\Models\Service;
 use App\Models\ServiceCategory;
 use App\Models\StaffMember;
+use Livewire\Attributes\Url;
 use Livewire\Component;
 
 class ServiceCategoryList extends Component
 {
+    #[Url(as: 'negocio', except: null)]
     public ?int $filterClientId  = null;
+    #[Url(as: 'sucursal', except: null)]
     public ?int $filterBranchId = null;
 
     // Category form
@@ -69,14 +72,6 @@ class ServiceCategoryList extends Component
         ];
     }
 
-    public function mount(): void
-    {
-        if (! $this->filterClientId && session()->has('svc_client_id')) {
-            $this->filterClientId = session('svc_client_id');
-            $this->filterBranchId = session('svc_branch_id');
-        }
-    }
-
     public function toggleCategory(int $id): void
     {
         if (in_array($id, $this->openCategories)) {
@@ -93,12 +88,6 @@ class ServiceCategoryList extends Component
         $this->filterBranchId  = null;
         $this->serviceClientId = $this->filterClientId;
         $this->serviceBranchId = null;
-        session(['svc_client_id' => $this->filterClientId, 'svc_branch_id' => null]);
-    }
-
-    public function updatedFilterBranchId(): void
-    {
-        session(['svc_client_id' => $this->filterClientId, 'svc_branch_id' => $this->filterBranchId]);
     }
 
     public function openStaffModal(int $serviceId): void
