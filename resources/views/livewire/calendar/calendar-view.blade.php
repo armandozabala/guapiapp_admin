@@ -405,7 +405,7 @@
     </aside>
 
     {{-- ── Main area ────────────────────────────────────────── --}}
-    <div class="flex flex-col flex-1 min-w-0 overflow-hidden">
+    <div class="flex flex-col flex-1 min-w-0 overflow-hidden relative">
 
     {{-- ── Top bar ───────────────────────────────────────────── --}}
     <div class="bg-white border-b shrink-0 shadow-sm">
@@ -752,17 +752,20 @@
     </div>
 
     {{-- ── Loading overlay: se muestra mientras carga la semana de un profesional --}}
+    {{-- ── Loading overlay: cubre el calendario al cambiar de profesional --}}
     <div wire:loading wire:target="selectStaffWeek, clearStaffWeek"
-         class="flex-1 flex flex-col items-center justify-center gap-3 bg-white/80 backdrop-blur-sm">
-        <svg class="w-8 h-8 text-indigo-500 animate-spin" fill="none" viewBox="0 0 24 24">
-            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/>
-            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"/>
-        </svg>
-        <span class="text-sm font-medium text-indigo-600">Cargando...</span>
+         class="absolute inset-0 z-30 bg-white">
+        <div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 flex flex-col items-center gap-4">
+            <svg class="w-14 h-14 text-indigo-500 animate-spin" fill="none" viewBox="0 0 24 24">
+                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/>
+                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"/>
+            </svg>
+            <span class="text-base font-semibold text-indigo-700">Cargando...</span>
+        </div>
     </div>
 
     {{-- ── Estado vacío: sin negocio seleccionado ─────────────── --}}
-    <div wire:loading.remove wire:target="selectStaffWeek, clearStaffWeek">
+    <div wire:loading.remove wire:target="selectStaffWeek, clearStaffWeek" class="flex flex-col flex-1 min-w-0 overflow-hidden">
     @if(! $filterClientId)
     <div class="flex-1 flex flex-col items-center justify-center gap-4 bg-gray-50/50 px-6 text-center">
         <div class="w-16 h-16 rounded-2xl bg-white border border-gray-200 shadow-sm flex items-center justify-center">

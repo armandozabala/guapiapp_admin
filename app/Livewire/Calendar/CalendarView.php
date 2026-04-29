@@ -286,6 +286,7 @@ class CalendarView extends Component
      */
     public function selectStaffWeek(int $staffId): void
     {
+        sleep(1); // TODO: remove — only for loading simulation
         abort_unless(
             $this->filterClientId &&
             \App\Models\StaffMember::where('id', $staffId)
@@ -306,6 +307,7 @@ class CalendarView extends Component
      */
     public function clearStaffWeek(): void
     {
+        sleep(1); // TODO: remove — only for loading simulation
         $this->filterStaffId = null;
         $this->view          = '3days';
         // currentDate is preserved intentionally so the user returns to the same week
