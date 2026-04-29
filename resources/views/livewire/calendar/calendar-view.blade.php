@@ -680,7 +680,7 @@
     </div>{{-- ── Fin toolbar ──────────────────────────────────────── --}}
 
     {{-- ── Área del calendario --}}
-    <div class="flex flex-col flex-1 min-w-0 overflow-hidden relative">
+    <div class="flex flex-col flex-1 min-w-0 overflow-hidden relative isolate">
 
     {{-- ── Loading: overlay absoluto que cubre el área sin depender del display del padre --}}
     <div wire:loading wire:target="selectStaffWeek, clearStaffWeek, previous, next"
