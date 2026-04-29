@@ -91,7 +91,7 @@
     $pxPerSlot  = $pxPerHour / $slotsPerHr;
 
     // Staff view: empresa seleccionada + tiene empleados → columnas por empleado (1 día)
-    $isStaffView = $filterClientId && $staffMembers->isNotEmpty();
+    $isStaffView = $filterClientId && $staffMembers->isNotEmpty() && !$filterStaffId;
     $viewLabels  = ['day' => 'Día', '2days' => '2 días', '3days' => '3 días', '4days' => '4 días', 'week' => 'Semana', 'month' => 'Mes'];
 
     // Group appointments by staff_member_id (0 = sin asignar)
@@ -524,6 +524,35 @@
                     </div>
                 </div>
 
+                {{-- Chip: profesional seleccionado (solo cuando filterStaffId está activo) --}}
+                @if($filterStaffId && $filterClientId)
+                @php
+                    $chipStaff = $staffMembers->firstWhere('id', $filterStaffId);
+                @endphp
+                @if($chipStaff)
+                <div class="flex items-center gap-1.5 border border-indigo-200 bg-indigo-50 rounded-lg px-2 py-1.5 shrink-0">
+                    @if($chipStaff->avatar_path)
+                        <img src="{{ asset('uploads/' . $chipStaff->avatar_path) }}"
+                             class="w-5 h-5 rounded-full object-cover shrink-0">
+                    @else
+                        <div class="w-5 h-5 rounded-full flex items-center justify-center text-white text-[9px] font-bold shrink-0"
+                             style="background-color: {{ $chipStaff->color }}">
+                            {{ strtoupper(mb_substr($chipStaff->name, 0, 1)) }}
+                        </div>
+                    @endif
+                    <span class="text-xs font-semibold text-indigo-700 max-w-[90px] truncate">{{ $chipStaff->name }}</span>
+                    @if($staffMembers->count() > 1)
+                    <button wire:click="clearStaffWeek"
+                        class="text-indigo-400 hover:text-indigo-700 transition ml-0.5"
+                        title="Volver a todos los profesionales">
+                        <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M6 18L18 6M6 6l12 12"/>
+                        </svg>
+                    </button>
+                    @endif
+                </div>
+                @endif
+                @endif
                 {{-- Vista dropdown desktop (oculto en staff view) --}}
                 @if(!$isStaffView)
                 <div x-data="{ openView: false }" class="relative">
@@ -1029,6 +1058,28 @@
                         <span class="text-[10px] font-medium {{ $sc > 0 ? 'text-indigo-500' : 'text-gray-300' }} leading-none">
                             {{ $sc > 0 ? $sc . ' ' . ($sc === 1 ? 'cita' : 'citas') : 'libre' }}
                         </span>
+                        @if($staffMembers->count() > 1)
+                        <button wire:click="selectStaffWeek({{ $staff->id }})"
+                            wire:loading.attr="disabled"
+                            wire:loading.class="opacity-50 cursor-wait"
+                            wire:target="selectStaffWeek({{ $staff->id }})"
+                            class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-medium bg-gray-100 text-gray-500 hover:bg-indigo-50 hover:text-indigo-600 transition mt-0.5"
+                            title="Ver semana de {{ $staff->name }}">
+                            <span wire:loading.remove wire:target="selectStaffWeek({{ $staff->id }})">
+                                <svg class="w-3 h-3 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                        d="M15 12a3 3 0 11-6 0 3 3 0 016 0z M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/>
+                                </svg>
+                            </span>
+                            <span wire:loading wire:target="selectStaffWeek({{ $staff->id }})">
+                                <svg class="w-3 h-3 animate-spin shrink-0" fill="none" viewBox="0 0 24 24">
+                                    <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                                    <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path>
+                                </svg>
+                            </span>
+                            Semana
+                        </button>
+                        @endif
                         @if($staffBookingUrl)
                         <button wire:click="openShareForStaff({{ $staff->id }})"
                             class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-medium bg-gray-100 text-gray-500 hover:bg-indigo-50 hover:text-indigo-600 transition mt-0.5"
