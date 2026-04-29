@@ -751,7 +751,18 @@
         @endif
     </div>
 
+    {{-- ── Loading overlay: se muestra mientras carga la semana de un profesional --}}
+    <div wire:loading wire:target="selectStaffWeek"
+         class="flex-1 flex flex-col items-center justify-center gap-3 bg-white/80 backdrop-blur-sm">
+        <svg class="w-8 h-8 text-indigo-500 animate-spin" fill="none" viewBox="0 0 24 24">
+            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/>
+            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"/>
+        </svg>
+        <span class="text-sm font-medium text-indigo-600">Cargando semana...</span>
+    </div>
+
     {{-- ── Estado vacío: sin negocio seleccionado ─────────────── --}}
+    <div wire:loading.remove wire:target="selectStaffWeek">
     @if(! $filterClientId)
     <div class="flex-1 flex flex-col items-center justify-center gap-4 bg-gray-50/50 px-6 text-center">
         <div class="w-16 h-16 rounded-2xl bg-white border border-gray-200 shadow-sm flex items-center justify-center">
@@ -2709,6 +2720,8 @@
     {{-- modal de pago eliminado — el formulario está integrado como acordeón en el modal de edición --}}
 
     @endif {{-- fin @else (negocio seleccionado) --}}
+
+    </div>{{-- fin wire:loading.remove --}}
 
     </div>{{-- fin main area --}}
 
