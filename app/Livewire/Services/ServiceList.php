@@ -118,6 +118,9 @@ class ServiceList extends Component
     public function saveStaffModal(): void
     {
         $this->authorize('manage-clients');
+        if (! $this->staffModalServiceId) {
+            return;
+        }
         $service = Service::where('client_id', $this->client->id)->findOrFail($this->staffModalServiceId);
         $service->staffMembers()->sync(array_map('intval', $this->staffModalIds));
         $this->showStaffModal      = false;
