@@ -105,6 +105,13 @@ class CalendarView extends Component
     {
         $this->currentDate = now()->format('Y-m-d');
         $this->panelMonth  = now()->format('Y-m');
+
+        // Si no viene negocio en la URL, restaurar la última selección de sesión
+        if (! $this->filterClientId && session()->has('cal_client_id')) {
+            $this->filterClientId = session('cal_client_id');
+            $this->filterBranchId = session('cal_branch_id');
+        }
+
         if ($this->filterClientId) {
             if ($this->filterBranchId === null) {
                 $this->filterBranchId = $this->resolveMainBranch($this->filterClientId);
@@ -264,6 +271,7 @@ class CalendarView extends Component
         $this->currentDate    = now()->format('Y-m-d');
         $this->calAdvanceMinutes = $this->filterClientId ? $this->resolveAdvanceMinutes() : null;
         $this->advanceSaved   = false;
+        session(['cal_client_id' => $this->filterClientId, 'cal_branch_id' => $this->filterBranchId]);
     }
 
     /**
@@ -278,6 +286,7 @@ class CalendarView extends Component
         $this->currentDate       = now()->format('Y-m-d');
         $this->calAdvanceMinutes = $clientId ? $this->resolveAdvanceMinutes() : null;
         $this->advanceSaved      = false;
+        session(['cal_client_id' => $this->filterClientId, 'cal_branch_id' => $this->filterBranchId]);
     }
 
     /**
@@ -318,6 +327,7 @@ class CalendarView extends Component
         $this->currentDate       = now()->format('Y-m-d');
         $this->calAdvanceMinutes = $this->filterClientId ? $this->resolveAdvanceMinutes() : null;
         $this->advanceSaved      = false;
+        session(['cal_client_id' => $this->filterClientId, 'cal_branch_id' => $this->filterBranchId]);
     }
 
     private function resolveMainBranch(int $clientId): ?int
@@ -348,6 +358,7 @@ class CalendarView extends Component
         $this->filterStaffId     = null;
         $this->calAdvanceMinutes = $this->filterClientId ? $this->resolveAdvanceMinutes() : null;
         $this->advanceSaved      = false;
+        session(['cal_client_id' => $this->filterClientId, 'cal_branch_id' => $this->filterBranchId]);
     }
 
     public function updatedEditDate(): void       { unset($this->availableEditStaff); }
