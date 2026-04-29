@@ -195,7 +195,14 @@
                     <div class="w-5 h-5 rounded-full shrink-0" style="background-color: {{ $category->color }}"></div>
                 @endif
                 <div class="flex-1 min-w-0">
-                    <div class="font-semibold text-gray-900 text-sm truncate">{{ $category->name }}</div>
+                    <div class="flex items-center gap-2 flex-wrap">
+                        <span class="font-semibold text-gray-900 text-sm truncate">{{ $category->name }}</span>
+                        @if(! $filterClientId)
+                            <span class="text-[10px] font-medium px-1.5 py-0.5 rounded-full bg-gray-100 text-gray-500 shrink-0">
+                                {{ $category->client?->name }}
+                            </span>
+                        @endif
+                    </div>
                     @if($hasNoSvcs)
                         <div class="text-xs text-amber-500 italic mt-0.5">Sin servicios en esta sede</div>
                     @else

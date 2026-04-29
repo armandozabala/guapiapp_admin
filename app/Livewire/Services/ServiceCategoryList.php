@@ -315,7 +315,7 @@ class ServiceCategoryList extends Component
             ? [$this->filterClientId]
             : ($tenantId ? $clients->pluck('id')->toArray() : null);
 
-        $categories = ServiceCategory::with([
+        $categories = ServiceCategory::with(['client',
             'services' => function ($q) use ($clientScope) {
                 $q->with(['staffMembers', 'branch'])
                   ->when($clientScope !== null, fn($q) => $q->whereIn('client_id', $clientScope))
