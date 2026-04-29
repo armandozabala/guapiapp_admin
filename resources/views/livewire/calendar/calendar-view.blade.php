@@ -684,13 +684,13 @@
 
     {{-- ── Loading: ocupa el mismo espacio que el contenido del calendario --}}
     <div wire:loading wire:target="selectStaffWeek, clearStaffWeek"
-         class="flex flex-col flex-1 items-center justify-center gap-5 bg-gray-50">
-        <div class="flex flex-col items-center gap-3">
+         class="flex flex-col flex-1 items-center justify-center bg-gray-50">
+        <div class="flex flex-col items-center gap-4 p-8 bg-white rounded-2xl shadow-sm border border-gray-100">
             <svg class="w-10 h-10 text-indigo-400 animate-spin" fill="none" viewBox="0 0 24 24">
                 <circle class="opacity-20" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="3"/>
                 <path class="opacity-80" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"/>
             </svg>
-            <p class="text-sm font-medium text-gray-500">Cargando agenda...</p>
+            <p class="text-sm font-semibold text-gray-600">Cargando agenda...</p>
         </div>
     </div>
 
