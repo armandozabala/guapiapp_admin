@@ -163,7 +163,29 @@
 
 <div class="flex h-full bg-gray-50 overflow-hidden"
      x-data="{ sidebarOpen: JSON.parse(localStorage.getItem('calSidebar') ?? 'true') }"
-     x-init="$watch('sidebarOpen', v => localStorage.setItem('calSidebar', JSON.stringify(v)))">
+     x-init="
+         $watch('sidebarOpen', v => localStorage.setItem('calSidebar', JSON.stringify(v)));
+
+         // Persistir selección de negocio y sucursal en localStorage
+         const _calRestore = () => {
+             if ($wire.filterClientId) return; // ya viene de la URL, no restaurar
+             const saved = JSON.parse(localStorage.getItem('calFilter') || '{}');
+             if (saved.clientId) $wire.selectClient(saved.clientId);
+             if (saved.branchId) $wire.set('filterBranchId', saved.branchId);
+         };
+         _calRestore();
+
+         $watch('$wire.filterClientId', v => {
+             const d = JSON.parse(localStorage.getItem('calFilter') || '{}');
+             d.clientId = v;
+             localStorage.setItem('calFilter', JSON.stringify(d));
+         });
+         $watch('$wire.filterBranchId', v => {
+             const d = JSON.parse(localStorage.getItem('calFilter') || '{}');
+             d.branchId = v;
+             localStorage.setItem('calFilter', JSON.stringify(d));
+         });
+     ">
 
     {{-- ── Side Panel ──────────────────────────────────────── --}}
     @php
