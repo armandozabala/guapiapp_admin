@@ -997,7 +997,6 @@
                         <span class="text-[10px] font-medium {{ $sc > 0 ? 'text-indigo-500' : 'text-gray-300' }} leading-none">
                             {{ $sc > 0 ? $sc . ' ' . ($sc === 1 ? 'cita' : 'citas') : 'libre' }}
                         </span>
-                        @if($staffMembers->count() > 1)
                         <button wire:click="selectStaffWeek({{ $staff->id }})"
                             wire:loading.attr="disabled"
                             wire:loading.class="opacity-50 cursor-wait"
@@ -1018,7 +1017,6 @@
                             </span>
                             Semana
                         </button>
-                        @endif
                         @if($staffBookingUrl)
                         <button wire:click="openShareForStaff({{ $staff->id }})"
                             class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-medium bg-gray-100 text-gray-500 hover:bg-indigo-50 hover:text-indigo-600 transition mt-0.5"
