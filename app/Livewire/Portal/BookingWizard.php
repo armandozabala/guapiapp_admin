@@ -470,13 +470,30 @@ class BookingWizard extends Component
         $endsAt      = $scheduledAt->copy()->addMinutes((int) $service->duration_minutes);
         $fullPhone   = '+' . preg_replace('/\D/', '', $this->customerPhoneCode . $this->customerPhone);
 
+        // Crear o encontrar el contacto ANTES de la transacción
+        // para que no se pierda si el appointment falla
+        $contact = Contact::firstOrCreate(
+            ['client_id' => $this->client->id, 'phone' => $fullPhone],
+            ['name' => $this->customerName, 'email' => $this->customerEmail ?: null]
+        );
+
+        // Actualizar solo si los nuevos valores son más completos
+        $updates = [];
+        if ($this->customerName && (!$contact->name || $contact->name === $contact->phone)) {
+            $updates['name'] = $this->customerName;
+        }
+        if ($this->customerEmail && !$contact->email) {
+            $updates['email'] = $this->customerEmail;
+        }
+        if ($updates) {
+            $contact->update($updates);
+        }
+
         $appointment = null;
 
         try {
-            DB::transaction(function () use ($service, $scheduledAt, $endsAt, $fullPhone, &$appointment) {
-                // Lock existing appointments for this scope+day to serialize concurrent requests.
-                // If two requests arrive simultaneously for the same slot, the second one will
-                // wait here until the first commits, then detect the conflict below.
+            DB::transaction(function () use ($service, $scheduledAt, $endsAt, $contact, &$appointment) {
+                // Lock para serializar requests simultáneos en el mismo slot
                 Appointment::where('client_id', $this->client->id)
                     ->whereIn('status', ['confirmed', 'pending'])
                     ->whereDate('scheduled_at', $scheduledAt->toDateString())
@@ -485,7 +502,7 @@ class BookingWizard extends Component
                     ->lockForUpdate()
                     ->pluck('id');
 
-                // Re-check availability with the overlap formula
+                // Re-verificar disponibilidad
                 $taken = Appointment::where('client_id', $this->client->id)
                     ->whereIn('status', ['confirmed', 'pending'])
                     ->whereNotNull('ends_at')
@@ -503,25 +520,6 @@ class BookingWizard extends Component
 
                 if ($taken) {
                     throw new \RuntimeException('slot_taken');
-                }
-
-                $normalizedPhone = $fullPhone; // ya normalizado arriba
-
-                $contact = Contact::firstOrCreate(
-                    ['client_id' => $this->client->id, 'phone' => $normalizedPhone],
-                    ['name' => $this->customerName, 'email' => $this->customerEmail ?: null]
-                );
-
-                // Solo actualizar si los nuevos valores son más completos que los existentes
-                $updates = [];
-                if ($this->customerName && (!$contact->name || $contact->name === $contact->phone)) {
-                    $updates['name'] = $this->customerName;
-                }
-                if ($this->customerEmail && !$contact->email) {
-                    $updates['email'] = $this->customerEmail;
-                }
-                if ($updates) {
-                    $contact->update($updates);
                 }
 
                 $appointment = Appointment::create([
@@ -545,6 +543,16 @@ class BookingWizard extends Component
                 return;
             }
             throw $e;
+        } catch (\Throwable $e) {
+            logger()->error('[BookingWizard::confirm] Error inesperado', [
+                'client_id' => $this->client->id,
+                'phone'     => $fullPhone,
+                'error'     => $e->getMessage(),
+                'class'     => get_class($e),
+                'trace'     => $e->getTraceAsString(),
+            ]);
+            $this->addError('slotTaken', 'Ocurrió un error al procesar la reserva. Por favor intentá de nuevo.');
+            return;
         }
 
         $loaded = $appointment->load(['service', 'contact', 'client']);
