@@ -679,22 +679,23 @@
 
     </div>{{-- ── Fin toolbar ──────────────────────────────────────── --}}
 
-    {{-- ── Área del calendario (todo lo de abajo se cubre con loading) --}}
-    <div class="flex flex-col flex-1 min-w-0 overflow-hidden">
+    {{-- ── Área del calendario --}}
+    <div class="flex flex-col flex-1 min-w-0 overflow-hidden relative">
 
-    {{-- ── Loading: ocupa el mismo espacio que el contenido del calendario --}}
+    {{-- ── Loading: overlay absoluto que cubre el área sin depender del display del padre --}}
     <div wire:loading wire:target="selectStaffWeek, clearStaffWeek"
-         class="bg-gray-50"
-         style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1rem;">
-        <svg class="animate-spin" style="width:2.5rem;height:2.5rem;flex-shrink:0;" fill="none" viewBox="0 0 24 24">
-            <circle style="opacity:0.2" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="3"/>
-            <path style="opacity:0.8;fill:#818cf8" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"/>
-        </svg>
-        <p style="font-size:0.875rem;font-weight:600;color:#6b7280;margin:0;">Cargando agenda...</p>
+         class="absolute inset-0 z-20 bg-gray-50">
+        <div class="absolute inset-0 flex flex-col items-center justify-center gap-4">
+            <svg class="animate-spin w-10 h-10 text-indigo-400" fill="none" viewBox="0 0 24 24">
+                <circle class="opacity-20" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="3"/>
+                <path class="opacity-80 fill-indigo-400" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"/>
+            </svg>
+            <p class="text-sm font-semibold text-gray-500">Cargando agenda...</p>
+        </div>
     </div>
 
-    {{-- ── Contenido del calendario (se oculta mientras carga) --}}
-    <div wire:loading.remove wire:target="selectStaffWeek, clearStaffWeek" class="flex flex-col flex-1 min-w-0 overflow-hidden">
+    {{-- ── Contenido del calendario --}}
+    <div class="flex flex-col flex-1 min-w-0 overflow-hidden">
 
         {{-- Cabecera: profesional seleccionado (semana filtrada) --}}
         @if($filterStaffId && $filterClientId && !$isStaffView)
@@ -2726,7 +2727,7 @@
 
     @endif {{-- fin @else (negocio seleccionado) --}}
 
-    </div>{{-- fin wire:loading.remove --}}
+    </div>{{-- fin contenido calendario --}}
 
     </div>{{-- fin calendar area --}}
 
