@@ -262,17 +262,35 @@ class CalendarView extends Component
         $this->advanceSaved      = false;
     }
 
+    /**
+     * Switch the calendar to week view filtered to a single staff member.
+     * Called by the eye button in each staff column header.
+     */
     public function selectStaffWeek(int $staffId): void
     {
+        abort_unless(
+            $this->filterClientId &&
+            \App\Models\StaffMember::where('id', $staffId)
+                       ->where('client_id', $this->filterClientId)
+                       ->where('active', true)
+                       ->exists(),
+            403
+        );
+
         $this->filterStaffId = $staffId;
         $this->view          = 'week';
         $this->currentDate   = now()->format('Y-m-d');
     }
 
+    /**
+     * Clear the staff week filter and return to the multi-column staff view.
+     * Called by the × chip in the toolbar.
+     */
     public function clearStaffWeek(): void
     {
         $this->filterStaffId = null;
         $this->view          = '3days';
+        // currentDate is preserved intentionally so the user returns to the same week
     }
 
     public function updatedFilterClientId(): void

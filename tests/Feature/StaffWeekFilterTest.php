@@ -26,12 +26,7 @@ class StaffWeekFilterTest extends TestCase
 
     public function test_select_staff_week_sets_filter_and_week_view(): void
     {
-        $staff = StaffMember::create([
-            'client_id' => $this->client->id,
-            'name'      => 'Ana Pérez',
-            'color'     => '#6366f1',
-            'active'    => true,
-        ]);
+        $staff = $this->createStaff();
 
         Livewire::actingAs($this->admin)
             ->test(CalendarView::class)
@@ -43,12 +38,7 @@ class StaffWeekFilterTest extends TestCase
 
     public function test_clear_staff_week_resets_filter_and_view(): void
     {
-        $staff = StaffMember::create([
-            'client_id' => $this->client->id,
-            'name'      => 'Ana Pérez',
-            'color'     => '#6366f1',
-            'active'    => true,
-        ]);
+        $staff = $this->createStaff();
 
         Livewire::actingAs($this->admin)
             ->test(CalendarView::class)
@@ -58,5 +48,32 @@ class StaffWeekFilterTest extends TestCase
             ->call('clearStaffWeek')
             ->assertSet('filterStaffId', null)
             ->assertSet('view', '3days');
+    }
+
+    public function test_select_staff_week_rejects_staff_from_different_client(): void
+    {
+        $otherClient = \App\Models\Client::factory()->create();
+        $otherStaff  = \App\Models\StaffMember::create([
+            'client_id' => $otherClient->id,
+            'name'      => 'Otro',
+            'color'     => '#000000',
+            'active'    => true,
+        ]);
+
+        Livewire::actingAs($this->admin)
+            ->test(CalendarView::class)
+            ->set('filterClientId', $this->client->id)
+            ->call('selectStaffWeek', $otherStaff->id)
+            ->assertForbidden();
+    }
+
+    private function createStaff(): \App\Models\StaffMember
+    {
+        return \App\Models\StaffMember::create([
+            'client_id' => $this->client->id,
+            'name'      => 'Ana Pérez',
+            'color'     => '#6366f1',
+            'active'    => true,
+        ]);
     }
 }
