@@ -524,68 +524,7 @@
                     </div>
                 </div>
 
-                {{-- Chip: profesional seleccionado (solo cuando filterStaffId está activo) --}}
-                @if($filterStaffId && $filterClientId)
-                @php
-                    $chipStaff = $staffMembers->firstWhere('id', $filterStaffId);
-                @endphp
-                @if($chipStaff)
-                <div class="flex items-center gap-1.5 border border-indigo-200 bg-indigo-50 rounded-lg px-2 py-1.5 shrink-0">
-                    @if($chipStaff->avatar_path)
-                        <img src="{{ asset('uploads/' . $chipStaff->avatar_path) }}"
-                             class="w-5 h-5 rounded-full object-cover shrink-0">
-                    @else
-                        <div class="w-5 h-5 rounded-full flex items-center justify-center text-white text-[9px] font-bold shrink-0"
-                             style="background-color: {{ $chipStaff->color }}">
-                            {{ strtoupper(mb_substr($chipStaff->name, 0, 1)) }}
-                        </div>
-                    @endif
-                    <span class="text-xs font-semibold text-indigo-700 max-w-[90px] truncate">{{ $chipStaff->name }}</span>
-                    @if($staffMembers->count() > 1)
-                    <button wire:click="clearStaffWeek"
-                        class="text-indigo-400 hover:text-indigo-700 transition ml-0.5"
-                        title="Volver a todos los profesionales"
-                        aria-label="Volver a todos los profesionales">
-                        <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M6 18L18 6M6 6l12 12"/>
-                        </svg>
-                    </button>
-                    @endif
-                </div>
-                @endif
-                @endif
                 {{-- Vista dropdown desktop (oculto en staff view) --}}
-                @if(!$isStaffView)
-                <div x-data="{ openView: false }" class="relative">
-                    <button @click="openView = !openView"
-                        class="flex items-center gap-1.5 border border-gray-200 rounded-lg px-2.5 py-2 text-xs font-semibold text-gray-700 bg-white hover:bg-gray-50 transition min-w-[90px] justify-between">
-                        <span>{{ $viewLabels[$view] ?? 'Vista' }}</span>
-                        <svg class="w-3 h-3 text-gray-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
-                        </svg>
-                    </button>
-                    <div x-show="openView" @click.outside="openView = false"
-                         x-transition:enter="transition ease-out duration-100"
-                         x-transition:enter-start="opacity-0 scale-95"
-                         x-transition:enter-end="opacity-100 scale-100"
-                         class="absolute right-0 mt-1 bg-white border border-gray-200 rounded-xl shadow-lg z-50 py-1.5 min-w-[120px]">
-                        @foreach($viewLabels as $val => $label)
-                            <button wire:click="$set('view','{{ $val }}')" @click="openView = false"
-                                class="w-full text-left px-3.5 py-2 text-xs font-medium transition flex items-center gap-2
-                                    {{ $view === $val ? 'text-gray-900 bg-gray-50 font-semibold' : 'text-gray-600 hover:bg-gray-50' }}">
-                                @if($view === $val)
-                                    <svg class="w-3 h-3 text-gray-700 shrink-0" fill="currentColor" viewBox="0 0 20 20">
-                                        <path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd"/>
-                                    </svg>
-                                @else
-                                    <span class="w-3 shrink-0"></span>
-                                @endif
-                                {{ $label }}
-                            </button>
-                        @endforeach
-                    </div>
-                </div>
-                @endif
             </div>
 
             {{-- Botones de acción --}}
@@ -714,38 +653,7 @@
                 </div>
             </div>
 
-            {{-- Vista dropdown mobile (oculto en staff view) --}}
-            @if(!$isStaffView)
-            <div x-data="{ openView: false }" class="relative shrink-0">
-                <button @click="openView = !openView"
-                    class="flex items-center gap-1.5 border border-gray-200 rounded-lg px-2.5 py-2 text-xs font-semibold text-gray-700 bg-white hover:bg-gray-50 transition">
-                    <span>{{ $viewLabels[$view] ?? 'Vista' }}</span>
-                    <svg class="w-3 h-3 text-gray-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
-                    </svg>
-                </button>
-                <div x-show="openView" @click.outside="openView = false"
-                     x-transition:enter="transition ease-out duration-100"
-                     x-transition:enter-start="opacity-0 scale-95"
-                     x-transition:enter-end="opacity-100 scale-100"
-                     class="absolute right-0 mt-1 bg-white border border-gray-200 rounded-xl shadow-lg z-50 py-1.5 min-w-[120px]">
-                    @foreach($viewLabels as $val => $label)
-                        <button wire:click="$set('view','{{ $val }}')" @click="openView = false"
-                            class="w-full text-left px-3.5 py-2 text-xs font-medium transition flex items-center gap-2
-                                {{ $view === $val ? 'text-gray-900 bg-gray-50 font-semibold' : 'text-gray-600 hover:bg-gray-50' }}">
-                            @if($view === $val)
-                                <svg class="w-3 h-3 text-gray-700 shrink-0" fill="currentColor" viewBox="0 0 20 20">
-                                    <path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd"/>
-                                </svg>
-                            @else
-                                <span class="w-3 shrink-0"></span>
-                            @endif
-                            {{ $label }}
-                        </button>
-                    @endforeach
-                </div>
-            </div>
-            @endif
+            {{-- Vista dropdown mobile (eliminado) --}}
         </div>
 
         {{-- Fila 3 mobile: filtro empleado (solo si hay staff) --}}
@@ -768,6 +676,36 @@
         @endif
 
         {{-- Staff view: header columnas por empleado → se renderiza dentro del scroll container (ver más abajo) --}}
+
+        {{-- Cabecera: profesional seleccionado (semana filtrada) --}}
+        @if($filterStaffId && $filterClientId && !$isStaffView)
+        @php $chipStaff = $staffMembers->firstWhere('id', $filterStaffId); @endphp
+        @if($chipStaff)
+        <div class="flex items-center gap-3 px-4 py-2 border-t border-indigo-100 bg-indigo-50/60">
+            @if($chipStaff->avatar_path)
+                <img src="{{ asset('uploads/' . $chipStaff->avatar_path) }}"
+                     class="w-8 h-8 rounded-full object-cover ring-2 ring-indigo-200 shrink-0">
+            @else
+                <div class="w-8 h-8 rounded-full flex items-center justify-center text-white text-sm font-bold ring-2 ring-indigo-200 shrink-0"
+                     style="background-color: {{ $chipStaff->color }}">
+                    {{ strtoupper(mb_substr($chipStaff->name, 0, 1)) }}
+                </div>
+            @endif
+            <span class="text-sm font-bold text-indigo-900 truncate">{{ $chipStaff->name }}</span>
+            <span class="text-xs text-indigo-400 hidden sm:inline">· semana filtrada</span>
+            @if($staffMembers->count() > 1)
+            <button wire:click="clearStaffWeek"
+                class="ml-auto flex items-center gap-1 text-xs text-indigo-500 hover:text-indigo-800 transition font-medium"
+                aria-label="Volver a todos los profesionales">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M6 18L18 6M6 6l12 12"/>
+                </svg>
+                Volver a todos
+            </button>
+            @endif
+        </div>
+        @endif
+        @endif
 
         {{-- Day headers (week / multi-days view) --}}
         @if(!$isStaffView && in_array($view, ['week', '4days', '3days', '2days']))
