@@ -677,11 +677,31 @@
 
         {{-- Staff view: header columnas por empleado → se renderiza dentro del scroll container (ver más abajo) --}}
 
+    </div>{{-- ── Fin toolbar ──────────────────────────────────────── --}}
+
+    {{-- ── Área del calendario (todo lo de abajo se cubre con loading) --}}
+    <div class="flex flex-col flex-1 min-w-0 overflow-hidden">
+
+    {{-- ── Loading: ocupa el mismo espacio que el contenido del calendario --}}
+    <div wire:loading wire:target="selectStaffWeek, clearStaffWeek"
+         class="flex flex-col flex-1 items-center justify-center gap-5 bg-gray-50">
+        <div class="flex flex-col items-center gap-3">
+            <svg class="w-10 h-10 text-indigo-400 animate-spin" fill="none" viewBox="0 0 24 24">
+                <circle class="opacity-20" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="3"/>
+                <path class="opacity-80" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"/>
+            </svg>
+            <p class="text-sm font-medium text-gray-500">Cargando agenda...</p>
+        </div>
+    </div>
+
+    {{-- ── Contenido del calendario (se oculta mientras carga) --}}
+    <div wire:loading.remove wire:target="selectStaffWeek, clearStaffWeek" class="flex flex-col flex-1 min-w-0 overflow-hidden">
+
         {{-- Cabecera: profesional seleccionado (semana filtrada) --}}
         @if($filterStaffId && $filterClientId && !$isStaffView)
         @php $chipStaff = $staffMembers->firstWhere('id', $filterStaffId); @endphp
         @if($chipStaff)
-        <div class="flex items-center gap-3 px-4 py-2 border-t border-indigo-100 bg-indigo-50/60">
+        <div class="flex items-center gap-3 px-4 py-2 border-b border-indigo-100 bg-indigo-50/60 shrink-0">
             @if($chipStaff->avatar_path)
                 <img src="{{ asset('uploads/' . $chipStaff->avatar_path) }}"
                      class="w-8 h-8 rounded-full object-cover ring-2 ring-indigo-200 shrink-0">
@@ -707,7 +727,7 @@
 
         {{-- Day headers (week / multi-days view) --}}
         @if(!$isStaffView && in_array($view, ['week', '4days', '3days', '2days']))
-        <div class="flex border-t border-gray-100">
+        <div class="flex border-t border-gray-100 shrink-0">
             <div class="w-16 shrink-0 border-r border-gray-100"></div>
             @foreach($days as $day)
                 @php
@@ -740,7 +760,7 @@
         {{-- Day header (day view, sin staff) --}}
         @if(!$isStaffView && $view === 'day')
         @php $dayView = \Carbon\Carbon::parse($currentDate); @endphp
-        <div class="border-t border-gray-100 px-4 py-2 flex items-center gap-2">
+        <div class="border-t border-gray-100 px-4 py-2 flex items-center gap-2 shrink-0">
             <span class="text-sm font-bold {{ $dayView->isToday() ? 'text-green-600' : 'text-gray-700' }} capitalize">
                 {{ $dayView->isoFormat('dddd') }} {{ $dayView->format('j/m') }}
             </span>
@@ -749,25 +769,6 @@
             @endif
         </div>
         @endif
-    </div>
-
-    {{-- ── Área del calendario --}}
-    <div class="flex flex-col flex-1 min-w-0 overflow-hidden">
-
-    {{-- ── Loading: ocupa el mismo espacio del calendario en el flujo flex --}}
-    <div wire:loading wire:target="selectStaffWeek, clearStaffWeek"
-         class="flex flex-col flex-1 items-center justify-center gap-5 bg-gray-50">
-        <div class="flex flex-col items-center gap-3">
-            <svg class="w-10 h-10 text-indigo-400 animate-spin" fill="none" viewBox="0 0 24 24">
-                <circle class="opacity-20" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="3"/>
-                <path class="opacity-80" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"/>
-            </svg>
-            <p class="text-sm font-medium text-gray-500">Cargando agenda...</p>
-        </div>
-    </div>
-
-    {{-- ── Estado vacío: sin negocio seleccionado ─────────────── --}}
-    <div wire:loading.remove wire:target="selectStaffWeek, clearStaffWeek" class="flex flex-col flex-1 min-w-0 overflow-hidden">
     @if(! $filterClientId)
     <div class="flex-1 flex flex-col items-center justify-center gap-4 bg-gray-50/50 px-6 text-center">
         <div class="w-16 h-16 rounded-2xl bg-white border border-gray-200 shadow-sm flex items-center justify-center">
