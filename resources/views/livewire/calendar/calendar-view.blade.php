@@ -683,8 +683,8 @@
     <div class="flex flex-col flex-1 min-w-0 overflow-hidden relative">
 
     {{-- ── Loading: overlay absoluto que cubre el área sin depender del display del padre --}}
-    <div wire:loading wire:target="selectStaffWeek, clearStaffWeek"
-         class="absolute inset-0 z-20 bg-gray-50">
+    <div wire:loading wire:target="selectStaffWeek, clearStaffWeek, previous, next"
+         class="absolute inset-0 z-[50] bg-gray-50">
         <div class="absolute inset-0 flex flex-col items-center justify-center gap-4">
             <svg class="animate-spin w-10 h-10 text-indigo-400" fill="none" viewBox="0 0 24 24">
                 <circle class="opacity-20" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="3"/>
