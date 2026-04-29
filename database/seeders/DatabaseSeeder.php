@@ -6,6 +6,7 @@ use App\Models\Appointment;
 use App\Models\AppointmentPayment;
 use App\Models\Branch;
 use App\Models\Client;
+use App\Models\ClientSchedule;
 use App\Models\ServiceCategory;
 use App\Models\Contact;
 use App\Models\Conversation;
@@ -194,6 +195,16 @@ class DatabaseSeeder extends Seeder
             ['client_id' => $medico->id, 'name' => 'Dr. Roberto Sánchez'],
             ['color' => '#0ea5e9', 'active' => true, 'branch_id' => $medicoPrincipal->id]
         );
+
+        // ── Horarios: todos los días activos (lunes–domingo 08:00–18:00) ─
+        foreach ([$barberia, $salon, $medico] as $biz) {
+            for ($dow = 0; $dow <= 6; $dow++) {
+                ClientSchedule::updateOrCreate(
+                    ['client_id' => $biz->id, 'day_of_week' => $dow],
+                    ['active' => true, 'opens_at' => '08:00', 'closes_at' => '18:00']
+                );
+            }
+        }
 
         // ── Asignar agente a todos los negocios ───────────────────────
         $clientIds = [$barberia->id, $salon->id, $medico->id];
