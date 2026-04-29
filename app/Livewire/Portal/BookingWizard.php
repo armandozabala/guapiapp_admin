@@ -454,7 +454,7 @@ class BookingWizard extends Component
         $this->validate([
             'customerName'      => 'required|string|max:120',
             'customerPhone'     => 'required|string|max:30',
-            'customerEmail'     => 'required|email|max:120',
+            'customerEmail'     => 'nullable|email|max:120',
             'selectedDate'      => 'required|date',
             'selectedTime'      => 'required',
             'selectedServiceId' => 'required|exists:services,id',
@@ -503,10 +503,22 @@ class BookingWizard extends Component
                 // Normalize phone: ensure it always starts with '+' for consistency
                 $normalizedPhone = '+' . ltrim($fullPhone, '+');
 
-                $contact = Contact::updateOrCreate(
+                $contact = Contact::firstOrCreate(
                     ['client_id' => $this->client->id, 'phone' => $normalizedPhone],
-                    ['name' => $this->customerName, 'email' => $this->customerEmail]
+                    ['name' => $this->customerName, 'email' => $this->customerEmail ?: null]
                 );
+
+                // Solo actualizar si los nuevos valores son más completos que los existentes
+                $updates = [];
+                if ($this->customerName && (!$contact->name || $contact->name === $contact->phone)) {
+                    $updates['name'] = $this->customerName;
+                }
+                if ($this->customerEmail && !$contact->email) {
+                    $updates['email'] = $this->customerEmail;
+                }
+                if ($updates) {
+                    $contact->update($updates);
+                }
 
                 $appointment = Appointment::create([
                     'client_id'       => $this->client->id,

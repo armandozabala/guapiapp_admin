@@ -792,7 +792,7 @@
                 @error('customerName') <p class="text-red-500 text-xs mt-1.5">{{ $message }}</p> @enderror
             </div>
             <div>
-                <label class="block text-xs font-bold text-slate-700 mb-1.5 uppercase tracking-wide">Email</label>
+                <label class="block text-xs font-bold text-slate-700 mb-1.5 uppercase tracking-wide">Email <span class="text-slate-400 normal-case font-normal">(opcional)</span></label>
                 <input wire:model="customerEmail" type="email" placeholder="maria@email.com"
                     class="w-full border-2 border-slate-200 rounded-xl px-4 py-3 text-sm text-slate-900 placeholder-slate-400
                            focus:border-indigo-400 focus:outline-none transition-colors bg-slate-50 focus:bg-white">
