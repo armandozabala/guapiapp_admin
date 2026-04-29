@@ -756,13 +756,14 @@
 
     {{-- ── Loading: ocupa el mismo espacio del calendario en el flujo flex --}}
     <div wire:loading wire:target="selectStaffWeek, clearStaffWeek"
-         style="display:flex"
-         class="flex-1 flex-col items-center justify-center gap-4 bg-white">
-        <svg class="w-14 h-14 text-indigo-500 animate-spin" fill="none" viewBox="0 0 24 24">
-            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/>
-            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"/>
-        </svg>
-        <span class="text-base font-semibold text-indigo-700">Cargando...</span>
+         class="flex flex-col flex-1 items-center justify-center gap-5 bg-gray-50">
+        <div class="flex flex-col items-center gap-3">
+            <svg class="w-10 h-10 text-indigo-400 animate-spin" fill="none" viewBox="0 0 24 24">
+                <circle class="opacity-20" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="3"/>
+                <path class="opacity-80" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"/>
+            </svg>
+            <p class="text-sm font-medium text-gray-500">Cargando agenda...</p>
+        </div>
     </div>
 
     {{-- ── Estado vacío: sin negocio seleccionado ─────────────── --}}
