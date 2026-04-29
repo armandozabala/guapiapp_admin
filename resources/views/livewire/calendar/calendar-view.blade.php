@@ -405,7 +405,7 @@
     </aside>
 
     {{-- ── Main area ────────────────────────────────────────── --}}
-    <div class="flex flex-col flex-1 min-w-0 overflow-hidden relative">
+    <div class="flex flex-col flex-1 min-w-0 overflow-hidden">
 
     {{-- ── Top bar ───────────────────────────────────────────── --}}
     <div class="bg-white border-b shrink-0 shadow-sm">
@@ -751,8 +751,10 @@
         @endif
     </div>
 
-    {{-- ── Loading overlay: se muestra mientras carga la semana de un profesional --}}
-    {{-- ── Loading overlay: cubre el calendario al cambiar de profesional --}}
+    {{-- ── Área del calendario (con position:relative para el overlay) --}}
+    <div class="flex flex-col flex-1 min-w-0 overflow-hidden relative">
+
+    {{-- ── Loading overlay: cubre solo el área del calendario, no el toolbar --}}
     <div wire:loading wire:target="selectStaffWeek, clearStaffWeek"
          class="absolute inset-0 z-30 bg-white">
         <div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 flex flex-col items-center gap-4">
@@ -2725,6 +2727,8 @@
     @endif {{-- fin @else (negocio seleccionado) --}}
 
     </div>{{-- fin wire:loading.remove --}}
+
+    </div>{{-- fin relative calendar area --}}
 
     </div>{{-- fin main area --}}
 
