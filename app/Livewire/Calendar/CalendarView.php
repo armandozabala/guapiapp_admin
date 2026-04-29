@@ -111,6 +111,10 @@ class CalendarView extends Component
             }
             $this->calAdvanceMinutes = $this->resolveAdvanceMinutes();
         }
+        // Si hay un profesional filtrado (restaurado desde URL), mostrar semana completa
+        if ($this->filterStaffId) {
+            $this->view = 'week';
+        }
     }
 
     public function panelPrevMonth(): void
