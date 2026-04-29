@@ -696,7 +696,7 @@
 
     {{-- ── Contenido del calendario --}}
     <div class="flex flex-col flex-1 min-w-0 overflow-hidden"
-         wire:loading.class="invisible"
+         wire:loading.class="opacity-0"
          wire:target="selectStaffWeek, clearStaffWeek, previous, next">
 
         {{-- Cabecera: profesional seleccionado (semana filtrada) --}}
