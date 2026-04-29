@@ -131,6 +131,13 @@ class CalendarView extends Component
 
     public function previous(): void
     {
+        // Semana filtrada por profesional → navegar de a semana completa
+        if ($this->filterStaffId && $this->view === 'week') {
+            $this->currentDate = Carbon::parse($this->currentDate)->subWeek()->format('Y-m-d');
+            return;
+        }
+
+        // Vista columnas por profesional (sin filtro individual) → navegar de a día
         $hasStaff = $this->filterClientId
             && StaffMember::where('client_id', $this->filterClientId)->where('active', true)->exists();
 
@@ -153,6 +160,13 @@ class CalendarView extends Component
 
     public function next(): void
     {
+        // Semana filtrada por profesional → navegar de a semana completa
+        if ($this->filterStaffId && $this->view === 'week') {
+            $this->currentDate = Carbon::parse($this->currentDate)->addWeek()->format('Y-m-d');
+            return;
+        }
+
+        // Vista columnas por profesional (sin filtro individual) → navegar de a día
         $hasStaff = $this->filterClientId
             && StaffMember::where('client_id', $this->filterClientId)->where('active', true)->exists();
 
