@@ -6,6 +6,7 @@ use App\Models\Appointment;
 use App\Models\AppointmentPayment;
 use App\Models\Branch;
 use App\Models\Client;
+use App\Models\ServiceCategory;
 use App\Models\Contact;
 use App\Models\Conversation;
 use App\Models\Message;
@@ -80,11 +81,20 @@ class DatabaseSeeder extends Seeder
             ['active' => true, 'is_main' => false, 'address' => 'Av. El Poblado #30-15', 'portal_token' => \Illuminate\Support\Str::uuid()]
         );
 
+        $catCortes = ServiceCategory::firstOrCreate(
+            ['client_id' => $barberia->id, 'name' => 'Cortes'],
+            ['emoji' => '✂️', 'color' => '#6366f1', 'active' => true, 'order' => 1]
+        );
+        $catColor = ServiceCategory::firstOrCreate(
+            ['client_id' => $barberia->id, 'name' => 'Color'],
+            ['emoji' => '🎨', 'color' => '#f97316', 'active' => true, 'order' => 2]
+        );
+
         foreach ([
-            ['name' => 'Corte de cabello', 'duration_minutes' => 30, 'price' => 25000],
-            ['name' => 'Corte + barba',    'duration_minutes' => 45, 'price' => 40000],
-            ['name' => 'Afeitado clásico', 'duration_minutes' => 30, 'price' => 20000],
-            ['name' => 'Coloración',       'duration_minutes' => 90, 'price' => 80000],
+            ['name' => 'Corte de cabello', 'duration_minutes' => 30, 'price' => 25000, 'service_category_id' => $catCortes->id],
+            ['name' => 'Corte + barba',    'duration_minutes' => 45, 'price' => 40000, 'service_category_id' => $catCortes->id],
+            ['name' => 'Afeitado clásico', 'duration_minutes' => 30, 'price' => 20000, 'service_category_id' => $catCortes->id],
+            ['name' => 'Coloración',       'duration_minutes' => 90, 'price' => 80000, 'service_category_id' => $catColor->id],
         ] as $svc) {
             Service::firstOrCreate(
                 ['client_id' => $barberia->id, 'name' => $svc['name']],
@@ -115,12 +125,21 @@ class DatabaseSeeder extends Seeder
             ['active' => true, 'is_main' => true, 'address' => 'Carrera 43A #1-50', 'portal_token' => \Illuminate\Support\Str::uuid()]
         );
 
+        $catUnas    = ServiceCategory::firstOrCreate(
+            ['client_id' => $salon->id, 'name' => 'Uñas'],
+            ['emoji' => '💅', 'color' => '#e11d48', 'active' => true, 'order' => 1]
+        );
+        $catCabello = ServiceCategory::firstOrCreate(
+            ['client_id' => $salon->id, 'name' => 'Cabello'],
+            ['emoji' => '💇', 'color' => '#8b5cf6', 'active' => true, 'order' => 2]
+        );
+
         foreach ([
-            ['name' => 'Manicure',       'duration_minutes' => 45,  'price' => 35000],
-            ['name' => 'Pedicure',       'duration_minutes' => 60,  'price' => 40000],
-            ['name' => 'Tinte',          'duration_minutes' => 120, 'price' => 120000],
-            ['name' => 'Corte femenino', 'duration_minutes' => 45,  'price' => 45000],
-            ['name' => 'Peinado',        'duration_minutes' => 60,  'price' => 50000],
+            ['name' => 'Manicure',       'duration_minutes' => 45,  'price' => 35000,  'service_category_id' => $catUnas->id],
+            ['name' => 'Pedicure',       'duration_minutes' => 60,  'price' => 40000,  'service_category_id' => $catUnas->id],
+            ['name' => 'Tinte',          'duration_minutes' => 120, 'price' => 120000, 'service_category_id' => $catCabello->id],
+            ['name' => 'Corte femenino', 'duration_minutes' => 45,  'price' => 45000,  'service_category_id' => $catCabello->id],
+            ['name' => 'Peinado',        'duration_minutes' => 60,  'price' => 50000,  'service_category_id' => $catCabello->id],
         ] as $svc) {
             Service::firstOrCreate(
                 ['client_id' => $salon->id, 'name' => $svc['name']],
@@ -155,10 +174,15 @@ class DatabaseSeeder extends Seeder
             ['active' => true, 'is_main' => true, 'address' => 'Calle 34 #43-25', 'portal_token' => \Illuminate\Support\Str::uuid()]
         );
 
+        $catConsultas = ServiceCategory::firstOrCreate(
+            ['client_id' => $medico->id, 'name' => 'Consultas'],
+            ['emoji' => '🩺', 'color' => '#0ea5e9', 'active' => true, 'order' => 1]
+        );
+
         foreach ([
-            ['name' => 'Consulta general',   'duration_minutes' => 30, 'price' => 80000],
-            ['name' => 'Consulta especializada', 'duration_minutes' => 45, 'price' => 120000],
-            ['name' => 'Control',            'duration_minutes' => 20, 'price' => 60000],
+            ['name' => 'Consulta general',       'duration_minutes' => 30, 'price' => 80000,  'service_category_id' => $catConsultas->id],
+            ['name' => 'Consulta especializada', 'duration_minutes' => 45, 'price' => 120000, 'service_category_id' => $catConsultas->id],
+            ['name' => 'Control',                'duration_minutes' => 20, 'price' => 60000,  'service_category_id' => $catConsultas->id],
         ] as $svc) {
             Service::firstOrCreate(
                 ['client_id' => $medico->id, 'name' => $svc['name']],
