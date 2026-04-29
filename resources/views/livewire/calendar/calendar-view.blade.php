@@ -693,16 +693,14 @@
             @endif
             <span class="text-sm font-bold text-indigo-900 truncate">{{ $chipStaff->name }}</span>
             <span class="text-xs text-indigo-400 hidden sm:inline">· semana filtrada</span>
-            @if($staffMembers->count() > 1)
             <button wire:click="clearStaffWeek"
                 class="ml-auto flex items-center gap-1 text-xs text-indigo-500 hover:text-indigo-800 transition font-medium"
-                aria-label="Volver a todos los profesionales">
+                aria-label="{{ $staffMembers->count() > 1 ? 'Volver a todos los profesionales' : 'Volver al día' }}">
                 <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M6 18L18 6M6 6l12 12"/>
                 </svg>
-                Volver a todos
+                {{ $staffMembers->count() > 1 ? 'Volver a todos' : 'Volver al día' }}
             </button>
-            @endif
         </div>
         @endif
         @endif
