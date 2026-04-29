@@ -22,6 +22,11 @@ class ServiceList extends Component
     public bool $saved = false;
     public string $savedMessage = '';
 
+    // Staff modal
+    public bool  $showStaffModal       = false;
+    public ?int  $staffModalServiceId  = null;
+    public array $staffModalIds        = [];
+
     protected array $rules = [
         'name'             => 'required|string|max:255',
         'duration_minutes' => 'required|integer|min:5|max:480',
@@ -97,6 +102,35 @@ class ServiceList extends Component
         } else {
             $this->selectedStaffIds[] = $id;
         }
+    }
+
+    public function openStaffModal(int $serviceId): void
+    {
+        $service = Service::where('client_id', $this->client->id)->findOrFail($serviceId);
+        $this->staffModalServiceId = $serviceId;
+        $this->staffModalIds       = $service->staffMembers()
+            ->pluck('staff_members.id')
+            ->map(fn($id) => (string) $id)
+            ->toArray();
+        $this->showStaffModal = true;
+    }
+
+    public function saveStaffModal(): void
+    {
+        $this->authorize('manage-clients');
+        $service = Service::where('client_id', $this->client->id)->findOrFail($this->staffModalServiceId);
+        $service->staffMembers()->sync(array_map('intval', $this->staffModalIds));
+        $this->showStaffModal      = false;
+        $this->staffModalServiceId = null;
+        $this->staffModalIds       = [];
+        $this->dispatch('toast', message: 'Profesionales actualizados', type: 'success');
+    }
+
+    public function closeStaffModal(): void
+    {
+        $this->showStaffModal      = false;
+        $this->staffModalServiceId = null;
+        $this->staffModalIds       = [];
     }
 
     public function toggleActive(int $id): void
