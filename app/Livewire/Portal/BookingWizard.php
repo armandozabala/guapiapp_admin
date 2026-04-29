@@ -416,7 +416,8 @@ class BookingWizard extends Component
     {
         $this->validate(['customerPhone' => 'required|string|max:30']);
 
-        $fullPhone = '+' . ltrim($this->customerPhoneCode . $this->customerPhone, '+');
+        // Normalizar: quitar todo lo que no sea dígito y agregar el + del código
+        $fullPhone = '+' . preg_replace('/\D/', '', $this->customerPhoneCode . $this->customerPhone);
 
         $contact = Contact::where('client_id', $this->client->id)
             ->where('phone', $fullPhone)
@@ -463,7 +464,7 @@ class BookingWizard extends Component
         $service     = Service::findOrFail($this->selectedServiceId);
         $scheduledAt = Carbon::parse("{$this->selectedDate} {$this->selectedTime}");
         $endsAt      = $scheduledAt->copy()->addMinutes((int) $service->duration_minutes);
-        $fullPhone   = $this->customerPhoneCode . $this->customerPhone;
+        $fullPhone   = '+' . preg_replace('/\D/', '', $this->customerPhoneCode . $this->customerPhone);
 
         $appointment = null;
 
@@ -500,8 +501,7 @@ class BookingWizard extends Component
                     throw new \RuntimeException('slot_taken');
                 }
 
-                // Normalize phone: ensure it always starts with '+' for consistency
-                $normalizedPhone = '+' . ltrim($fullPhone, '+');
+                $normalizedPhone = $fullPhone; // ya normalizado arriba
 
                 $contact = Contact::firstOrCreate(
                     ['client_id' => $this->client->id, 'phone' => $normalizedPhone],
