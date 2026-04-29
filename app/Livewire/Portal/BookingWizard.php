@@ -432,9 +432,12 @@ class BookingWizard extends Component
             ->first();
 
         if ($contact) {
-            $this->foundName    = $contact->name;
-            $this->foundEmail   = $contact->email ?? '';
-            $this->phoneSubStep = 'found';
+            $this->foundName      = $contact->name;
+            $this->foundEmail     = $contact->email ?? '';
+            // Pre-llenar los datos para poder confirmar directo desde la pantalla 'found'
+            $this->customerName   = $contact->name;
+            $this->customerEmail  = $contact->email ?? '';
+            $this->phoneSubStep   = 'found';
         } else {
             $this->phoneSubStep = 'form';
         }

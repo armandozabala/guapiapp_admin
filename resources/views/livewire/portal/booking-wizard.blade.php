@@ -747,37 +747,77 @@
         </div>
     </div>{{-- end x-data --}}
 
-    {{-- Sub-step: contact found — ask identity --}}
+    {{-- Sub-step: contact found — mostrar datos y confirmar directo --}}
     @elseif($phoneSubStep === 'found')
-    <div class="text-center py-2">
-        <div class="w-16 h-16 rounded-full bg-indigo-100 flex items-center justify-center mx-auto mb-4">
-            <svg class="w-8 h-8 text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                    d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/>
-            </svg>
+    <div class="py-2">
+        <div class="flex items-center gap-3 mb-5">
+            <div class="w-12 h-12 rounded-full bg-indigo-100 flex items-center justify-center shrink-0">
+                <svg class="w-6 h-6 text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                        d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/>
+                </svg>
+            </div>
+            <div>
+                <h2 class="text-lg font-extrabold text-slate-900">¡Te encontramos!</h2>
+                <p class="text-xs text-slate-400">Confirmá tus datos para continuar</p>
+            </div>
         </div>
-        <h2 class="text-lg font-extrabold text-slate-900 mb-1">¿Eres tú?</h2>
-        <p class="text-2xl font-extrabold text-indigo-600 mb-1">{{ $foundName }}</p>
-        @if($foundEmail)
-            <p class="text-sm text-slate-400 mb-6">{{ $foundEmail }}</p>
-        @else
-            <p class="mb-6"></p>
-        @endif
-        <div class="flex gap-3">
-            <button wire:click="confirmIdentity"
-                class="flex-1 bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-3.5 rounded-xl transition-all text-sm"
-                style="box-shadow: 0 4px 16px rgba(79,70,229,0.3)">
-                Sí, soy yo
-            </button>
-            <button wire:click="registerAsNew"
-                class="flex-1 border-2 border-slate-200 text-slate-600 hover:bg-slate-50 font-bold py-3.5 rounded-xl transition-all text-sm">
-                No, no soy yo
-            </button>
+
+        {{-- Datos del contacto encontrado --}}
+        <div class="bg-slate-50 border-2 border-slate-100 rounded-2xl p-4 space-y-3 mb-6">
+            <div class="flex items-center gap-3">
+                <span class="text-slate-400 w-5 shrink-0">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/>
+                    </svg>
+                </span>
+                <span class="text-sm font-semibold text-slate-800">{{ $foundName }}</span>
+            </div>
+            <div class="flex items-center gap-3">
+                <span class="text-slate-400 w-5 shrink-0">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z"/>
+                    </svg>
+                </span>
+                <span class="text-sm font-semibold text-slate-800">{{ $customerPhoneCode }} {{ $customerPhone }}</span>
+            </div>
+            @if($foundEmail)
+            <div class="flex items-center gap-3">
+                <span class="text-slate-400 w-5 shrink-0">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/>
+                    </svg>
+                </span>
+                <span class="text-sm font-semibold text-slate-800">{{ $foundEmail }}</span>
+            </div>
+            @endif
         </div>
-        <button wire:click="$set('phoneSubStep', 'input')"
-            class="mt-4 text-xs text-slate-400 hover:text-slate-600 underline transition">
-            Cambiar número
+
+        {{-- Botones --}}
+        <button wire:click="confirm" wire:loading.attr="disabled"
+            class="w-full bg-indigo-600 hover:bg-indigo-700 disabled:opacity-60 text-white font-extrabold
+                   py-4 rounded-xl transition-all text-sm mb-3"
+            style="box-shadow: 0 6px 24px rgba(79,70,229,0.35)">
+            <span wire:loading.remove wire:target="confirm">Confirmar reserva →</span>
+            <span wire:loading wire:target="confirm" class="flex items-center justify-center gap-2">
+                <svg class="animate-spin w-4 h-4" fill="none" viewBox="0 0 24 24">
+                    <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/>
+                    <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"/>
+                </svg>
+                Reservando...
+            </span>
         </button>
+
+        <div class="flex gap-2">
+            <button wire:click="registerAsNew"
+                class="flex-1 border-2 border-slate-200 text-slate-500 hover:bg-slate-50 font-semibold py-2.5 rounded-xl transition-all text-xs">
+                No soy yo
+            </button>
+            <button wire:click="$set('phoneSubStep', 'input')"
+                class="flex-1 border-2 border-slate-200 text-slate-500 hover:bg-slate-50 font-semibold py-2.5 rounded-xl transition-all text-xs">
+                Cambiar número
+            </button>
+        </div>
     </div>
 
     {{-- Sub-step: form (new or pre-filled) --}}
