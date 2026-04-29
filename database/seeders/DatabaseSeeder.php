@@ -9,6 +9,8 @@ use App\Models\Contact;
 use App\Models\Conversation;
 use App\Models\Message;
 use App\Models\Service;
+use App\Models\Branch;
+use App\Models\StaffMember;
 use App\Models\Tenant;
 use App\Models\User;
 use Illuminate\Database\Console\Seeds\WithoutModelEvents;
@@ -75,6 +77,8 @@ class DatabaseSeeder extends Seeder
             'tenant_id'       => $tenant->id,
         ]);
 
+        Branch::create(['client_id' => $barberia->id, 'name' => 'Sede Principal', 'active' => true, 'is_main' => true]);
+
         Service::factory()->createMany([
             ['client_id' => $barberia->id, 'name' => 'Corte de cabello',  'duration_minutes' => 30, 'price' => 25000,  'active' => true],
             ['client_id' => $barberia->id, 'name' => 'Corte + barba',     'duration_minutes' => 45, 'price' => 40000,  'active' => true],
@@ -92,6 +96,8 @@ class DatabaseSeeder extends Seeder
             'tenant_id'       => $tenant->id,
         ]);
 
+        Branch::create(['client_id' => $salon->id, 'name' => 'Sede Principal', 'active' => true, 'is_main' => true]);
+
         Service::factory()->createMany([
             ['client_id' => $salon->id, 'name' => 'Manicure',        'duration_minutes' => 45,  'price' => 35000,  'active' => true],
             ['client_id' => $salon->id, 'name' => 'Pedicure',        'duration_minutes' => 60,  'price' => 40000,  'active' => true],
@@ -99,6 +105,15 @@ class DatabaseSeeder extends Seeder
             ['client_id' => $salon->id, 'name' => 'Corte femenino',  'duration_minutes' => 45,  'price' => 45000,  'active' => true],
             ['client_id' => $salon->id, 'name' => 'Peinado',         'duration_minutes' => 60,  'price' => 50000,  'active' => true],
         ]);
+
+        // Profesionales — Barbería
+        StaffMember::create(['client_id' => $barberia->id, 'name' => 'Luis Herrera',   'color' => '#6366f1', 'active' => true]);
+        StaffMember::create(['client_id' => $barberia->id, 'name' => 'Carlos Mendoza', 'color' => '#0d9488', 'active' => true]);
+
+        // Profesionales — Salón
+        StaffMember::create(['client_id' => $salon->id, 'name' => 'María González', 'color' => '#e11d48', 'active' => true]);
+        StaffMember::create(['client_id' => $salon->id, 'name' => 'Valentina Ríos', 'color' => '#8b5cf6', 'active' => true]);
+        StaffMember::create(['client_id' => $salon->id, 'name' => 'Andrea Suárez',  'color' => '#f97316', 'active' => true]);
 
         // Asignar agente a ambos negocios
         $agent->clients()->attach([$barberia->id, $salon->id]);
