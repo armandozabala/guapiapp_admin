@@ -751,19 +751,18 @@
         @endif
     </div>
 
-    {{-- ── Área del calendario (con position:relative para el overlay) --}}
-    <div class="flex flex-col flex-1 min-w-0 overflow-hidden relative">
+    {{-- ── Área del calendario --}}
+    <div class="flex flex-col flex-1 min-w-0 overflow-hidden">
 
-    {{-- ── Loading overlay: cubre solo el área del calendario, no el toolbar --}}
+    {{-- ── Loading: ocupa el mismo espacio del calendario en el flujo flex --}}
     <div wire:loading wire:target="selectStaffWeek, clearStaffWeek"
-         class="absolute inset-0 z-30 bg-white">
-        <div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 flex flex-col items-center gap-4">
-            <svg class="w-14 h-14 text-indigo-500 animate-spin" fill="none" viewBox="0 0 24 24">
-                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/>
-                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"/>
-            </svg>
-            <span class="text-base font-semibold text-indigo-700">Cargando...</span>
-        </div>
+         style="display:flex"
+         class="flex-1 flex-col items-center justify-center gap-4 bg-white">
+        <svg class="w-14 h-14 text-indigo-500 animate-spin" fill="none" viewBox="0 0 24 24">
+            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/>
+            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"/>
+        </svg>
+        <span class="text-base font-semibold text-indigo-700">Cargando...</span>
     </div>
 
     {{-- ── Estado vacío: sin negocio seleccionado ─────────────── --}}
@@ -2728,7 +2727,7 @@
 
     </div>{{-- fin wire:loading.remove --}}
 
-    </div>{{-- fin relative calendar area --}}
+    </div>{{-- fin calendar area --}}
 
     </div>{{-- fin main area --}}
 
