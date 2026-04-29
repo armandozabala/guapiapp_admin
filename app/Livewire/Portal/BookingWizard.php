@@ -414,16 +414,14 @@ class BookingWizard extends Component
 
     public function lookupPhone(): void
     {
-        $this->validate([
-            'customerPhone' => ['required', 'string', 'max:30', 'regex:/^[\d\s\-\(\)]+$/'],
-        ], [
-            'customerPhone.regex' => 'Ingresá solo el número de teléfono, sin letras ni símbolos.',
-        ]);
+        $this->validate(['customerPhone' => 'required|string|max:30']);
 
-        // Normalizar y validar longitud mínima
+        // Normalizar: solo dígitos del código + número
         $fullPhone = '+' . preg_replace('/\D/', '', $this->customerPhoneCode . $this->customerPhone);
+
+        // Validar que queden al menos 8 dígitos (código + número local)
         if (strlen(preg_replace('/\D/', '', $fullPhone)) < 8) {
-            $this->addError('customerPhone', 'Ingresá un número de teléfono válido (mínimo 8 dígitos).');
+            $this->addError('customerPhone', 'Ingresá un número de teléfono válido.');
             return;
         }
 

@@ -723,7 +723,8 @@
                 </select>
                 <input wire:model="customerPhone"
                        wire:keydown.enter.prevent="lookupPhone"
-                       type="tel" placeholder="300 000 0000"
+                       type="tel" inputmode="numeric" placeholder="300 000 0000"
+                       autocomplete="tel-national"
                     class="flex-1 border-2 border-slate-200 rounded-xl px-4 py-3 text-sm text-slate-900 placeholder-slate-400
                            focus:border-indigo-400 focus:outline-none transition-colors bg-slate-50 focus:bg-white">
             </div>
