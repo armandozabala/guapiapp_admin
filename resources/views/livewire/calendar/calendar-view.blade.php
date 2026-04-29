@@ -718,13 +718,13 @@
                     $hdrInactive  = $filterClientId && (!$hdrSchedule || !$hdrSchedule->active);
                 @endphp
                 <div class="flex-1 text-center py-2.5 border-r border-gray-100 last:border-r-0 {{ $loop->index >= 2 ? 'hidden sm:block' : '' }}
-                    {{ $hdrInactive ? 'bg-gray-100/70' : ($isToday ? 'bg-green-50' : ($isWeekend ? 'bg-gray-50/50' : '')) }}">
+                    {{ $hdrInactive ? 'bg-gray-100/70' : ($isToday ? 'bg-green-50' : '') }}">
                     <div class="text-xs font-medium capitalize
                         {{ $hdrInactive ? 'text-gray-300' : ($isToday ? 'text-green-600' : 'text-gray-500') }}">
                         {{ $day->isoFormat('dddd') }}
                     </div>
                     <div class="mt-0.5 text-sm font-bold
-                        {{ $hdrInactive ? 'text-gray-300' : ($isToday ? 'text-green-600' : ($isWeekend ? 'text-gray-400' : 'text-gray-700')) }}">
+                        {{ $hdrInactive ? 'text-gray-300' : ($isToday ? 'text-green-600' : 'text-gray-700') }}">
                         {{ $day->format('j') }}/{{ $day->format('m') }}
                     </div>
                     @if($dayApptCount > 0 || $isToday)
@@ -836,13 +836,13 @@
                             $dayAppts  = $byDay[$dayKey] ?? [];
                         @endphp
                         <div class="border-r last:border-r-0 p-1 sm:p-1.5 min-h-[72px] sm:min-h-[110px] relative
-                            {{ $isToday ? 'bg-green-50/60' : (!$inMonth ? 'bg-gray-50/80' : ($isWeekend ? 'bg-gray-50/40' : 'bg-white')) }}">
+                            {{ $isToday ? 'bg-green-50/60' : (!$inMonth ? 'bg-gray-50/80' : 'bg-white') }}">
                             {{-- Day number --}}
                             <div class="flex items-center justify-between mb-1.5">
                                 <span class="w-7 h-7 flex items-center justify-center text-xs rounded-full font-semibold
                                     {{ $isToday
                                         ? 'bg-green-500 text-white shadow-sm'
-                                        : ($inMonth ? ($isWeekend ? 'text-gray-400' : 'text-gray-700') : 'text-gray-300') }}">
+                                        : ($inMonth ? 'text-gray-700' : 'text-gray-300') }}">
                                     {{ $day->format('j') }}
                                 </span>
                                 @if($inMonth && count($dayAppts) > 0)
@@ -1259,7 +1259,7 @@
                 @endphp
                 <div class="flex-1 border-r border-gray-100 last:border-r-0 relative
                     {{ $loop->index >= 2 ? 'hidden sm:flex sm:flex-col' : '' }}
-                    {{ $isToday ? 'bg-green-50/30' : ($isWeekend ? 'bg-gray-50/60' : 'bg-white') }}"
+                    {{ $isToday ? 'bg-green-50/30' : 'bg-white' }}"
                      style="min-height: {{ $totalHeight + 12 }}px">
 
                     <div class="h-3"></div>
