@@ -544,7 +544,8 @@
                     @if($staffMembers->count() > 1)
                     <button wire:click="clearStaffWeek"
                         class="text-indigo-400 hover:text-indigo-700 transition ml-0.5"
-                        title="Volver a todos los profesionales">
+                        title="Volver a todos los profesionales"
+                        aria-label="Volver a todos los profesionales">
                         <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M6 18L18 6M6 6l12 12"/>
                         </svg>
