@@ -262,6 +262,19 @@ class CalendarView extends Component
         $this->advanceSaved      = false;
     }
 
+    public function selectStaffWeek(int $staffId): void
+    {
+        $this->filterStaffId = $staffId;
+        $this->view          = 'week';
+        $this->currentDate   = now()->format('Y-m-d');
+    }
+
+    public function clearStaffWeek(): void
+    {
+        $this->filterStaffId = null;
+        $this->view          = '3days';
+    }
+
     public function updatedFilterClientId(): void
     {
         $this->filterBranchId    = $this->filterClientId ? $this->resolveMainBranch($this->filterClientId) : null;
