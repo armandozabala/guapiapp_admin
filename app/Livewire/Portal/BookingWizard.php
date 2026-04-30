@@ -375,6 +375,12 @@ class BookingWizard extends Component
         $blocks = $blockQuery->get(['starts_at', 'ends_at', 'all_day']);
         $slots  = [];
 
+        // Fixed interval between slot start times, independent of service duration.
+        // The service duration is still used for conflict checking (slot occupies
+        // [start, start + duration]) but slots are offered every 15 minutes so the
+        // user can see all actually-available start times.
+        $slotInterval = 15;
+
         while ($current->copy()->addMinutes($durationMinutes)->lte($closes)) {
             $slotStart = $current->copy();
             $slotEnd   = $current->copy()->addMinutes($durationMinutes);
@@ -404,7 +410,7 @@ class BookingWizard extends Component
                 'available' => !$occupied && $slotStart->gt(now()->addMinutes($advanceMinutes)),
             ];
 
-            $current->addMinutes($durationMinutes);
+            $current->addMinutes($slotInterval);
         }
 
         return $slots;
