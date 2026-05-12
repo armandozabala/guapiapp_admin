@@ -94,6 +94,10 @@ class BranchList extends Component
         if ($this->editingId) {
             $this->client->branches()->findOrFail($this->editingId)->update($data);
         } else {
+            if ($this->client->branches()->count() >= 4) {
+                $this->addError('name', 'Límite alcanzado: máximo 4 sucursales por negocio.');
+                return;
+            }
             $this->client->branches()->create(array_merge($data, ['active' => true]));
         }
 

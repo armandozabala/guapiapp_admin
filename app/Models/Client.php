@@ -17,7 +17,7 @@ class Client extends Model
 
     protected $fillable = [
         'name', 'email', 'logo_path', 'description', 'address',
-        'phone_number_id', 'wa_access_token',
+        'phone_number_id', 'wa_access_token', 'waba_id',
         'google_calendar_id', 'portal_token', 'active', 'color', 'tenant_id', 'booking_email',
         'booking_advance_minutes',
     ];
