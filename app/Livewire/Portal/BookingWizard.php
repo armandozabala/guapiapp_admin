@@ -377,9 +377,9 @@ class BookingWizard extends Component
 
         // Fixed interval between slot start times, independent of service duration.
         // The service duration is still used for conflict checking (slot occupies
-        // [start, start + duration]) but slots are offered every 15 minutes so the
+        // [start, start + duration]) but slots are offered every 30 minutes so the
         // user can see all actually-available start times.
-        $slotInterval = 15;
+        $slotInterval = 30;
 
         while ($current->copy()->addMinutes($durationMinutes)->lte($closes)) {
             $slotStart = $current->copy();

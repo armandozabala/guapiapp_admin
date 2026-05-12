@@ -5,16 +5,14 @@
 #  Uso: bash build-cpanel.sh
 #  Resultado: cpanel-deploy.zip
 #
-#  Estructura del ZIP:
-#    whatsapp-admin/        ← proyecto completo
-#    whatsapp-admin/public/ ← apuntar document root aquí en cPanel
+#  → Subir el ZIP al hosting y extraerlo en cPanel File Manager
+#  → Document Root en cPanel: whatsapp-admin/public
 # ============================================================
 
 set -e
 
 PROJECT_DIR="$(cd "$(dirname "$0")" && pwd)"
-ZIP_NAME="cpanel-deploy.zip"
-TMP_DIR="$(mktemp -d)"
+DEPLOY_DIR="$(mktemp -d)"
 
 echo ""
 echo "╔══════════════════════════════════════════╗"
@@ -35,9 +33,9 @@ echo "▶ Instalando dependencias composer (sin dev)..."
 composer install --no-dev --optimize-autoloader --quiet
 echo "  ✅ Vendor listo"
 
-# ─── 3. CREAR ESTRUCTURA EN TMP ──────────────────────────────
+# ─── 3. CREAR ESTRUCTURA DE DEPLOY ──────────────────────────
 echo "▶ Creando estructura de carpetas..."
-mkdir -p "$TMP_DIR/whatsapp-admin"
+mkdir -p "$DEPLOY_DIR/whatsapp-admin"
 
 # ─── 4. COPIAR PROYECTO COMPLETO → whatsapp-admin/ ───────────
 echo "▶ Copiando proyecto → whatsapp-admin/..."
@@ -45,12 +43,16 @@ echo "▶ Copiando proyecto → whatsapp-admin/..."
 EXCLUDE=(
     "node_modules"
     ".git"
+    ".claude"
+    ".superpowers"
+    ".worktrees"
     "tests"
     ".env"
     "*.zip"
     "*.sql"
     "build-cpanel.sh"
     "phpunit.xml"
+    ".phpunit.result.cache"
     "vite.config.js"
     "tailwind.config.js"
     "postcss.config.js"
@@ -61,6 +63,10 @@ EXCLUDE=(
     ".DS_Store"
     "public/storage"
     "public/uploads"
+    "public/debug.php"
+    "public/index_hosting.php"
+    "storage/app/public"
+    "cpanel-deploy"
 )
 
 RSYNC_EXCLUDES=()
@@ -68,29 +74,29 @@ for item in "${EXCLUDE[@]}"; do
     RSYNC_EXCLUDES+=(--exclude="$item")
 done
 
-rsync -a "${RSYNC_EXCLUDES[@]}" "$PROJECT_DIR/" "$TMP_DIR/whatsapp-admin/"
+rsync -a "${RSYNC_EXCLUDES[@]}" "$PROJECT_DIR/" "$DEPLOY_DIR/whatsapp-admin/"
 
 # ─── 5. CREAR CARPETAS DE STORAGE VACÍAS ─────────────────────
-mkdir -p "$TMP_DIR/whatsapp-admin/storage/logs"
-mkdir -p "$TMP_DIR/whatsapp-admin/storage/framework/cache"
-mkdir -p "$TMP_DIR/whatsapp-admin/storage/framework/sessions"
-mkdir -p "$TMP_DIR/whatsapp-admin/storage/framework/views"
-mkdir -p "$TMP_DIR/whatsapp-admin/storage/app/public"
-mkdir -p "$TMP_DIR/whatsapp-admin/bootstrap/cache"
+mkdir -p "$DEPLOY_DIR/whatsapp-admin/storage/logs"
+mkdir -p "$DEPLOY_DIR/whatsapp-admin/storage/framework/cache"
+mkdir -p "$DEPLOY_DIR/whatsapp-admin/storage/framework/sessions"
+mkdir -p "$DEPLOY_DIR/whatsapp-admin/storage/framework/views"
+mkdir -p "$DEPLOY_DIR/whatsapp-admin/storage/app/public"
+mkdir -p "$DEPLOY_DIR/whatsapp-admin/bootstrap/cache"
 
-touch "$TMP_DIR/whatsapp-admin/storage/logs/.gitkeep"
-touch "$TMP_DIR/whatsapp-admin/storage/framework/cache/.gitkeep"
-touch "$TMP_DIR/whatsapp-admin/storage/framework/sessions/.gitkeep"
-touch "$TMP_DIR/whatsapp-admin/storage/framework/views/.gitkeep"
-touch "$TMP_DIR/whatsapp-admin/storage/app/public/.gitkeep"
-touch "$TMP_DIR/whatsapp-admin/bootstrap/cache/.gitkeep"
+touch "$DEPLOY_DIR/whatsapp-admin/storage/logs/.gitkeep"
+touch "$DEPLOY_DIR/whatsapp-admin/storage/framework/cache/.gitkeep"
+touch "$DEPLOY_DIR/whatsapp-admin/storage/framework/sessions/.gitkeep"
+touch "$DEPLOY_DIR/whatsapp-admin/storage/framework/views/.gitkeep"
+touch "$DEPLOY_DIR/whatsapp-admin/storage/app/public/.gitkeep"
+touch "$DEPLOY_DIR/whatsapp-admin/bootstrap/cache/.gitkeep"
 
-# public/uploads/ queda FUERA del ZIP intencionalmente.
+# public/uploads/ y storage/app/public/ quedan FUERA del ZIP intencionalmente.
 # Las imágenes subidas viven en el servidor y nunca se tocan en deploys.
 
 # ─── 6. GENERAR .env listo para usar ─────────────────────────
 echo "▶ Generando .env..."
-cat > "$TMP_DIR/whatsapp-admin/.env" << 'EOF'
+cat > "$DEPLOY_DIR/whatsapp-admin/.env" << 'EOF'
 APP_NAME="Guapi"
 APP_ENV=production
 APP_KEY=
@@ -151,12 +157,13 @@ echo "  ✅ .env creado"
 
 # ─── 7. CREAR ZIP ────────────────────────────────────────────
 echo "▶ Creando ZIP..."
-cd "$TMP_DIR"
-zip -r "$PROJECT_DIR/$ZIP_NAME" . -x "*.DS_Store" > /dev/null
-echo "  ✅ ZIP creado"
+cd "$DEPLOY_DIR"
+zip -r "$PROJECT_DIR/cpanel-deploy.zip" whatsapp-admin \
+    -x "*.DS_Store" > /dev/null
+echo "  ✅ cpanel-deploy.zip creado"
 
-# ─── 8. LIMPIAR TMP ──────────────────────────────────────────
-rm -rf "$TMP_DIR"
+# ─── 8. LIMPIAR TEMP ─────────────────────────────────────────
+rm -rf "$DEPLOY_DIR"
 
 # Restaurar vendor completo para desarrollo local
 echo "▶ Restaurando vendor de desarrollo..."
@@ -165,25 +172,20 @@ composer install --quiet
 echo "  ✅ Vendor restaurado"
 
 # ─── RESULTADO ───────────────────────────────────────────────
-ZIP_SIZE=$(du -sh "$PROJECT_DIR/$ZIP_NAME" | cut -f1)
+ZIP_SIZE=$(du -sh "$PROJECT_DIR/cpanel-deploy.zip" | cut -f1)
 echo ""
 echo "╔══════════════════════════════════════════╗"
-echo "║   ✅ ZIP listo: $ZIP_NAME ($ZIP_SIZE)   "
+echo "║   ✅ Build listo para subir a cPanel     ║"
 echo "╚══════════════════════════════════════════╝"
+echo "   📦 cpanel-deploy.zip ($ZIP_SIZE)"
 echo ""
-echo "📂 Estructura dentro del ZIP:"
-echo "   whatsapp-admin/        → subir a la raíz del hosting"
-echo "   whatsapp-admin/public/ → apuntar document root aquí en cPanel"
-echo ""
-echo "📋 Pasos finales:"
-echo "   1. Subir el ZIP y descomprimirlo en cPanel File Manager"
-echo "   2. En cPanel → Domains → cambiar Document Root a: whatsapp-admin/public"
-echo "   3. Editar whatsapp-admin/.env → completar DB_DATABASE, DB_USERNAME, DB_PASSWORD"
-echo "   4. Abrir https://agenda.armandozabala.dev/setup.php"
-echo "   5. Borrar setup.php al terminar"
+echo "📋 Pasos para subir:"
+echo "   1. Subir cpanel-deploy.zip al hosting y extraerlo en cPanel File Manager"
+echo "   2. En cPanel → Domains → Document Root: whatsapp-admin/public"
+echo "   3. Abrir https://agenda.armandozabala.dev/setup.php"
+echo "   4. Borrar setup.php al terminar"
 echo ""
 echo "⚠️  IMPORTANTE — Imágenes y uploads:"
 echo "   public/uploads/ NO está en el ZIP."
 echo "   Las imágenes del servidor se mantienen intactas en cada deploy."
-echo "   (Primera instalación: setup.php crea la carpeta automáticamente)"
 echo ""
