@@ -14,7 +14,7 @@
                            ? 'bg-indigo-600 text-white border-indigo-600'
                            : 'bg-white text-gray-600 border-gray-200 hover:bg-gray-50' }}">
                 {{ $b->name }}
-                @if($b->booking_advance_minutes !== null)
+                @if($b->booking_advance_minutes)
                     <span class="ml-1 opacity-70">·
                         @if($b->booking_advance_minutes >= 1440) {{ $b->booking_advance_minutes / 1440 }}d
                         @elseif($b->booking_advance_minutes >= 60) {{ $b->booking_advance_minutes / 60 }}h
@@ -44,7 +44,7 @@
             </label>
             <select wire:model="bookingAdvanceMinutes"
                 class="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm focus:ring-2 focus:ring-green-500 focus:border-transparent outline-none bg-white">
-                <option value="">Sin restricción</option>
+                <option value="0">Sin restricción</option>
                 <option value="30">30 minutos</option>
                 <option value="60">1 hora</option>
                 <option value="120">2 horas</option>

@@ -44,7 +44,7 @@ class ScheduleEditor extends Component
 
         $advanceMinutes = ($this->bookingAdvanceMinutes !== '' && $this->bookingAdvanceMinutes !== null)
             ? (int) $this->bookingAdvanceMinutes
-            : null;
+            : 0;
 
         $this->client->update(['booking_email' => $this->bookingEmail ?: null]);
 
