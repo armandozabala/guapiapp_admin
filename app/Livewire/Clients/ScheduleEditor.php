@@ -42,14 +42,16 @@ class ScheduleEditor extends Component
             'bookingAdvanceMinutes' => 'nullable|integer|min:0',
         ]);
 
-        // Email stays at client level (shared)
+        $advanceMinutes = ($this->bookingAdvanceMinutes !== '' && $this->bookingAdvanceMinutes !== null)
+            ? (int) $this->bookingAdvanceMinutes
+            : null;
+
         $this->client->update(['booking_email' => $this->bookingEmail ?: null]);
 
-        // Advance minutes saved per branch (or client if no branch)
         if ($this->branch) {
-            $this->branch->update(['booking_advance_minutes' => $this->bookingAdvanceMinutes]);
+            $this->branch->update(['booking_advance_minutes' => $advanceMinutes]);
         } else {
-            $this->client->update(['booking_advance_minutes' => $this->bookingAdvanceMinutes]);
+            $this->client->update(['booking_advance_minutes' => $advanceMinutes]);
         }
 
         $this->saved = true;
