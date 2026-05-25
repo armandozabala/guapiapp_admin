@@ -83,4 +83,28 @@ class WhatsAppService
         Log::error("Meta WhatsApp Send Message Failed: " . $response->body());
         $response->throw();
     }
+
+    /**
+     * Normalize a phone number to standard E.164 format without WhatsApp specific extra digits (like the '9' in Colombia or '1' in Mexico).
+     *
+     * @param string $phone
+     * @return string
+     */
+    public static function normalizePhone(string $phone): string
+    {
+        $clean = preg_replace('/\D/', '', $phone);
+        
+        // Colombia (57): Si empieza por 5793 y tiene 13 dígitos, quitar el '9'
+        if (str_starts_with($clean, '5793') && strlen($clean) === 13) {
+            $clean = '57' . substr($clean, 3);
+        }
+        
+        // México (52): Si empieza por 521 y tiene 13 dígitos, quitar el '1'
+        if (str_starts_with($clean, '521') && strlen($clean) === 13) {
+            $clean = '52' . substr($clean, 3);
+        }
+        
+        return '+' . $clean;
+    }
 }
+

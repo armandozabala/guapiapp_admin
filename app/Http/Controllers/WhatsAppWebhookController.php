@@ -60,7 +60,7 @@ class WhatsAppWebhookController extends Controller
             return response('ok', 200);
         }
 
-        $senderPhone = '+' . ltrim($messageData['from'], '+');
+        $senderPhone = \App\Services\WhatsAppService::normalizePhone($messageData['from']);
         $waMessageId = $messageData['id'];
         $type        = $messageData['type'] ?? 'text';
         $body        = '';
@@ -224,7 +224,7 @@ class WhatsAppWebhookController extends Controller
 
         $from = $messageData['from'] ?? '';
         $senderWaId = explode('@', $from)[0];
-        $senderPhone = '+' . preg_replace('/\D/', '', $senderWaId);
+        $senderPhone = \App\Services\WhatsAppService::normalizePhone($senderWaId);
         $waMessageId = data_get($messageData, 'id._serialized') ?? data_get($messageData, 'id.id');
         $type = $messageData['type'] ?? 'text';
         if ($type === 'chat') {
