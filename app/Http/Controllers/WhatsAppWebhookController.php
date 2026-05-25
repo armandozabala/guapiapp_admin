@@ -217,7 +217,7 @@ class WhatsAppWebhookController extends Controller
         $messageData = $payload['data'] ?? [];
         
         // Evitar procesar mensajes enviados por el propio bot (fromMe)
-        $fromMe = data_get($messageData, 'id.fromMe', false);
+        $fromMe = data_get($messageData, 'fromMe') ?? data_get($messageData, 'id.fromMe', false);
         if ($fromMe) {
             return response('ok', 200);
         }
@@ -225,7 +225,13 @@ class WhatsAppWebhookController extends Controller
         $from = $messageData['from'] ?? '';
         $senderWaId = explode('@', $from)[0];
         $senderPhone = \App\Services\WhatsAppService::normalizePhone($senderWaId);
-        $waMessageId = data_get($messageData, 'id._serialized') ?? data_get($messageData, 'id.id');
+        
+        // Obtener ID del mensaje de open-WA (a prueba de fallos si viene como string u objeto)
+        $rawId = $messageData['id'] ?? null;
+        $waMessageId = is_string($rawId) 
+            ? $rawId 
+            : (data_get($rawId, '_serialized') ?? data_get($rawId, 'id') ?? ('openwa_' . uniqid()));
+            
         $type = $messageData['type'] ?? 'text';
         if ($type === 'chat') {
             $type = 'text';
