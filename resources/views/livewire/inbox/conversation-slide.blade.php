@@ -121,6 +121,22 @@
                                 <p class="break-words leading-relaxed px-3 pt-1">{{ $message->body }}</p>
                             @endif
                             <div class="flex items-center justify-end gap-1 px-3 pb-2 mt-0.5">
+                        @elseif(($message->type === 'audio' || $message->type === 'ptt') && $message->media_url)
+                            <div class="px-3 py-2">
+                                <audio src="{{ $message->media_url }}" controls class="max-w-full rounded-lg"></audio>
+                                @if($message->body)
+                                    <p class="break-words leading-relaxed mt-1">{{ $message->body }}</p>
+                                @endif
+                            </div>
+                            <div class="flex items-center justify-end gap-1 px-3 pb-2 -mt-1.5">
+                        @elseif($message->type === 'ptt' || $message->type === 'audio')
+                            <div class="px-3 py-2 flex items-center gap-2 text-gray-500 italic">
+                                <svg class="w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11a7 7 0 01-7 7m0 0a7 7 0 01-7-7m7 7v4m0 0H8m4 0h4m-4-8a3 3 0 01-3-3V5a3 3 0 116 0v6a3 3 0 01-3 3z"></path>
+                                </svg>
+                                <span>🎤 {{ $message->type === 'ptt' ? 'Nota de voz' : 'Mensaje de audio' }}</span>
+                            </div>
+                            <div class="flex items-center justify-end gap-1 px-3 pb-2 -mt-1.5">
                         @else
                         <div class="px-3 py-2">
                             <p class="break-words leading-relaxed">{{ $message->body }}</p>

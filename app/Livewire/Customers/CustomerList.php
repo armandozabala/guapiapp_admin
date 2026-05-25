@@ -201,24 +201,25 @@ class CustomerList extends Component
                         $this->bulkMessage
                     );
 
-                    $response = \Illuminate\Support\Facades\Http::withToken($client->wa_access_token)
-                        ->post("https://graph.facebook.com/v25.0/{$client->phone_number_id}/messages", [
-                            'messaging_product' => 'whatsapp',
-                            'to'                => ltrim($contact->phone, '+'),
-                            'type'              => 'template',
-                            'template'          => [
-                                'name'       => $metaName,
-                                'language'   => ['code' => 'es'],
-                                'components' => [['type' => 'body', 'parameters' => $resolved]],
-                            ],
-                        ])
-                        ->throw();
+                    $templateObj = [
+                        'name'       => $metaName,
+                        'language'   => ['code' => 'es'],
+                        'components' => [['type' => 'body', 'parameters' => $resolved]],
+                    ];
+
+                    $messageId = \App\Services\WhatsAppService::sendMessage(
+                        $contact->phone,
+                        $body,
+                        $templateObj,
+                        $client->phone_number_id,
+                        $client->wa_access_token
+                    );
 
                     \App\Models\Message::create([
                         'conversation_id' => $conversation->id,
                         'direction'       => 'outbound',
                         'body'            => $body,
-                        'wa_message_id'   => $response->json('messages.0.id'),
+                        'wa_message_id'   => $messageId,
                         'type'            => 'text',
                     ]);
 

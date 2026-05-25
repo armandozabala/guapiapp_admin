@@ -12,21 +12,19 @@ class SendWhatsAppMessage
     {
         $client = $conversation->client;
 
-        $response = Http::withToken($client->wa_access_token)
-            ->post("https://graph.facebook.com/v25.0/{$client->phone_number_id}/messages", [
-                'messaging_product' => 'whatsapp',
-                'to' => preg_replace('/\D/', '', $conversation->contact->phone),
-                'type' => 'text',
-                'text' => ['body' => $body],
-            ]);
-
-        $response->throw();
+        $messageId = \App\Services\WhatsAppService::sendMessage(
+            $conversation->contact->phone,
+            $body,
+            null,
+            $client->phone_number_id,
+            $client->wa_access_token
+        );
 
         $message = Message::create([
             'conversation_id' => $conversation->id,
             'direction' => 'outbound',
             'body' => $body,
-            'wa_message_id' => $response->json('messages.0.id'),
+            'wa_message_id' => $messageId,
             'type' => 'text',
         ]);
 

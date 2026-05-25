@@ -71,14 +71,13 @@ class SendAppointmentReminders extends Command
             : "Hola {$contact->name}, te recordamos que tenés un turno mañana: {$service->name} a las {$time}. — {$client->name}";
 
         try {
-            Http::withToken($client->wa_access_token)
-                ->post("https://graph.facebook.com/v25.0/{$client->phone_number_id}/messages", [
-                    'messaging_product' => 'whatsapp',
-                    'to'                => preg_replace('/\D/', '', $contact->phone),
-                    'type'              => 'text',
-                    'text'              => ['body' => $body],
-                ])
-                ->throw();
+            \App\Services\WhatsAppService::sendMessage(
+                $contact->phone,
+                $body,
+                null,
+                $client->phone_number_id,
+                $client->wa_access_token
+            );
         } catch (\Throwable $e) {
             Log::error("WhatsApp {$type} reminder failed for appointment {$appt->id}: " . $e->getMessage());
         }

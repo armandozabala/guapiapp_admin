@@ -32,7 +32,12 @@ class WhatsAppWebhookController extends Controller
     {
         $payload = $request->all();
 
-        // Identificar el negocio por el phone_number_id del payload
+        // Detect if payload is from OpenWA Gateway
+        if (isset($payload['event']) && isset($payload['sessionId']) && isset($payload['data'])) {
+            return $this->handleOpenWaWebhook($request);
+        }
+
+        // Identificar el negocio por el phone_number_id del payload (Formato original WhatsApp Cloud API)
         $phoneNumberId = data_get($payload, 'entry.0.changes.0.value.metadata.phone_number_id');
 
         logger()->info('WA Webhook received', [
@@ -120,7 +125,12 @@ class WhatsAppWebhookController extends Controller
             ['status' => 'open', 'last_message_at' => now()]
         );
 
-        $lastPreview = $type === 'image' ? ($body ?: '📷 Imagen') : $body;
+        $lastPreview = match($type) {
+            'image' => $body ?: '📷 Imagen',
+            'audio', 'ptt' => '🎤 Nota de voz',
+            'document' => '📄 Documento',
+            default => $body,
+        };
         $conversation->increment('unread_count');
         $conversation->update(['last_message_at' => now(), 'last_message_body' => $lastPreview]);
 
@@ -181,4 +191,115 @@ class WhatsAppWebhookController extends Controller
             return null;
         }
     }
+
+    private function handleOpenWaWebhook(Request $request): Response
+    {
+        $payload = $request->all();
+        $event = $payload['event'] ?? '';
+
+        if ($event !== 'message.received') {
+            return response('ok', 200);
+        }
+
+        // Obtener el cliente por query param client_id o fallback al primero activo
+        $clientId = $request->query('client_id');
+        if ($clientId) {
+            $client = Client::where('id', $clientId)->where('active', true)->first();
+        } else {
+            $client = Client::where('active', true)->first();
+        }
+
+        if (!$client) {
+            logger()->warning('WA Webhook (OpenWA): no active client found');
+            return response('ok', 200);
+        }
+
+        $messageData = $payload['data'] ?? [];
+        
+        // Evitar procesar mensajes enviados por el propio bot (fromMe)
+        $fromMe = data_get($messageData, 'id.fromMe', false);
+        if ($fromMe) {
+            return response('ok', 200);
+        }
+
+        $from = $messageData['from'] ?? '';
+        $senderWaId = explode('@', $from)[0];
+        $senderPhone = '+' . preg_replace('/\D/', '', $senderWaId);
+        $waMessageId = data_get($messageData, 'id._serialized') ?? data_get($messageData, 'id.id');
+        $type = $messageData['type'] ?? 'text';
+        if ($type === 'chat') {
+            $type = 'text';
+        }
+        $body = $messageData['body'] ?? '';
+        $mediaUrl = null;
+
+        // Evitar duplicados
+        if (Message::where('wa_message_id', $waMessageId)->exists()) {
+            return response('ok', 200);
+        }
+
+        $contactName = data_get($messageData, 'sender.pushname') ?? data_get($messageData, 'sender.name');
+
+        logger()->info('WA Webhook (OpenWA) contact', [
+            'sender_phone' => $senderPhone,
+            'contact_name' => $contactName,
+            'client_id'    => $client->id,
+        ]);
+
+        $contact = Contact::where('client_id', $client->id)
+            ->where('phone', $senderPhone)
+            ->first();
+
+        if (!$contact) {
+            $contact = Contact::create([
+                'client_id' => $client->id,
+                'phone'     => $senderPhone,
+                'name'      => $contactName ?? $senderPhone,
+            ]);
+        } elseif ($contactName && !$contact->email) {
+            $contact->update(['name' => $contactName]);
+        }
+
+        $contact->update(['last_seen_at' => now()]);
+
+        $isFirstMessage = !Conversation::where('client_id', $client->id)
+            ->where('contact_id', $contact->id)
+            ->exists();
+
+        $conversation = Conversation::firstOrCreate(
+            ['client_id' => $client->id, 'contact_id' => $contact->id],
+            ['status' => 'open', 'last_message_at' => now()]
+        );
+
+        $lastPreview = match($type) {
+            'image' => $body ?: '📷 Imagen',
+            'audio', 'ptt' => '🎤 Nota de voz',
+            'document' => '📄 Documento',
+            default => $body,
+        };
+        $conversation->increment('unread_count');
+        $conversation->update(['last_message_at' => now(), 'last_message_body' => $lastPreview]);
+
+        $message = Message::create([
+            'conversation_id' => $conversation->id,
+            'direction'       => 'inbound',
+            'body'            => $body,
+            'wa_message_id'   => $waMessageId,
+            'type'            => $type,
+            'media_url'       => $mediaUrl,
+        ]);
+
+        try {
+            broadcast(new MessageReceived($message));
+        } catch (\Exception $e) {
+            logger()->warning('Broadcast failed: ' . $e->getMessage());
+        }
+
+        if ($isFirstMessage) {
+            SendWelcomeMessage::dispatch($conversation);
+        }
+
+        return response('ok', 200);
+    }
 }
+

@@ -757,14 +757,13 @@ class CalendarView extends Component
         }
 
         try {
-            $response = \Illuminate\Support\Facades\Http::withToken($client->wa_access_token)
-                ->post("https://graph.facebook.com/v25.0/{$client->phone_number_id}/messages", [
-                    'messaging_product' => 'whatsapp',
-                    'to'                => $to,
-                    'type'              => 'template',
-                    'template'          => $template,
-                ])
-                ->throw();
+            $messageId = \App\Services\WhatsAppService::sendMessage(
+                $to,
+                $body,
+                $template,
+                $client->phone_number_id,
+                $client->wa_access_token
+            );
 
             $conversation = \App\Models\Conversation::firstOrCreate(
                 ['client_id' => $client->id, 'contact_id' => $contact->id],
@@ -775,7 +774,7 @@ class CalendarView extends Component
                 'conversation_id' => $conversation->id,
                 'direction'       => 'outbound',
                 'body'            => $body,
-                'wa_message_id'   => $response->json('messages.0.id'),
+                'wa_message_id'   => $messageId,
                 'type'            => 'text',
             ]);
 

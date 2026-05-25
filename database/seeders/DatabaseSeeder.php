@@ -206,12 +206,26 @@ class DatabaseSeeder extends Seeder
             }
         }
 
-        // ── Asignar agente a todos los negocios ───────────────────────
+        // ── Asignar agente y admin a todos los negocios ───────────────────────
         $clientIds = [$barberia->id, $salon->id, $medico->id];
-        $existing  = $agent->clients()->pluck('clients.id')->toArray();
-        $toAttach  = array_diff($clientIds, $existing);
-        if ($toAttach) {
-            $agent->clients()->attach($toAttach);
+        
+        // Asignación de pivot legado
+        foreach ([$agent, $admin] as $userToAssign) {
+            $existing = $userToAssign->clients()->pluck('clients.id')->toArray();
+            $toAttach = array_diff($clientIds, $existing);
+            if ($toAttach) {
+                $userToAssign->clients()->attach($toAttach);
+            }
+        }
+
+        // Asignación de alcance RBAC nuevo
+        foreach ([$agent, $admin] as $userToAssign) {
+            foreach ($clientIds as $cId) {
+                \App\Models\UserScopeAssignment::firstOrCreate([
+                    'user_id' => $userToAssign->id,
+                    'client_id' => $cId,
+                ]);
+            }
         }
 
         // ── Conversaciones demo — Barbería ────────────────────────────
