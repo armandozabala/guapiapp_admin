@@ -14,6 +14,10 @@ class AppServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        if ($this->app->environment('production') || env('APP_ENV') === 'production') {
+            \Illuminate\Support\Facades\URL::forceScheme('https');
+        }
+
         Carbon::setLocale('es');
 
         Gate::define('manage-clients',    fn(User $user) => $user->hasPermission('manage_businesses'));
