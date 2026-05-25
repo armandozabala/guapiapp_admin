@@ -21,6 +21,21 @@ Route::prefix('webhook/whatsapp')
             ->name('receive');
     });
 
+Route::get('/debug-logs-xyz', function() {
+    $logFile = storage_path('logs/laravel.log');
+    if (!file_exists($logFile)) {
+        return "El archivo de log no existe en: " . $logFile;
+    }
+    $lines = file($logFile);
+    $lastLines = array_slice($lines, -150);
+    $html = "<html><body style='background:#111;color:#eee;font-family:monospace;padding:20px;'><pre>";
+    foreach ($lastLines as $line) {
+        $html .= htmlspecialchars($line);
+    }
+    $html .= "</pre></body></html>";
+    return $html;
+});
+
 Route::middleware('throttle:60,1')->group(function () {
     Route::get('/portal/staff/{staffToken}', [App\Http\Controllers\ClientPortalController::class, 'showStaff'])
         ->name('portal.staff.agenda');
